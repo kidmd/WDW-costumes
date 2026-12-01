@@ -28,6 +28,7 @@ import trimesh
 
 import build_controller_box_mini as mini_mod
 import build_controller_box_narrow as flat_mod
+import build_controller_box_wago_slim as slim_mod
 
 
 CFG = {
@@ -350,6 +351,10 @@ def export_plate_3mf(out_path: Path, base_tm: trimesh.Trimesh, lid_tm: trimesh.T
 
 def write_comparison_html(
     out_dir: Path,
+    slim_base_tm: trimesh.Trimesh,
+    slim_lid_tm: trimesh.Trimesh,
+    slim_cfg: dict,
+    slim_meta: dict,
     mini_base_tm: trimesh.Trimesh,
     mini_lid_tm: trimesh.Trimesh,
     mini_cfg: dict,
@@ -370,6 +375,7 @@ def write_comparison_html(
         }
 
     data = {
+        "slim": {"base": m2j(slim_base_tm), "lid": m2j(slim_lid_tm), "cfg": slim_cfg, "meta": slim_meta},
         "mini": {"base": m2j(mini_base_tm), "lid": m2j(mini_lid_tm), "cfg": mini_cfg, "meta": mini_meta},
         "flat": {"base": m2j(flat_base_tm), "lid": m2j(flat_lid_tm), "cfg": flat_cfg, "meta": flat_meta},
         "short": {"base": m2j(short_base_tm), "lid": m2j(short_lid_tm), "cfg": short_cfg, "meta": short_meta},
@@ -378,17 +384,18 @@ def write_comparison_html(
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>3-Way Comparison: Mini (23.5mm) vs. Flat (26.5mm) vs. Short (35.0mm)</title>
+  <title>4-Way Comparison: Slim (WAGO) vs. Mini vs. Flat vs. Short</title>
   <style>
     * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }}
     body {{ background: #0f172a; color: #e2e8f0; overflow: hidden; }}
     #hud {{
       position: fixed; top: 14px; left: 14px; z-index: 10;
       background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
-      border-radius: 12px; padding: 14px 16px; max-width: 490px; backdrop-filter: blur(8px);
+      border-radius: 12px; padding: 14px 16px; max-width: 520px; backdrop-filter: blur(8px);
     }}
     h1 {{ font-size: 15px; color: #38bdf8; margin-bottom: 6px; }}
     p {{ font-size: 12px; line-height: 1.45; color: #cbd5e1; margin-bottom: 8px; }}
+    .tag-s {{ color: #c084fc; font-weight: 700; }}
     .tag-m {{ color: #34d399; font-weight: 700; }}
     .tag-l {{ color: #38bdf8; font-weight: 700; }}
     .tag-r {{ color: #fbbf24; font-weight: 700; }}
@@ -408,11 +415,12 @@ def write_comparison_html(
 </head>
 <body>
   <div id="hud">
-    <h1>3-Way Comparison: Mini vs. Flat vs. Short (No-WAGO)</h1>
+    <h1>4-Way Comparison: Slim vs. Mini vs. Flat vs. Short</h1>
     <p>
-      <span class="tag-m">LEFT — Mini Box:</span> <b>72.0 × 98.5 × 23.5 mm</b> (smallest overall! ~43.6g PETG)<br/>
-      <span class="tag-l">CENTER — Flat Box:</span> <b>77.0 × 101.5 × 26.5 mm</b> (buttons grouped left, 4.5mm wire channels)<br/>
-      <span class="tag-r">RIGHT — Short Box:</span> <b>77.0 × 84.0 × 35.0 mm</b> (shortest! buttons &amp; USB-C over screw terminals)
+      <span class="tag-s">1. SLIM (Your Print):</span> <b>77.0 × 107.0 × 26.5 mm</b> (buttons split in corners + 2× 3-port WAGOs)<br/>
+      <span class="tag-m">2. MINI (No-WAGO):</span> <b>72.0 × 98.5 × 23.5 mm</b> (smallest overall! ~43.6g PETG)<br/>
+      <span class="tag-l">3. FLAT (No-WAGO):</span> <b>77.0 × 101.5 × 26.5 mm</b> (buttons grouped left, 4.5mm wire channels)<br/>
+      <span class="tag-r">4. SHORT (No-WAGO):</span> <b>77.0 × 84.0 × 35.0 mm</b> (shortest! buttons &amp; USB-C over screw terminals)
     </p>
     <div class="btns">
       <button id="toggleLid">Explode Lids</button>
@@ -429,8 +437,8 @@ def write_comparison_html(
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0f172a);
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 1600);
-    camera.position.set(0, -245, 165);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 2000);
+    camera.position.set(0, -310, 205);
 
     const renderer = new THREE.WebGLRenderer({{ antialias: true }});
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -443,13 +451,13 @@ def write_comparison_html(
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.78));
     const dl1 = new THREE.DirectionalLight(0xffffff, 0.9);
-    dl1.position.set(140, -160, 200);
+    dl1.position.set(180, -200, 240);
     scene.add(dl1);
     const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
-    dl2.position.set(-150, 130, 110);
+    dl2.position.set(-180, 150, 130);
     scene.add(dl2);
 
-    const grid = new THREE.GridHelper(360, 36, 0x334155, 0x1e293b);
+    const grid = new THREE.GridHelper(460, 46, 0x334155, 0x1e293b);
     grid.rotation.x = Math.PI / 2;
     scene.add(grid);
 
@@ -472,21 +480,60 @@ def write_comparison_html(
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.roundRect(4, 4, 472, 88, 16); ctx.fill();
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 29px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, 240, 49);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({{ map: new THREE.CanvasTexture(cv), transparent: true }}));
-      sp.scale.set(58, 11.6, 1);
+      sp.scale.set(60, 12.0, 1);
       return sp;
     }}
 
-    const SPACING_X = 96;
+    const XS = [-142.5, -47.5, 47.5, 142.5];
     const lids = [];
     const elecGroups = [];
 
-    // ---- LEFT: MINI BOX (72.0 x 98.5 x 23.5 mm) ----
+    // ---- 1. SLIM WAGO BOX (77.0 x 107.0 x 26.5 mm — Split Corner Buttons) ----
+    const gSlim = new THREE.Group();
+    gSlim.position.x = XS[0];
+    const slCfg = DATA.slim.cfg, slMeta = DATA.slim.meta;
+    const slBase = makeMesh(DATA.slim.base, 0x334155);
+    const slLid = makeMesh(DATA.slim.lid, 0x475569, 0.86);
+    slLid.position.z = slCfg.base_h;
+    lids.push({{ mesh: slLid, baseZ: slCfg.base_h }});
+    gSlim.add(slBase, slLid);
+
+    const slElec = new THREE.Group();
+    const slBrkZ = slCfg.floor + slCfg.brk_standoff_h;
+    const slBrk = new THREE.Mesh(new THREE.BoxGeometry(63.25, 77.5, 1.6), new THREE.MeshStandardMaterial({{ color: 0x16a34a }}));
+    slBrk.position.set(0, slMeta.brk_center[1], slBrkZ + 0.8);
+    const slEsp = new THREE.Mesh(new THREE.BoxGeometry(28.0, 54.5, 5.1), new THREE.MeshStandardMaterial({{ color: 0x0284c7 }}));
+    slEsp.position.set(0, slMeta.brk_center[1] - 8.0, slBrkZ + 1.6 + 8.5 + 2.55);
+    for (const wx of [-9.85, 9.85]) {{
+      const wago = new THREE.Mesh(new THREE.BoxGeometry(18.7, 18.6, 8.3), new THREE.MeshStandardMaterial({{ color: 0xf97316, transparent: true, opacity: 0.88 }}));
+      wago.position.set(wx, slMeta.wago_y_center, slCfg.floor + 4.15);
+      slElec.add(wago);
+    }}
+    const slUsb = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.0, 12.0, 24), new THREE.MeshStandardMaterial({{ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 }}));
+    slUsb.position.set(slCfg.usbc_x, slCfg.outer_l / 2.0 - 4.0, slCfg.usbc_z_center);
+    slElec.add(slBrk, slEsp, slUsb);
+    for (const [bx, col] of [[slCfg.btn1_x, 0xef4444], [slCfg.btn2_x, 0x3b82f6]]) {{
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.0, 18.5, 24), new THREE.MeshStandardMaterial({{ color: col }}));
+      body.rotation.x = Math.PI / 2;
+      body.position.set(bx, slCfg.btn_y, slCfg.base_h + slCfg.lid_h - 9.25);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(8.75, 8.75, 3.0, 24), new THREE.MeshStandardMaterial({{ color: col }}));
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(bx, slCfg.btn_y, slCfg.base_h + slCfg.lid_h + 1.5);
+      slElec.add(body, cap);
+    }}
+    gSlim.add(slElec);
+    elecGroups.push(slElec);
+    const lblS = makeLabel('SLIM: 77 × 107 × 26.5 mm', 'rgba(147, 51, 234, 0.92)');
+    lblS.position.set(XS[0], -70, 12);
+    scene.add(gSlim, lblS);
+
+    // ---- 2. MINI BOX (72.0 x 98.5 x 23.5 mm) ----
     const gMini = new THREE.Group();
-    gMini.position.x = -SPACING_X;
+    gMini.position.x = XS[1];
     const mCfg = DATA.mini.cfg, mMeta = DATA.mini.meta;
     const mBase = makeMesh(DATA.mini.base, 0x334155);
     const mLid = makeMesh(DATA.mini.lid, 0x475569, 0.86);
@@ -496,7 +543,7 @@ def write_comparison_html(
 
     const mElec = new THREE.Group();
     const mBrkZ = mCfg.floor + mCfg.brk_standoff_h;
-    const mBrk = new THREE.Mesh(new THREE.BoxGeometry(63.0, 78.0, 1.6), new THREE.MeshStandardMaterial({{ color: 0x16a34a }}));
+    const mBrk = new THREE.Mesh(new THREE.BoxGeometry(63.25, 77.5, 1.6), new THREE.MeshStandardMaterial({{ color: 0x16a34a }}));
     mBrk.position.set(0, mMeta.brk_center[1], mBrkZ + 0.8);
     const mEsp = new THREE.Mesh(new THREE.BoxGeometry(28.0, 54.5, 5.1), new THREE.MeshStandardMaterial({{ color: 0x0284c7 }}));
     mEsp.position.set(0, mMeta.brk_center[1] - 8.0, mBrkZ + 1.6 + 8.5 + 2.55);
@@ -515,12 +562,12 @@ def write_comparison_html(
     gMini.add(mElec);
     elecGroups.push(mElec);
     const lblM = makeLabel('MINI: 72 × 98.5 × 23.5 mm', 'rgba(5, 150, 105, 0.92)');
-    lblM.position.set(-SPACING_X, -66, 12);
+    lblM.position.set(XS[1], -70, 12);
     scene.add(gMini, lblM);
 
-    // ---- CENTER: FLAT BOX (77.0 x 101.5 x 26.5 mm) ----
+    // ---- 3. FLAT BOX (77.0 x 101.5 x 26.5 mm) ----
     const gFlat = new THREE.Group();
-    gFlat.position.x = 0;
+    gFlat.position.x = XS[2];
     const fCfg = DATA.flat.cfg, fMeta = DATA.flat.meta;
     const fBase = makeMesh(DATA.flat.base, 0x334155);
     const fLid = makeMesh(DATA.flat.lid, 0x475569, 0.86);
@@ -549,12 +596,12 @@ def write_comparison_html(
     gFlat.add(fElec);
     elecGroups.push(fElec);
     const lblL = makeLabel('FLAT: 77 × 101.5 × 26.5 mm', 'rgba(2, 132, 199, 0.92)');
-    lblL.position.set(0, -66, 12);
+    lblL.position.set(XS[2], -70, 12);
     scene.add(gFlat, lblL);
 
-    // ---- RIGHT: SHORT & THICK BOX (77.0 x 84.0 x 35.0 mm) ----
+    // ---- 4. SHORT & THICK BOX (77.0 x 84.0 x 35.0 mm) ----
     const gShort = new THREE.Group();
-    gShort.position.x = SPACING_X;
+    gShort.position.x = XS[3];
     const sCfg = DATA.short.cfg, sMeta = DATA.short.meta;
     const sBase = makeMesh(DATA.short.base, 0x334155);
     const sLid = makeMesh(DATA.short.lid, 0x475569, 0.86);
@@ -588,7 +635,7 @@ def write_comparison_html(
     gShort.add(sElec);
     elecGroups.push(sElec);
     const lblR = makeLabel('SHORT: 77 × 84.0 × 35.0 mm', 'rgba(217, 119, 6, 0.92)');
-    lblR.position.set(SPACING_X, -66, 12);
+    lblR.position.set(XS[3], -70, 12);
     scene.add(gShort, lblR);
 
     let exploded = false;
@@ -603,7 +650,7 @@ def write_comparison_html(
       for (const g of elecGroups) g.visible = !g.visible;
     }};
     document.getElementById('resetCam').onclick = () => {{
-      camera.position.set(0, -245, 165);
+      camera.position.set(0, -310, 205);
       controls.target.set(0, 0, 15);
     }};
 
@@ -641,7 +688,12 @@ def main() -> None:
     short_lid_print_tm.export(lid_stl)
     export_plate_3mf(plate_3mf, short_base_tm, short_lid_print_tm)
 
-    # Build Mini & Flat boxes in memory for 3-way HTML comparison!
+    # Build Slim, Mini & Flat boxes in memory for 4-way HTML comparison!
+    slim_base_m, slim_meta = slim_mod.build_base(slim_mod.CFG)
+    slim_lid_m = slim_mod.build_lid(slim_mod.CFG, slim_meta)
+    slim_base_tm = manifold_to_trimesh(slim_base_m)
+    slim_lid_assy_tm = manifold_to_trimesh(slim_lid_m)
+
     mini_base_m, mini_meta = mini_mod.build_base(mini_mod.CFG)
     mini_lid_m = mini_mod.build_lid(mini_mod.CFG, mini_meta)
     mini_base_tm = manifold_to_trimesh(mini_base_m)
@@ -654,6 +706,7 @@ def main() -> None:
 
     preview_path = write_comparison_html(
         out_dir,
+        slim_base_tm, slim_lid_assy_tm, slim_mod.CFG, slim_meta,
         mini_base_tm, mini_lid_assy_tm, mini_mod.CFG, mini_meta,
         flat_base_tm, flat_lid_assy_tm, flat_mod.CFG, flat_meta,
         short_base_tm, short_lid_assy_tm, CFG, short_meta,
