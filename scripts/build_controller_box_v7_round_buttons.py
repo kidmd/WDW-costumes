@@ -36,9 +36,9 @@ import trimesh
 
 
 CFG = {
-    # Overall outer envelope (62.0 x 96.0 x 41.0 mm — same 62mm width & 41mm height as V7, +5mm length for 3x 12mm PBS-33B alcoves!)
+    # Overall outer envelope (62.0 x 91.0 x 41.0 mm — EXACT same footprint as standard V7!)
     "outer_w": 62.0,           # X width (fits 50.0mm battery below, 30mm perfboard + 20mm PBS-33B depth above)
-    "outer_l": 96.0,           # Y length (fits V713 + 3x 18.2mm alcoves at 20.0mm pitch cleanly!)
+    "outer_l": 91.0,           # Y length (exact same 91.0mm as standard V7!)
     "wall": 2.4,               # Perimeter wall thickness
     "floor": 2.2,              # Bottom floor thickness
     "corner_r": 4.0,           # Outer corner fillet radius (FlipBelt-friendly)
@@ -88,12 +88,12 @@ CFG = {
     "chg_usb_h": 6.8,          # Cutout height
     "chg_usb_z_center": 22.0,  # 15.6 deck + 3.0 ped + 3.4 half-USB-C
 
-    # Zone C (+X Stepped-In Wall on Shelf): 3 Equal 18.2mm-Wide Alcoves (7.5mm deep) for 12mm PBS-33B Screw-In Buttons
+    # Zone C (+X Stepped-In Wall on Shelf): Isolated Power Button 1 + Shared Show/Photo Recess for 12mm PBS-33B Buttons
     "btn_wall_inset": 7.5,     # Stepped 7.5mm inward to X=+23.5mm (shields 6-7mm bezel, leaves 20.0mm rear depth!)
-    "alcove_y_start": -15.6,   # Y where +X wall steps inward (right behind V713 rear backstop at -16.2mm)
-    "alcove_y_end": 45.0,      # Y where +X alcove window ends right at the solid +Y wall (inner wall +45.6mm)
-    "alcove_centers_y": [-4.4, 15.6, 35.6],  # Exact 20.0mm center-to-center pitch (same proven pitch as narrow box!)
-    "alcove_fin_ys": [5.6, 25.6],            # Two 1.8mm inner divider fins between the 3 alcoves
+    "alcove_y_start": -14.1,   # Right behind V713 rear backstop (at -14.1mm with 0.6mm front gap)
+    "alcove_y_end": 43.1,      # Extends right to the +Y inner wall (+43.1mm)
+    "alcove_centers_y": [-3.25, 16.15, 33.95],  # Btn 1 isolated Power (-3.25); Btns 2 & 3 shared recess (17.8mm pitch!)
+    "alcove_fin_ys": [6.5],                     # Single 1.6mm divider fin isolating Power Button 1 from Show/Photo!
     "btn_hole_d": 12.3,        # Ø 12.0mm M12 PBS-33B thread + 0.3mm FDM tolerance
     "btn_z_center": 26.75,     # Vertically centered in Z=15.6..38.0 (clears 17.5mm bezel by 2.4mm top & bottom!)
 
@@ -275,17 +275,13 @@ def build_base(c: dict) -> tuple[m3d.Manifold, dict]:
     ledge_right_front = make_chamfered_ledge(1, iw / 2.0, -il / 2.0 + 3.5, y0 - 0.5, shelf_z, lw)
     base = base + ledge_left + ledge_right_front
 
-    # 4. Low battery-centering floor ribs (side ribs for 50.0mm width + end stops for 82.5mm length!)
+    # 4. Low battery-centering floor ribs (side ribs for 50.0mm width; 86.2mm cavity naturally holds 82.5mm length!)
     rib_h = 1.6
     rib_w = 1.8
     rib_x = c["batt_w"] / 2.0 + 0.8 + rib_w / 2.0  # 26.7 mm -> 51.6 mm inner width
     rib_l_m = m3d.Manifold.cube([rib_w, 66.0, rib_h], center=True).translate([-rib_x, 0.0, floor + rib_h / 2.0])
     rib_r_m = m3d.Manifold.cube([rib_w, 66.0, rib_h], center=True).translate([rib_x, 0.0, floor + rib_h / 2.0])
-    # Fore/aft gentle stops for 82.5mm battery (+2.5mm clearance -> 85.0mm between inner faces)
-    end_y = c["batt_l"] / 2.0 + 1.25 + 0.9  # 41.25 + 1.25 + 0.9 = 43.4 mm (inside 45.6mm wall)
-    rib_front = m3d.Manifold.cube([32.0, 1.8, rib_h], center=True).translate([0.0, -end_y, floor + rib_h / 2.0])
-    rib_rear = m3d.Manifold.cube([32.0, 1.8, rib_h], center=True).translate([0.0, end_y, floor + rib_h / 2.0])
-    base = base + rib_l_m + rib_r_m + rib_front + rib_rear
+    base = base + rib_l_m + rib_r_m
 
     # 5. Compute electronics reference coordinates (anchored to -Y inner wall!)
     perf_x = c["perf_x"]
@@ -293,7 +289,7 @@ def build_base(c: dict) -> tuple[m3d.Manifold, dict]:
     esp_x = perf_x
     esp_y = perf_y - (c["perf_l"] - c["esp_l"]) / 2.0 + 1.0
     cx = c["chg_x"]
-    cy = -il / 2.0 + c["chg_l"] / 2.0 + 1.0
+    cy = -il / 2.0 + c["chg_l"] / 2.0 + 0.6  # Proven V6 0.6mm front gap so backstop ends at Y=-14.1mm
     jst2_x = perf_x - c["perf_w"] / 2.0 + 3.0 + 4.0
     led_x = c["led_exit_x"]
 
@@ -322,9 +318,9 @@ def build_base(c: dict) -> tuple[m3d.Manifold, dict]:
     # 4 Snap-fit retention grooves directly on the rigid base walls (-X front/rear, +X front, +Y rear at X=+10.0mm!)
     snap_z = bh - c["snap_z_from_top"]
     snap_grooves = [
-        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([-iw / 2.0 - 0.3, -30.0, snap_z]),
-        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([-iw / 2.0 - 0.3, 30.0, snap_z]),
-        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([iw / 2.0 + 0.3, -30.0, snap_z]),
+        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([-iw / 2.0 - 0.3, -28.0, snap_z]),
+        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([-iw / 2.0 - 0.3, 28.0, snap_z]),
+        m3d.Manifold.cube([2.4, c["snap_w"] + 0.8, 1.8], center=True).translate([iw / 2.0 + 0.3, -28.0, snap_z]),
         m3d.Manifold.cube([c["snap_w"] + 0.8, 2.4, 1.8], center=True).translate([10.0, il / 2.0 + 0.3, snap_z]),
     ]
 
@@ -371,7 +367,7 @@ def build_shelf(c: dict, meta: dict) -> m3d.Manifold:
     wing_w = (ow / 2.0) - 20.0
     wing_cs = m3d.CrossSection.square([wing_w, wing_l], center=True).translate(
         [20.0 + wing_w / 2.0, (y0 + y1) / 2.0]
-    )
+    ) ^ full_outer_rect_cs(c)
     deck = (inner_deck_cs + wing_cs).extrude(sth).translate([0, 0, shelf_z])
 
     # 2. Zone A (-X Bay): 30 x 70 mm Perfboard rails, snap-lock guides, and backstop
@@ -418,9 +414,9 @@ def build_shelf(c: dict, meta: dict) -> m3d.Manifold:
     rail_h_chg = 2.6
 
     ped_w = c["chg_w"] + 3.2
-    ped_l = c["chg_l"] + 2.0
+    ped_l = c["chg_l"] + 1.4
     pedestal = m3d.Manifold.cube([ped_w, ped_l, ped_h + 0.5], center=True).translate(
-        [cx, cy + 0.6, deck_z - 0.5 + (ped_h + 0.5) / 2.0]
+        [cx, cy + 0.7, deck_z - 0.5 + (ped_h + 0.5) / 2.0]
     )
     chg_r1 = m3d.Manifold.cube([1.6, c["chg_l"], rail_h_chg], center=True).translate(
         [cx - c["chg_w"] / 2.0 - 0.8, cy, chg_z + rail_h_chg / 2.0]
@@ -477,16 +473,16 @@ def build_shelf(c: dict, meta: dict) -> m3d.Manifold:
     btn_wall = m3d.Manifold.cube([wall, wing_l, wall_h_top], center=True).translate(
         [btn_wall_x - wall / 2.0, (y0 + y1) / 2.0, shelf_z + wall_h_top / 2.0]
     )
-    # Front end-cap wall at Y = y0+clr (closes off the charger bay from Button 1's alcove!)
+    # Front end-cap wall at Y = y0+clr (closes off the charger bay from Button 1's isolated Power alcove!)
     end_cap_w = c["btn_wall_inset"] + wall
-    front_cap = m3d.Manifold.cube([end_cap_w, 1.8, wall_h_top], center=True).translate(
-        [btn_wall_x - wall + end_cap_w / 2.0, y0 + clr + 0.9, shelf_z + wall_h_top / 2.0]
+    front_cap = m3d.Manifold.cube([end_cap_w, 1.6, wall_h_top], center=True).translate(
+        [btn_wall_x - wall + end_cap_w / 2.0, y0 + clr + 0.8, shelf_z + wall_h_top / 2.0]
     )
-    # Two 1.8mm inner divider fins separating the 3 alcoves (rear of Alcove 3 is closed by the solid +Y base wall!)
+    # Single 1.6mm divider fin isolating Power Button 1 from the shared Show/Photo recess!
     fin_w = c["btn_wall_inset"] + 1.0
     fin_x = btn_wall_x - 1.0 + fin_w / 2.0
     alcove_fins = [
-        rounded_rect_cs(fin_w, 1.8, 0.7, 16).extrude(wall_h_top).translate([fin_x, fy, shelf_z])
+        rounded_rect_cs(fin_w, 1.6, 0.6, 16).extrude(wall_h_top).translate([fin_x, fy, shelf_z])
         for fy in c["alcove_fin_ys"]
     ]
     shelf = shelf + btn_wall + front_cap + m3d.Manifold.compose(alcove_fins)
@@ -501,8 +497,8 @@ def build_shelf(c: dict, meta: dict) -> m3d.Manifold:
     ]
 
     # 5. Battery Wire Pass-Through & Finger-Lift Slot at +Y rear of shelf, offset to -X (clear of Button 3!)
-    wire_slot = rounded_rect_cs(22.0, 9.0, 3.5, 24).extrude(sth + 4.0).translate(
-        [-10.0, 37.5, shelf_z - 2.0]
+    wire_slot = rounded_rect_cs(20.0, 7.5, 3.0, 24).extrude(sth + 4.0).translate(
+        [-10.0, 36.8, shelf_z - 2.0]
     )
 
     shelf = shelf - m3d.Manifold.compose(btn_holes + [wire_slot])
@@ -541,9 +537,9 @@ def build_lid(c: dict, meta: dict) -> m3d.Manifold:
     hook_drop = c["snap_z_from_top"] + 1.5
     hooks = []
     hook_specs = [
-        (-1, -iw / 2.0 + clr, -30.0, c["snap_w"]),
-        (-1, -iw / 2.0 + clr, 30.0, c["snap_w"]),
-        (1, iw / 2.0 - clr, -30.0, c["snap_w"]),
+        (-1, -iw / 2.0 + clr, -28.0, c["snap_w"]),
+        (-1, -iw / 2.0 + clr, 28.0, c["snap_w"]),
+        (1, iw / 2.0 - clr, -28.0, c["snap_w"]),
     ]
     for side, x_edge, sy, sw in hook_specs:
         arm = m3d.Manifold.cube([1.6, sw, hook_drop], center=True).translate(
@@ -718,7 +714,7 @@ def write_preview_html(
 <body>
   <div id="hud">
     <h1>🐉 MSEP Controller Box V7 Round Buttons (3× 12mm PBS-33B)</h1>
-    <p>62 × 96 × 41 mm two-story PETG enclosure (zero print supports!). Bottom bay fits 82.5 × 50 × 10 mm 5000mAh LiPo pack; removable shelf features 3× 18.2mm alcoves (20mm pitch) with Ø 12.3mm holes for screw-in PBS-33B buttons (20.0mm rear clearance to perfboard!).</p>
+    <p>62 × 91 × 41 mm two-story PETG enclosure (exact same size as standard V7, zero supports!). Bottom bay fits 82.5 × 50 × 10 mm 5000mAh LiPo pack; removable shelf has an isolated Power button alcove + shared Show/Photo recess with Ø 12.3mm holes for 3× 12mm PBS-33B buttons.</p>
     <div class="btns">
       <button id="toggleExplode">Explode View</button>
       <button id="toggleLidVis">Toggle Lid</button>
