@@ -44,9 +44,9 @@ CFG = {
     "snap_z_from_top": 3.2,   # Groove center below base rim
     "snap_ys": [-26.0, 14.0], # 4 latches (2 on -X wall, 2 on +X wall)
 
-    # Zone A (-Y Bay): 63 x 78 mm 38-Pin ESP32 Screw Terminal Breakout Board (B0DYD168RC)
-    "brk_w": 63.4,            # 63.0mm PCB + 0.4mm fit tolerance
-    "brk_l": 78.4,            # 78.0mm PCB + 0.4mm fit tolerance
+    # Zone A (-Y Bay): Exact measured 77.5 x 63.25 mm Narrow 38-Pin Breakout Board (B0GX93HZZZ)
+    "brk_w": 63.6,            # 63.25mm measured + 0.35mm proven snug tab fit
+    "brk_l": 78.0,            # 77.50mm measured + 0.50mm snug backstop fit
     "brk_standoff_h": 1.6,    # Floor rail height clearing underside solder pins
     "brk_pcb_h": 1.6,         # Breakout PCB thickness
     "esp_usb_w": 13.5,        # ESP32 onboard USB-C reflash cutout width (-Y wall)
@@ -470,7 +470,7 @@ def write_preview_html(
     const elec = new THREE.Group();
     const brkZ = cfg.floor + cfg.brk_standoff_h;
     const brk = new THREE.Mesh(
-      new THREE.BoxGeometry(63.0, 78.0, 1.6),
+      new THREE.BoxGeometry(63.25, 77.5, 1.6),
       new THREE.MeshStandardMaterial({{ color: 0x16a34a }})
     );
     brk.position.set(meta.brk_center[0], meta.brk_center[1], brkZ + 0.8);
