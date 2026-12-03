@@ -1325,19 +1325,20 @@ inline CRGB evalSyncedWipePixel(CRGB baseColor, uint16_t u1000, uint16_t p1000, 
     return c;
 }
 
-// Pirate Ship Rolling Ocean Wave helpers (Effect 46: slow, majestic 2D undulating wave silhouette across Rows 12..15)
+// Pirate Ship Rolling Ocean Wave helpers (Effect 46: slow, majestic 2D undulating wave silhouette across Rows 11..15)
 inline int16_t evalPirateWaveSurface100(uint32_t elapsed, uint16_t bpm, int8_t dir, uint8_t col16) {
     uint16_t effBpm = max((uint16_t)20, bpm);
     // Slow ~0.22 cycles/beat (256 units per cycle)
     uint8_t p1 = (uint8_t)(((elapsed * effBpm * 56UL) / 6000000UL) & 0xFF);
     uint8_t p2 = (uint8_t)(((elapsed * effBpm * 35UL) / 6000000UL) & 0xFF);
-    uint8_t a1 = (dir >= 0) ? (uint8_t)(p1 + col16 * 19) : (uint8_t)((255 - p1) + col16 * 19);
-    uint8_t a2 = (dir >= 0) ? (uint8_t)(p2 - col16 * 12 + 45) : (uint8_t)((255 - p2) - col16 * 12 + 45);
+    uint8_t a1 = (dir >= 0) ? (uint8_t)(p1 + col16 * 20) : (uint8_t)((255 - p1) + col16 * 20);
+    uint8_t a2 = (dir >= 0) ? (uint8_t)(p2 - col16 * 11 + 45) : (uint8_t)((255 - p2) - col16 * 11 + 45);
     int16_t w1 = (int16_t)sin8(a1) - 128; // -128..+127
     int16_t w2 = (int16_t)sin8(a2) - 128;
-    int16_t bowSternLift = (col16 <= 1 || col16 >= 14) ? 65 : ((col16 == 2 || col16 == 13) ? 25 : 0);
+    int16_t bowLift = (col16 <= 1) ? 155 : ((col16 == 2) ? 65 : 0);
+    int16_t sternLift = (col16 >= 15) ? 115 : ((col16 == 14) ? 65 : 0);
     // Returns surfaceRow * 100 (smaller = higher up on panel)
-    return (int16_t)(1408 - ((w1 * 85 + w2 * 35) / 128) - bowSternLift);
+    return (int16_t)(1378 - ((w1 * 95 + w2 * 35) / 128) - bowLift - sternLift);
 }
 
 inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir, uint8_t row, uint8_t col16, bool isFairy = false) {
@@ -1357,28 +1358,28 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
     }
 
     int16_t depth100 = (int16_t)row * 100 - surf100;
-    if (depth100 < -58) {
+    if (depth100 < -55) {
         return CRGB::Black; // Dark valley above wave crest -> sculpted 2D wave silhouette
     }
-    if (depth100 < 38) {
-        uint8_t crestFill = (uint8_t)min((int32_t)255, (int32_t)(((int32_t)(depth100 + 58) * 255L) / 96L));
-        int16_t distPeak = abs(depth100 + 5);
-        uint8_t crestPeak = (distPeak < 48) ? (uint8_t)(((int32_t)(48 - distPeak) * 255L) / 48L) : 0;
-        int32_t highC = ((1395 - (int32_t)surf100) * 255L) / 120L;
+    if (depth100 < 55) {
+        uint8_t crestFill = (uint8_t)min((int32_t)255, (int32_t)(((int32_t)(depth100 + 55) * 255L) / 110L));
+        int16_t distPeak = abs(depth100);
+        uint8_t crestPeak = (distPeak < 58) ? (uint8_t)(((int32_t)(58 - distPeak) * 255L) / 58L) : 0;
+        int32_t highC = ((1380 - (int32_t)surf100) * 255L) / 140L;
         if (highC < 0) highC = 0;
         if (highC > 255) highC = 255;
-        uint8_t foam = scale8(crestPeak, (uint8_t)(90 + ((uint16_t)highC * 165) / 255));
+        uint8_t foam = scale8(crestPeak, (uint8_t)(102 + ((uint16_t)highC * 153) / 255));
         CRGB c(
-            (uint8_t)(10 + ((uint16_t)foam * 185) / 255),
-            (uint8_t)min(255, 135 + ((uint16_t)crestPeak * 85) / 255 + ((uint16_t)foam * 30) / 255),
+            (uint8_t)(15 + ((uint16_t)foam * 205) / 255),
+            (uint8_t)min(255, 145 + ((uint16_t)crestPeak * 85) / 255 + ((uint16_t)foam * 25) / 255),
             255
         );
-        c.nscale8_video((uint8_t)(76 + ((uint16_t)crestFill * 179) / 255));
+        c.nscale8_video((uint8_t)(97 + ((uint16_t)crestFill * 158) / 255));
         return c;
     }
-    uint8_t deepT = (uint8_t)min((int32_t)255, (int32_t)(((int32_t)(depth100 - 38) * 255L) / 220L));
+    uint8_t deepT = (uint8_t)min((int32_t)255, (int32_t)(((int32_t)(depth100 - 55) * 255L) / 240L));
     CRGB c(0, (uint8_t)(125 - ((uint16_t)deepT * 95) / 255), (uint8_t)(250 - ((uint16_t)deepT * 95) / 255));
-    c.nscale8_video((uint8_t)(220 - ((uint16_t)deepT * 92) / 255));
+    c.nscale8_video((uint8_t)(224 - ((uint16_t)deepT * 96) / 255));
     return c;
 }
 
@@ -1870,7 +1871,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 (row == 15) ||
                 (row == 14 && col != 8 && col != 11) ||
                 (row == 13 && (col <= 1 || col == 5 || col == 7 || (col >= 9 && col <= 12) || col >= 14)) ||
-                (row == 12 && (col == 0 || col == 15))
+                (row == 12 && (col == 0 || col == 15)) ||
+                (row == 11 && col <= 1)
             );
             if (isOceanCell) {
                 leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false);

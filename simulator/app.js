@@ -2684,40 +2684,43 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             // Slow, majestic ocean swell cadence (~1 lazy swell every ~2.2s at 120 BPM)
             const phase = normTime * 0.22 * dir;
 
-            // True 2D undulating water surface height surfaceRow(col) across Rows 12..15:
-            // troughs dip down to ~15.05 (dark valleys), crests rise up to ~12.85 (waterline) and ~12.15 at bow/stern!
+            // True 2D undulating water surface height surfaceRow(col) across Rows 11..15:
+            // troughs dip down to ~15.0 (dark valleys on Rows 13..14),
+            // crests rise boldly up to ~12.55 under the hull (full bright Row 13!),
+            // ~11.4 at the stern (splashing Row 12 col 15), and ~10.95 at the bow (splashing Row 11 col 0..1)!
             const evalWaveSurface = (colFloat) => {
-                const w1 = Math.sin(phase * Math.PI * 2.0 + colFloat * 0.46);
-                const w2 = Math.sin(phase * Math.PI * 1.35 - colFloat * 0.29 + 1.1);
-                const bowSternLift = (colFloat <= 1.5 || colFloat >= 13.5) ? 0.65 : ((colFloat <= 2.5 || colFloat >= 12.5) ? 0.25 : 0.0);
+                const w1 = Math.sin(phase * Math.PI * 2.0 + colFloat * 0.48);
+                const w2 = Math.sin(phase * Math.PI * 1.35 - colFloat * 0.28 + 1.1);
+                const bowLift = (colFloat <= 1.5) ? 1.55 : ((colFloat <= 2.5) ? 0.65 : 0.0);
+                const sternLift = (colFloat >= 14.5) ? 1.15 : ((colFloat >= 13.5) ? 0.65 : 0.0);
                 // Smaller row index = higher up on the panel
-                return 14.08 - (0.85 * w1 + 0.35 * w2) - bowSternLift;
+                return 13.78 - (0.95 * w1 + 0.35 * w2) - bowLift - sternLift;
             };
 
             const evalOceanPixel = (rowFloat, colFloat) => {
                 const surfRow = evalWaveSurface(colFloat);
                 const depth = rowFloat - surfRow; // < 0 = above wave crest, 0 = on crest, > 0 = underwater
-                if (depth < -0.58) {
+                if (depth < -0.55) {
                     // Above the rolling wave crest -> pitch dark valley so the curved wave silhouette pops!
                     return { r: 0, g: 0, b: 0, intensity: 0 };
                 }
-                if (depth < 0.38) {
-                    // Curling turquoise wave crest + sparkling whitecap sea-foam at the peak
-                    const crestFill = Math.max(0.0, Math.min(1.0, (depth + 0.58) / 0.96));
-                    const crestPeak = Math.max(0.0, 1.0 - Math.abs(depth + 0.05) / 0.48);
-                    const isHighCrest = Math.max(0.0, Math.min(1.0, (13.95 - surfRow) / 1.2));
-                    const foam = crestPeak * (0.35 + 0.65 * isHighCrest);
-                    const r = Math.round(10 + foam * 185);
-                    const g = Math.round(135 + crestPeak * 85 + foam * 30);
+                if (depth < 0.55) {
+                    // Curling turquoise wave crest + bright whitecap sea-foam at the peak
+                    const crestFill = Math.max(0.0, Math.min(1.0, (depth + 0.55) / 1.10));
+                    const crestPeak = Math.max(0.0, 1.0 - Math.abs(depth) / 0.58);
+                    const isHighCrest = Math.max(0.0, Math.min(1.0, (13.8 - surfRow) / 1.4));
+                    const foam = crestPeak * (0.40 + 0.60 * isHighCrest);
+                    const r = Math.round(15 + foam * 205);
+                    const g = Math.round(145 + crestPeak * 85 + foam * 25);
                     const b = 255;
-                    return { r, g, b, intensity: Math.min(1.0, 0.30 + 0.70 * Math.pow(crestFill, 0.85)) };
+                    return { r, g, b, intensity: Math.min(1.0, 0.38 + 0.62 * Math.pow(crestFill, 0.75)) };
                 }
                 // Deep sapphire -> midnight royal blue underwater body
-                const deepT = Math.max(0.0, Math.min(1.0, (depth - 0.38) / 2.2));
+                const deepT = Math.max(0.0, Math.min(1.0, (depth - 0.55) / 2.4));
                 const r = 0;
                 const g = Math.round(125 - deepT * 95);
                 const b = Math.round(250 - deepT * 95);
-                const intensity = 0.86 - deepT * 0.36;
+                const intensity = 0.88 - deepT * 0.38;
                 return { r, g, b, intensity };
             };
 
@@ -2767,7 +2770,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // 4-row sculpted ocean zone:
+                // 5-row sculpted ocean zone:
+                // Row 11: bow spray (col 0, 1);
                 // Row 12: bow (0) & stern (15) splash;
                 // Row 13: bow (0,1), dark waterline stripes (5,7,9,10,11,12), stern (14,15);
                 // Row 14: all except green keel (8,11);
@@ -2776,7 +2780,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     (row === 15) ||
                     (row === 14 && col !== 8 && col !== 11) ||
                     (row === 13 && (col <= 1 || col === 5 || col === 7 || (col >= 9 && col <= 12) || col >= 14)) ||
-                    (row === 12 && (col === 0 || col === 15))
+                    (row === 12 && (col === 0 || col === 15)) ||
+                    (row === 11 && col <= 1)
                 );
                 if (isOceanCell) {
                     return evalOceanPixel(row, col);
