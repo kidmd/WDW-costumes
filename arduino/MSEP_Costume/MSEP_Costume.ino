@@ -1325,8 +1325,44 @@ inline CRGB evalSyncedWipePixel(CRGB baseColor, uint16_t u1000, uint16_t p1000, 
     return c;
 }
 
+// Pirate Ship Rolling Ocean Wave pixel evaluator (Effect 46: deep royal blue -> sapphire -> turquoise crest -> whitecap foam)
+inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir, uint8_t col16, bool isTopRow, bool isFairy = false) {
+    uint16_t effBpm = max((uint16_t)20, bpm);
+    uint8_t p1 = (uint8_t)(((elapsed * effBpm * 29UL) / 600000UL) & 0xFF); // ~1.15 cycles/beat
+    uint8_t p2 = (uint8_t)(((elapsed * effBpm * 45UL) / 600000UL) & 0xFF);
+    uint8_t a1 = (dir >= 0) ? (uint8_t)(p1 + col16 * 21 + (isTopRow ? 22 : 0)) : (uint8_t)((255 - p1) + col16 * 21 + (isTopRow ? 22 : 0));
+    uint8_t a2 = (dir >= 0) ? (uint8_t)(p2 + col16 * 36 - (isTopRow ? 28 : 0)) : (uint8_t)((255 - p2) + col16 * 36 - (isTopRow ? 28 : 0));
+    int16_t w1 = (int16_t)sin8(a1) - 128;
+    int16_t w2 = (int16_t)sin8(a2) - 128;
+    int16_t raw = 128 + (w1 * 38) / 50 + (w2 * 16) / 50;
+    uint8_t wave = (raw < 0) ? 0 : ((raw > 255) ? 255 : (uint8_t)raw);
+
+    uint8_t r = 0, g = 0, b = 255;
+    if (wave < 115) {
+        r = 0;
+        g = (uint8_t)(18 + ((uint16_t)wave * 57) / 115);
+        b = (uint8_t)(130 + ((uint16_t)wave * 105) / 115);
+    } else if (wave < 204) {
+        uint8_t t = (uint8_t)(wave - 115);
+        r = (uint8_t)(((uint16_t)t * 25) / 89);
+        g = (uint8_t)(75 + ((uint16_t)t * 140) / 89);
+        b = (uint8_t)(235 + ((uint16_t)t * 20) / 89);
+    } else {
+        uint8_t t = (uint8_t)(wave - 204);
+        uint16_t foam = isTopRow ? ((uint16_t)t * 255 / 51) : ((uint16_t)t * 140 / 51);
+        r = (uint8_t)(25 + (foam * 190) / 255);
+        g = (uint8_t)(215 + (foam * 35) / 255);
+        b = 255;
+    }
+    CRGB c(r, g, b);
+    uint8_t bri = (uint8_t)(112 + ((uint16_t)wave * 143) / 255);
+    c.nscale8_video(bri);
+    if (isFairy && c == CRGB(0, 0, 0)) c = CRGB(1, 1, 1);
+    return c;
+}
+
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 45) return false;
+    if (effId < 20 || effId > 46) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -1792,6 +1828,33 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(120); // ~47% dimmed locomotive body so red/gold silhouette pops against white steam
                 leds[i] = c;
             }
+        } else if (effId == 46) { // pirate_waves (Pirate Ship Rolling Ocean Waves: steady ship over 2-row rolling blue ocean)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t winCount = 80;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+                winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+                isWindowed = (i < winCount);
+            }
+
+            bool isOceanCell = isWindowed && ((row == 15) || (row == 14 && col != 8 && col != 11));
+            if (isOceanCell) {
+                leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, col, row == 14, false);
+            } else {
+                uint8_t bobAngle = (uint8_t)(((elapsed * max((uint16_t)20, bpm) * 14UL) / 600000UL + col * 7) & 0xFF);
+                uint8_t shipBri = (uint8_t)(224 + ((uint16_t)sin8(bobAngle) * 31) / 255);
+                CRGB c = baseColor;
+                c.nscale8_video(shipBri);
+                leds[i] = c;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -1947,6 +2010,35 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     }
                 }
                 leds[indices[s]] = fc;
+            }
+        }
+    } else if (effId == 46 && NUM_LEDS >= 562) {
+        // Pirate Ship Rolling Ocean Waves on fairy strands: lower curve rolls in ocean blue, upper ribs/shoulders glow Pirate Red & Gold
+        for (int offset = 0; offset < 25; offset++) {
+            uint8_t st1 = pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]);
+            if (st1 <= 3 || st1 >= 21) {
+                uint8_t x1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_X[offset]);
+                uint8_t colEq1 = (uint8_t)(((uint16_t)(255 - x1) * 15) / 255);
+                leds[256 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, colEq1, false, true);
+            } else {
+                CRGB f1 = getFloatFairyBulbColor(myFloatNumber, 1, offset);
+                uint8_t sw1 = (uint8_t)(204 + ((uint16_t)sin8((uint8_t)((elapsed / 25) + st1 * 18)) * 46) / 255);
+                f1.nscale8_video(sw1);
+                if (f1 == CRGB(0, 0, 0)) f1 = CRGB(1, 1, 1);
+                leds[256 + offset] = f1;
+            }
+
+            uint8_t st2 = pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+            if (st2 <= 3 || st2 >= 21) {
+                uint8_t x2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_X[offset]);
+                uint8_t colEq2 = (uint8_t)(((uint16_t)(255 - x2) * 15) / 255);
+                leds[537 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, colEq2, false, true);
+            } else {
+                CRGB f2 = getFloatFairyBulbColor(myFloatNumber, 2, offset);
+                uint8_t sw2 = (uint8_t)(204 + ((uint16_t)sin8((uint8_t)((elapsed / 25) + st2 * 18)) * 46) / 255);
+                f2.nscale8_video(sw2);
+                if (f2 == CRGB(0, 0, 0)) f2 = CRGB(1, 1, 1);
+                leds[537 + offset] = f2;
             }
         }
     }
@@ -2728,7 +2820,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 45) {
+            } else if (eff >= 20 && eff <= 46) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

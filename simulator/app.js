@@ -89,6 +89,7 @@ const EFFECT_CATALOG = [
     { id: 'heartbeat',      cat: 'glows',   icon: '💗', short: 'Heartbeat',      label: '💗 Heartbeat (10K Cadence)',         desc: 'Double lub-dub pulse synced to your running cadence.' },
     { id: 'two_tone_fade',  cat: 'glows',   icon: '🎨', short: 'Two-Tone Fade',  label: '🎨 Two-Tone Crossfade',              desc: 'Smoothly morphs between artwork colors and float theme.' },
     { id: 'flag_ripple',    cat: 'glows',   icon: '🇺🇸', short: 'Flag Ripple',    label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
+    { id: 'pirate_waves',   cat: 'glows',   icon: '🏴‍☠️', short: 'Pirate Waves',   label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
 
     // --- Sparkles & Magic ---
     { id: 'steady_sparkle',     cat: 'sparkles', icon: '✨', short: 'Steady+Sparkle', label: '✨ Steady Colors + Sparkle',        desc: 'Full artwork colors with occasional starlight twinkles.' },
@@ -2677,6 +2678,89 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r: sr, g: sg, b: 255, intensity: smokeAmt };
             }
             return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
+        }
+        case 'pirate_waves': {
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            const phase = normTime * 1.15 * dir;
+
+            const evalOceanWave = (colFloat, isTopRow) => {
+                const w1 = Math.sin(phase * Math.PI * 2.0 + colFloat * 0.52 + (isTopRow ? 0.55 : 0.0));
+                const w2 = Math.sin(phase * Math.PI * 3.1 + colFloat * 0.88 - (isTopRow ? 0.7 : 0.0));
+                const wave = Math.max(0.0, Math.min(1.0, 0.50 + 0.38 * w1 + 0.16 * w2));
+                let r, g, b;
+                if (wave < 0.45) {
+                    const t = wave / 0.45;
+                    r = 0;
+                    g = Math.round(18 + t * 57);
+                    b = Math.round(130 + t * 105);
+                } else if (wave < 0.80) {
+                    const t = (wave - 0.45) / 0.35;
+                    r = Math.round(t * 25);
+                    g = Math.round(75 + t * 140);
+                    b = Math.round(235 + t * 20);
+                } else {
+                    const t = (wave - 0.80) / 0.20;
+                    const foam = isTopRow ? t : (t * 0.55);
+                    r = Math.round(25 + foam * 190);
+                    g = Math.round(215 + foam * 35);
+                    b = 255;
+                }
+                const intensity = 0.44 + 0.56 * Math.pow(wave, 1.15);
+                return { r, g, b, intensity };
+            };
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                // Lower fairy bulbs curving beneath the panel (steps 0..3 front, 21..24 back) roll with the ocean waves
+                if (step <= 3 || step >= 21) {
+                    const xy = getCostumePhysicalXY(index);
+                    const colEq = (1.0 - xy.x) * 15.0; // Aligns visually left-to-right with front panel waves
+                    return evalOceanWave(colEq, false);
+                }
+                // Upper rib & shoulder fairy bulbs glow in classic Pirate Red & Gold with gentle lantern sway
+                const sway = 0.80 + 0.18 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + step * 0.45));
+                return { r: baseR, g: baseG, b: baseB, intensity: sway };
+            }
+
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                        const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                        const activeCells = [...winCells, ...glowCells];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                let row, col;
+                let isWindow = true;
+                if (cell) {
+                    isWindow = (cell.role === 'window');
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+
+                // Bottom 2 ocean rows (Row 14 excluding green keel cells col 8 & 11, plus all of Row 15)
+                const isOceanCell = isWindow && ((row === 15) || (row === 14 && col !== 8 && col !== 11));
+                if (isOceanCell) {
+                    return evalOceanWave(col, row === 14);
+                }
+
+                // Pirate Ship hull, sails & lanterns: steady vibrant glow with gentle nautical bob
+                const shipBob = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.0 + col * 0.18));
+                return { r: baseR, g: baseG, b: baseB, intensity: shipBob };
+            }
+            return evalOceanWave(normPos * 15.0, true);
         }
         case 'drum_spin': {
             const revMs = Math.max(800, beatMs * 3);

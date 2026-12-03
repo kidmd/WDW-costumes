@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 3, 2026 - Pirate Ship Default Ocean Windows & Rolling Blue Ocean Waves Effect (`pirate_waves`, #46)
+- **30 Bottom Ocean Windows Added to Default Pirate Ship Panel (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`):** Preserved all crisp backlit ship detail on Rows 1–13 and the 2 green keel windows (`Row 14, col 8 & 11`) while adding **30 ocean blue windows** across the open black water at the bottom of the 16×16 panel (`Row 14: col 0..7, 9, 10, 12..15` + `Row 15: col 0..15`, total 80 windowed + 28 backlit) and saved `pirate_waves` as the default Float 5 baseline effect.
+- **Pirate Ship Rolling Ocean Waves (`pirate_waves`, Firmware ID `#46`):** Added across `simulator/app.js`, `simulator.py`, `src/main.cpp`, and `arduino/MSEP_Costume/MSEP_Costume.ino`:
+  - **Steady Illuminated Ship:** Holds the sails, rigging, lanterns, and hull at a vibrant `88–100%` glow with a subtle nautical bob so all backlit artwork stays sharp.
+  - **2-Row Rolling Blue Ocean Swells:** Overlapping dual-harmonic waves sweep across Rows 14 and 15 (Row 14 cresting slightly ahead of Row 15) through deep midnight-royal blue → electric sapphire → turquoise crests → sparkling whitecap foam glints on the surface row.
+  - **562-LED Fairy Strand Integration:** Lower fairy lights curving beneath the ship (`steps 0..3` front, `21..24` back) roll in exact horizontal sync with the ocean blue swells, while upper rib & shoulder fairy bulbs glow in Captain Hook's Red & Gold triplets with gentle lantern sway.
+- **Verification:** Verified zero JS/Python syntax errors and clean PlatformIO `esp32dev` compilation.
+
 ### December 3, 2026 - Casey Jr. Smokestack Smoke Effect (`train_smoke`, #45)
 - **Dedicated Train Smokestack Plume (`simulator/app.js`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):** Added **🚂💨 Casey Jr. Smokestack Smoke** (`train_smoke`, Firmware ID `#45`) under `✨ Sparkles & Magic` calibrated directly to the saved 16×16 Train panel layout (`presets/casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_13-02.json`, 50 windowed + 128 backlit LEDs):
   - **Dimmed Locomotive Silhouette:** Holds Casey Jr.'s red/gold/yellow body & backlit diamond smokestack steady at a dimmed warm baseline (`~47%` hardware / `0.72` sim intensity) so the bright steam puffs pop dramatically.

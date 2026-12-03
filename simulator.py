@@ -706,7 +706,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "wipe_right_left": "COSTUME_PATTERN_WIPE_RIGHT_LEFT",
                 "wipe_diag_bl_tr": "COSTUME_PATTERN_WIPE_DIAG_BL_TR",
                 "wipe_center_out": "COSTUME_PATTERN_WIPE_CENTER_OUT",
-                "train_smoke": "COSTUME_PATTERN_TRAIN_SMOKE"
+                "train_smoke": "COSTUME_PATTERN_TRAIN_SMOKE",
+                "pirate_waves": "COSTUME_PATTERN_PIRATE_WAVES"
             }
             active_pattern = pattern_map.get(pattern_str, "COSTUME_PATTERN_STEADY_SPARKLE")
 
@@ -761,6 +762,7 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "wipe_diag_bl_tr": 43,
                 "wipe_center_out": 44,
                 "train_smoke": 45,
+                "pirate_waves": 46,
                 "autonomous_90s": 0
             }
             ambient_fallback_code = ambient_pattern_numeric_map.get(ambient_pattern_str, 0)
@@ -846,7 +848,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "wipe_right_left": 42,
                 "wipe_diag_bl_tr": 43,
                 "wipe_center_out": 44,
-                "train_smoke": 45
+                "train_smoke": 45,
+                "pirate_waves": 46
             }
 
             cue_lines = []
@@ -981,6 +984,7 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 #define COSTUME_PATTERN_WIPE_DIAG_BL_TR  43
 #define COSTUME_PATTERN_WIPE_CENTER_OUT  44
 #define COSTUME_PATTERN_TRAIN_SMOKE      45
+#define COSTUME_PATTERN_PIRATE_WAVES     46
 
 #define ACTIVE_COSTUME_PATTERN           {active_pattern}
 #define COSTUME_SPEED_BPM                {speed_bpm}
