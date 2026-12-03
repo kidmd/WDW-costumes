@@ -223,6 +223,25 @@ static const uint8_t FAIRY_STRAND2_SPATIAL_STEP[25] PROGMEM = {
     11, 10, 7, 4, 1, 2, 5, 8, 9, 6, 3, 0 // Bulbs 14..25 (Front Ribs 0..11)
 };
 
+// Normalized [0..255] physical (X, Y) coordinates for all 50 fairy bulbs
+// (X: 0=left fairy .. 62..195=16x16 panel .. 255=right fairy; Y: 0=shoulders .. 37..212=16x16 panel .. 255=lower fairy curve)
+static const uint8_t FAIRY_STRAND1_PHYS_X[25] PROGMEM = {
+    87, 3, 7, 18, 9, 15, 24, 121, 58, 9, 0, 4, 253,
+    254, 249, 255, 219, 147, 178, 226, 249, 242, 243, 207, 129
+};
+static const uint8_t FAIRY_STRAND1_PHYS_Y[25] PROGMEM = {
+    253, 211, 140, 70, 94, 164, 240, 237, 254, 187, 117, 0, 0,
+    70, 102, 198, 250, 249, 254, 240, 166, 134, 223, 255, 237
+};
+static const uint8_t FAIRY_STRAND2_PHYS_X[25] PROGMEM = {
+    91, 6, 7, 16, 8, 15, 30, 121, 64, 9, 0, 10, 4,
+    253, 254, 249, 218, 157, 190, 239, 242, 249, 254, 206, 121
+};
+static const uint8_t FAIRY_STRAND2_PHYS_Y[25] PROGMEM = {
+    252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
+    0, 70, 176, 247, 249, 255, 232, 140, 105, 211, 254, 237
+};
+
 // Helper to get fairy bulb color in repeating triplets (groups of 3 bulbs) mapped to physical body order
 inline CRGB getFloatFairyBulbColor(uint8_t floatNum, uint8_t strandId, uint8_t wireBulbIndex) {
     if (wireBulbIndex >= 25) wireBulbIndex = 24;
@@ -1253,11 +1272,65 @@ inline void renderFlagSparklerFairyStrand(int startIdx, uint8_t strandId, uint32
     }
 }
 
+// True physical-coordinate directional wipe helpers (Effects 39..44: panel + fairy strands in exact spatial sync)
+inline uint16_t evalSyncedWipeCoord1000(uint8_t effId, uint8_t px, uint8_t py, int8_t dir) {
+    uint16_t u = 0;
+    if (effId == 39) {        // wipe_bottom_up
+        u = (uint16_t)(((uint32_t)(255 - py) * 1000UL) / 255UL);
+    } else if (effId == 40) { // wipe_top_down
+        u = (uint16_t)(((uint32_t)py * 1000UL) / 255UL);
+    } else if (effId == 41) { // wipe_left_right
+        u = (uint16_t)(((uint32_t)px * 1000UL) / 255UL);
+    } else if (effId == 42) { // wipe_right_left
+        u = (uint16_t)(((uint32_t)(255 - px) * 1000UL) / 255UL);
+    } else if (effId == 43) { // wipe_diag_bl_tr
+        u = (uint16_t)(((uint32_t)((uint16_t)px + (uint16_t)(255 - py)) * 1000UL) / 510UL);
+    } else {                  // wipe_center_out (44)
+        int32_t dx = ((int32_t)px - 128) * 115 / 100;
+        int32_t dy = (int32_t)py - 124;
+        uint32_t d = (uint32_t)sqrtf((float)(dx * dx + dy * dy));
+        u = (uint16_t)min((uint32_t)1000, (uint32_t)((d * 1000UL) / 184UL));
+    }
+    if (dir < 0) u = (uint16_t)(1000 - u);
+    return u;
+}
+
+inline CRGB evalSyncedWipePixel(CRGB baseColor, uint16_t u1000, uint16_t p1000, bool isFairy = false) {
+    bool lit = false;
+    bool edge = false;
+    if (p1000 < 420) {
+        uint16_t head = (uint16_t)(((uint32_t)p1000 * 1000UL) / 420UL);
+        lit = (u1000 <= head);
+        edge = (abs((int16_t)u1000 - (int16_t)head) < 45);
+    } else if (p1000 < 580) {
+        lit = true;
+    } else if (p1000 < 920) {
+        uint16_t tail = (uint16_t)(((uint32_t)(p1000 - 580) * 1000UL) / 340UL);
+        lit = (u1000 > tail);
+        edge = (abs((int16_t)u1000 - (int16_t)tail) < 45);
+    } else {
+        lit = false;
+    }
+    CRGB c = baseColor;
+    if (edge) {
+        c.r = qadd8(c.r, 95);
+        c.g = qadd8(c.g, 95);
+        c.b = qadd8(c.b, 95);
+    }
+    if (!lit) {
+        c.nscale8_video(edge ? 140 : 14);
+        if (isFairy && c == CRGB(0, 0, 0)) c = CRGB(1, 1, 1); // Non-zero sentinel so duplicateFrontToBack preserves it
+    }
+    return c;
+}
+
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 37) return false;
+    if (effId < 20 || effId > 44) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
+    uint32_t swCycleMs = max((uint32_t)1200, beatMs * 4);
+    uint16_t swP1000 = (uint16_t)(((elapsed % swCycleMs) * 1000UL) / swCycleMs);
     int activeCount = isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS;
     uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
     CRGB themeColor = FLEET_ROSTER_INFO[floatIdx].color;
@@ -1531,6 +1604,103 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(120); // ~47% dimmed dragon body so green/magenta silhouette stays clear
                 leds[i] = c;
             }
+        } else if (effId == 38) { // drum_spin (Title Drum: clockwise drum circle chase + synchronized tires + bright warm-yellow backlights + dimmed accents)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t revMs = max((uint32_t)800, beatMs * 3);
+            uint16_t rawP = (uint16_t)(((elapsed % revMs) * 1000UL) / revMs);
+            uint16_t rotP = (dir >= 0) ? rawP : (uint16_t)(999 - rawP);
+
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t winCount = 38;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+                winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+                isWindowed = (i < winCount);
+            }
+
+            bool inLeftTire  = (row >= 11 && row <= 14 && col <= 2);
+            bool inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
+            if (inLeftTire || inRightTire) {
+                // Precomputed clockwise polar angle [0..999] for the 4x3 tire grid (row 11..14, local col 0..2)
+                static const uint16_t TIRE_ANG[4][3] = {
+                    {906,   0,  94}, // row 11
+                    {824,   0, 176}, // row 12
+                    {676, 500, 324}, // row 13
+                    {594, 500, 406}  // row 14
+                };
+                uint8_t lr = (uint8_t)(row - 11);
+                uint8_t lc = inLeftTire ? col : (uint8_t)(col - 13);
+                uint16_t cellP = TIRE_ANG[lr][lc];
+                uint16_t dP = (rotP >= cellP) ? (rotP - cellP) : (1000 + rotP - cellP);
+                uint8_t tireAmt = 0;
+                if (dP > 930) {
+                    tireAmt = (uint8_t)(((uint32_t)(dP - 930) * 255UL) / 70UL);
+                } else if (dP < 380) {
+                    tireAmt = 255;
+                } else if (dP < 540) {
+                    uint8_t lin = (uint8_t)(((uint32_t)(540 - dP) * 255UL) / 160UL);
+                    tireAmt = scale8(lin, lin);
+                }
+                uint8_t bri = (!isWindowed) ? (uint8_t)(12 + scale8(tireAmt, 243)) : (uint8_t)(14 + scale8(tireAmt, 241));
+                uint8_t hot = (tireAmt > 128) ? (uint8_t)(((uint16_t)(tireAmt - 128) * 255) / 127) : 0;
+                uint8_t baseG = (!isWindowed) ? 212 : 196;
+                uint8_t baseB = (!isWindowed) ? 16 : 10;
+                CRGB c = CRGB(255, (uint8_t)(baseG + scale8(hot, 18)), (uint8_t)(baseB + scale8(hot, 18)));
+                c.nscale8_video(bri);
+                leds[i] = c;
+            } else if (isCurrentFloatMatrix16x16() && !isWindowed) {
+                // Rich golden-yellow drum & float backlighting, fairly bright
+                CRGB bg = CRGB(255, 195, 16);
+                bg.nscale8_video(235);
+                leds[i] = bg;
+            } else {
+                static const uint8_t DRUM_R[12] = {5, 5, 6, 7, 9, 11, 12, 12, 11, 9, 7, 6};
+                static const uint8_t DRUM_C[12] = {7, 9, 11, 12, 12, 11, 9, 7, 5, 4, 4, 5};
+
+                int8_t drumIdx = -1;
+                for (uint8_t k = 0; k < 12; k++) {
+                    if (DRUM_R[k] == row && DRUM_C[k] == col) { drumIdx = (int8_t)k; break; }
+                }
+
+                if (drumIdx >= 0) {
+                    // Single clockwise-rotating bright arc spanning ~1/3 of the 12-window drum circle (~4 windows lit)
+                    uint16_t head12 = (uint16_t)(((uint32_t)rotP * 1200UL) / 1000UL); // 0..1199
+                    uint16_t pos12 = (uint16_t)drumIdx * 100;
+                    uint16_t d = (head12 >= pos12) ? (head12 - pos12) : (1200 + head12 - pos12);
+                    uint8_t chaseAmt = 0;
+                    if (d > 1170) {
+                        chaseAmt = (uint8_t)(((uint32_t)(d - 1170) * 255UL) / 30UL);
+                    } else if (d < 280) {
+                        chaseAmt = 255;
+                    } else if (d < 420) {
+                        uint8_t lin = (uint8_t)(((uint32_t)(420 - d) * 255UL) / 140UL);
+                        chaseAmt = scale8(lin, lin);
+                    }
+                    uint8_t bri = (uint8_t)(16 + scale8(chaseAmt, 239));
+                    uint8_t hot = (chaseAmt > 140) ? (uint8_t)(((uint16_t)(chaseAmt - 140) * 255) / 115) : 0;
+                    CRGB c = CRGB(255, (uint8_t)(192 + scale8(hot, 18)), (uint8_t)(10 + scale8(hot, 18)));
+                    c.nscale8_video(bri);
+                    leds[i] = c;
+                } else {
+                    CRGB c = CRGB(255, 188, 14);
+                    c.nscale8_video(62); // ~24% dimmed golden-yellow accent windows while drum & tires spin
+                    leds[i] = c;
+                }
+            }
+        } else if (effId >= 39 && effId <= 44) { // Synced full-costume directional wipes (Bottom->Top, Top->Bottom, Left->Right, Right->Left, Diagonal, Center->Out)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint8_t px = (uint8_t)(62 + ((uint16_t)col * 133 + 7) / 15);
+            uint8_t py = (uint8_t)(37 + ((uint16_t)row * 175 + 7) / 15);
+            uint16_t u = evalSyncedWipeCoord1000(effId, px, py, dir);
+            leds[i] = evalSyncedWipePixel(baseColor, u, swP1000, false);
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -1617,13 +1787,34 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[indices[s]] = fc;
             }
         }
+    } else if (effId == 38 && NUM_LEDS >= 562) {
+        // All 50 fairy lights lit 100% solid golden yellow (full-load battery test & warm border frame)
+        for (int offset = 0; offset < 25; offset++) {
+            leds[256 + offset] = CRGB(255, 196, 12);
+            leds[537 + offset] = CRGB(255, 196, 12);
+        }
+    } else if (effId >= 39 && effId <= 44 && NUM_LEDS >= 562) {
+        // True physical-coordinate synced directional wipes across both 25-bulb fairy strands
+        for (int offset = 0; offset < 25; offset++) {
+            uint8_t x1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_X[offset]);
+            uint8_t y1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_Y[offset]);
+            uint16_t u1 = evalSyncedWipeCoord1000(effId, x1, y1, dir);
+            CRGB baseF1 = getFloatFairyBulbColor(myFloatNumber, 1, offset);
+            leds[256 + offset] = evalSyncedWipePixel(baseF1, u1, swP1000, true);
+
+            uint8_t x2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_X[offset]);
+            uint8_t y2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_Y[offset]);
+            uint16_t u2 = evalSyncedWipeCoord1000(effId, x2, y2, dir);
+            CRGB baseF2 = getFloatFairyBulbColor(myFloatNumber, 2, offset);
+            leds[537 + offset] = evalSyncedWipePixel(baseF2, u2, swP1000, true);
+        }
     }
 #endif
     return true;
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 37)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 38)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -2396,7 +2587,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 37) {
+            } else if (eff >= 20 && eff <= 44) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

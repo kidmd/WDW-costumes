@@ -58,9 +58,16 @@ const EFFECT_CATALOG = [
     { id: 'barber_pole',    cat: 'chases',   icon: '💈', short: 'Barber Pole',    label: '💈 Barber Pole Stripes',             desc: 'Crisp alternating colored & warm-white bands marching.' },
     { id: 'triplet_chase',  cat: 'chases',   icon: '🎠', short: 'Triplet Chase',  label: '🎠 Classic 3-Bulb Triplet Chase',    desc: 'All LEDs lit in repeating 3-bulb float color blocks, slowly chasing in a continuous loop.' },
     { id: 'spotlight_swap', cat: 'chases',   icon: '💥', short: 'Spotlight Swap', label: '💥 Spotlight Swap (Artwork ↔ Fairy)', desc: 'Fairy strands counter-chase while artwork breathes, then snap on the beat: fairy frames solid while artwork surges!' },
+    { id: 'drum_spin',      cat: 'chases',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
 
     // --- Wipes & Fills ---
     { id: 'color_wipe',      cat: 'wipes',   icon: '🖌️', short: 'Color Wipe',     label: '🖌️ Color Wipe / Progressive Fill',   desc: 'Paints LEDs on progressively, then sweeps them clear.' },
+    { id: 'wipe_bottom_up',  cat: 'wipes',   icon: '⬆️', short: 'Wipe Bottom→Top', label: '⬆️ Synced Wipe: Bottom → Top',       desc: 'True-height full-costume wipe: starts on lower fairy lights, fills the panel & ribs in sync, and finishes at the shoulders.' },
+    { id: 'wipe_top_down',   cat: 'wipes',   icon: '⬇️', short: 'Wipe Top→Bottom', label: '⬇️ Synced Wipe: Top → Bottom',       desc: 'True-height full-costume wipe: starts at the shoulders, cascades down the panel & ribs in sync, and finishes under the panel.' },
+    { id: 'wipe_left_right', cat: 'wipes',   icon: '➡️', short: 'Wipe Left→Right', label: '➡️ Synced Wipe: Left → Right',       desc: 'True-width full-costume sweep: starts on the left fairy strand, crosses the panel & lower fairy lights in sync, and finishes on the right.' },
+    { id: 'wipe_right_left', cat: 'wipes',   icon: '⬅️', short: 'Wipe Right→Left', label: '⬅️ Synced Wipe: Right → Left',       desc: 'True-width full-costume sweep: starts on the right fairy strand, crosses the panel & lower fairy lights in sync, and finishes on the left.' },
+    { id: 'wipe_diag_bl_tr', cat: 'wipes',   icon: '↗️', short: 'Wipe Diagonal',   label: '↗️ Synced Wipe: Diagonal Sweep',     desc: 'Diagonal full-costume sweep from lower-left fairy strand across the chest panel up to the upper-right shoulder.' },
+    { id: 'wipe_center_out', cat: 'wipes',   icon: '✴️', short: 'Wipe Center→Out', label: '✴️ Synced Wipe: Center → Out',       desc: 'True 2D radial wipe expanding from the center of the panel outward into the surrounding fairy lights and shoulders.' },
     { id: 'curtain_wipe',    cat: 'wipes',   icon: '🎭', short: 'Curtain Wipe',   label: '🎭 Center-Out Curtain Wipe',         desc: 'Symmetrical reveal expanding from center to edges and back.' },
     { id: 'random_dissolve', cat: 'wipes',   icon: '🎲', short: 'Dissolve',       label: '🎲 Random Dissolve Fill',            desc: 'Pixels pop on in shuffled order until full, then dissolve off.' },
     { id: 'tri_color_wipe',  cat: 'wipes',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
@@ -2199,6 +2206,56 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 intensity: 0.44 + 0.56 * Math.pow(wave, 1.3)
             };
         }
+        case 'wipe_bottom_up':
+        case 'wipe_top_down':
+        case 'wipe_left_right':
+        case 'wipe_right_left':
+        case 'wipe_diag_bl_tr':
+        case 'wipe_center_out': {
+            const xy = getCostumePhysicalXY(index);
+            let u = 0.0;
+            if (effect === 'wipe_bottom_up') {
+                u = 1.0 - xy.y;
+            } else if (effect === 'wipe_top_down') {
+                u = xy.y;
+            } else if (effect === 'wipe_left_right') {
+                u = xy.x;
+            } else if (effect === 'wipe_right_left') {
+                u = 1.0 - xy.x;
+            } else if (effect === 'wipe_diag_bl_tr') {
+                u = (xy.x + (1.0 - xy.y)) * 0.5;
+            } else { // wipe_center_out
+                // Center of the 16x16 panel is (0.504, 0.488) in normalized costume space
+                const dx = (xy.x - 0.504) * 1.15;
+                const dy = (xy.y - 0.488) * 1.0;
+                u = Math.min(1.0, Math.hypot(dx, dy) / 0.72);
+            }
+            if (dir < 0) u = 1.0 - u;
+            const cycleMs = Math.max(1200, beatMs * 4);
+            const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+            let lit = false;
+            let edge = false;
+            if (p < 0.42) {
+                const head = p / 0.42;
+                lit = (u <= head);
+                edge = Math.abs(u - head) < 0.045;
+            } else if (p < 0.58) {
+                lit = true;
+            } else if (p < 0.92) {
+                const tail = (p - 0.58) / 0.34;
+                lit = (u > tail);
+                edge = Math.abs(u - tail) < 0.045;
+            } else {
+                lit = false;
+            }
+            const boost = edge ? 95 : 0;
+            return {
+                r: Math.min(255, baseR + boost),
+                g: Math.min(255, baseG + boost),
+                b: Math.min(255, baseB + boost),
+                intensity: lit ? 1.0 : (edge ? 0.55 : 0.05)
+            };
+        }
         case 'curtain_wipe': {
             const cycleMs = beatMs * 4;
             const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
@@ -2495,6 +2552,125 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const b = Math.min(255, Math.round(baseB * (1 - smokeAmt) + 255 * smokeAmt));
             const intensity = Math.min(1.0, bodyDim + smokeAmt * (1.0 - bodyDim));
             return { r, g, b, intensity };
+        }
+        case 'drum_spin': {
+            const revMs = Math.max(800, beatMs * 3);
+            const rawP = (((timeMs % revMs) + revMs) % revMs) / revMs;
+            const rotP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (isFairy) {
+                // All 50 fairy lights lit 100% solid golden yellow (also gives realistic full-load battery testing)
+                return { r: 255, g: 196, b: 12, intensity: 1.0 };
+            }
+
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                        const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                        const activeCells = [...winCells, ...glowCells];
+                        cell = activeCells[index] || null;
+                    }
+                }
+
+                let row, col;
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+
+                // Two 3x4 tire zones (both 4 windows AND surrounding tire backlights) rotating clockwise
+                // in exact angular lockstep with the drum rim (2 windows + adjacent backlights lit at any time)
+                const inLeftTire  = (row >= 11 && row <= 14 && col >= 0 && col <= 2);
+                const inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
+                if (inLeftTire || inRightTire) {
+                    const cCenter = inLeftTire ? 1.0 : 14.0;
+                    const dr = row - 12.5;
+                    const dc = col - cCenter;
+                    // Clockwise polar angle [0..1) starting from 12 o'clock
+                    const cellAngleP = ((Math.atan2(dc, -dr) / (Math.PI * 2)) % 1 + 1) % 1;
+                    const dP = ((rotP - cellAngleP) % 1 + 1) % 1; // 0..1 behind leading edge
+                    let tireAmt = 0;
+                    if (dP > 0.93) {
+                        tireAmt = (dP - 0.93) / 0.07;
+                    } else if (dP < 0.38) {
+                        tireAmt = 1.0;
+                    } else if (dP < 0.54) {
+                        tireAmt = Math.pow(1.0 - (dP - 0.38) / 0.16, 1.4);
+                    }
+                    const isBacklight = (cell && cell.role !== 'window');
+                    const intensity = isBacklight ? (0.16 + 0.84 * tireAmt) : (0.20 + 0.80 * tireAmt);
+                    const hot = Math.max(0, (tireAmt - 0.50) / 0.50);
+                    return {
+                        r: 255,
+                        g: Math.min(255, Math.round((isBacklight ? 212 : 196) + 18 * hot)),
+                        b: Math.min(255, Math.round((isBacklight ? 16 : 10) + 18 * hot)),
+                        intensity
+                    };
+                }
+
+                // Backlights behind the drum ("Main Street Electrical Parade") & all other backlighting areas:
+                // lit in a rich golden yellow and fairly bright
+                if (cell && cell.role !== 'window') {
+                    return { r: 255, g: 195, b: 16, intensity: 0.96 };
+                }
+
+                // 12-window circle around the Title Drum in exact clockwise order (starting at 11:30)
+                const drumRingCw = [
+                    [5, 7], [5, 9], [6, 11], [7, 12], [9, 12], [11, 11],
+                    [12, 9], [12, 7], [11, 5], [9, 4], [7, 4], [6, 5]
+                ];
+                let drumIdx = -1;
+                for (let k = 0; k < drumRingCw.length; k++) {
+                    if (drumRingCw[k][0] === row && drumRingCw[k][1] === col) {
+                        drumIdx = k;
+                        break;
+                    }
+                }
+                if (drumIdx >= 0) {
+                    // Single clockwise-rotating bright arc spanning ~1/3 of the 12-window drum circle (~4 windows lit)
+                    const head12 = rotP * 12.0;
+                    const d = ((head12 - drumIdx) % 12 + 12) % 12;
+                    let chaseAmt = 0;
+                    if (d > 11.7) {
+                        // Silky lead-in as the front of the arc enters this window
+                        chaseAmt = (d - 11.7) / 0.3;
+                    } else if (d < 2.8) {
+                        chaseAmt = 1.0;
+                    } else if (d < 4.2) {
+                        chaseAmt = Math.pow(1.0 - (d - 2.8) / 1.4, 1.4);
+                    }
+                    const intensity = 0.22 + 0.78 * chaseAmt;
+                    const hot = Math.max(0, (chaseAmt - 0.55) / 0.45);
+                    return {
+                        r: 255,
+                        g: Math.min(255, Math.round(192 + 18 * hot)),
+                        b: Math.min(255, Math.round(10 + 18 * hot)),
+                        intensity
+                    };
+                }
+
+                // Dim all other non-drum, non-tire windowed lights in warm golden yellow while the drum & tires rotate
+                return { r: 255, g: 188, b: 14, intensity: 0.48 };
+            }
+
+            // Fallback for non-matrix LED string mode
+            const headPos = rotP;
+            const d = ((headPos - normPos) % 1 + 1) % 1;
+            const chaseAmt = d < 0.33 ? Math.pow(1.0 - d / 0.33, 1.4) : 0;
+            return { r: 255, g: 196, b: 14, intensity: 0.30 + 0.70 * chaseAmt };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
@@ -2968,6 +3144,68 @@ const FAIRY_STRAND2_SPATIAL_STEP = [
     11, 10, 7, 4, 1, 2, 5, 8, 9, 6, 3, 0
 ];
 
+// Normalized [0..255] true physical (x, y) coordinates for the 50 fairy bulbs
+// (derived directly from computeFullCostumeFairyLayout() across full costume bounds:
+//  X: 0.1846..0.8105 viewer Left->Right, Y: 0.1750..0.5563 Top->Bottom;
+//  16x16 Panel occupies X: 62..195, Y: 37..212 in the exact same coordinate space)
+const FAIRY_STRAND1_PHYS_X = [
+    87, 3, 7, 18, 9, 15, 24, 121, 58, 9, 0, 4, 253,
+    254, 249, 255, 219, 147, 178, 226, 249, 242, 243, 207, 129
+];
+const FAIRY_STRAND1_PHYS_Y = [
+    253, 211, 140, 70, 94, 164, 240, 237, 254, 187, 117, 0, 0,
+    70, 102, 198, 250, 249, 254, 240, 166, 134, 223, 255, 237
+];
+const FAIRY_STRAND2_PHYS_X = [
+    91, 6, 7, 16, 8, 15, 30, 121, 64, 9, 0, 10, 4,
+    253, 254, 249, 218, 157, 190, 239, 242, 249, 254, 206, 121
+];
+const FAIRY_STRAND2_PHYS_Y = [
+    252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
+    0, 70, 176, 247, 249, 255, 232, 140, 105, 211, 254, 237
+];
+
+function getCostumePhysicalXY(index) {
+    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+        if (index >= 0 && index < 256) {
+            const row = Math.floor(index / 16);
+            const col = (row % 2 === 0) ? (15 - (index % 16)) : (index % 16);
+            return {
+                x: (62 + (col / 15.0) * 133) / 255.0,
+                y: (37 + (row / 15.0) * 175) / 255.0
+            };
+        }
+        if (index >= 256 && index <= 280) {
+            const w = index - 256;
+            return { x: FAIRY_STRAND1_PHYS_X[w] / 255.0, y: FAIRY_STRAND1_PHYS_Y[w] / 255.0 };
+        }
+        if (index >= 281 && index <= 536) {
+            const mIdx = index - 281;
+            const row = Math.floor(mIdx / 16);
+            const col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+            return {
+                x: (62 + (col / 15.0) * 133) / 255.0,
+                y: (37 + (row / 15.0) * 175) / 255.0
+            };
+        }
+        if (index >= 537 && index <= 561) {
+            const w = index - 537;
+            return { x: FAIRY_STRAND2_PHYS_X[w] / 255.0, y: FAIRY_STRAND2_PHYS_Y[w] / 255.0 };
+        }
+    }
+    // Fallback for non-562 LED layouts: use actual LED (x, y) normalized to layout bounding box
+    if (typeof leds !== 'undefined' && leds[index]) {
+        const pt = leds[index];
+        return {
+            x: Math.max(0, Math.min(1, (pt.x - 0.1846) / 0.6259)),
+            y: Math.max(0, Math.min(1, (pt.y - 0.1750) / 0.3813))
+        };
+    }
+    const frac = index / Math.max(1, (typeof leds !== 'undefined' ? leds.length - 1 : 255));
+    return { x: frac, y: frac };
+}
+window.getCostumePhysicalXY = getCostumePhysicalXY;
+
 const COSTUME_562_PROGRESSIONS = (function() {
     const progs = {
         waterfall: new Float32Array(562),
@@ -3012,37 +3250,39 @@ const COSTUME_562_PROGRESSIONS = (function() {
         progs.radial_burst[idx] = 0.75 + (1.0 - Math.min(1.0, dist)) * 0.25;
     }
 
-    // 4. HORIZON LIFT (Ground-to-Sky Upward Altitude)
+    // 4. HORIZON LIFT (True Physical Ground-to-Sky Upward Altitude: lower fairy -> panel+ribs -> shoulders)
     for (let idx = 0; idx < 256; idx++) {
         const row = Math.floor(idx / 16.0);
-        progs.horizon_lift[idx] = ((15 - row) / 15.0) * 0.85;
+        const py = (37 + (row / 15.0) * 175) / 255.0;
+        progs.horizon_lift[idx] = 1.0 - py;
     }
     for (let idx = 281; idx <= 536; idx++) {
         const row = Math.floor((idx - 281) / 16.0);
-        progs.horizon_lift[idx] = ((15 - row) / 15.0) * 0.85;
+        const py = (37 + (row / 15.0) * 175) / 255.0;
+        progs.horizon_lift[idx] = 1.0 - py;
     }
 
-    // 5. DRAGON WINGS (Shoulders-Down Cascading Dive)
+    // 5. DRAGON WINGS (True Physical Shoulders-Down Cascading Dive: shoulders -> panel+ribs -> lower fairy)
     for (let idx = 0; idx < 256; idx++) {
         const row = Math.floor(idx / 16.0);
-        progs.dragon_wings[idx] = row / 15.0;
+        progs.dragon_wings[idx] = (37 + (row / 15.0) * 175) / 255.0;
     }
     for (let idx = 281; idx <= 536; idx++) {
         const row = Math.floor((idx - 281) / 16.0);
-        progs.dragon_wings[idx] = row / 15.0;
+        progs.dragon_wings[idx] = (37 + (row / 15.0) * 175) / 255.0;
     }
 
-    // 6. LATERAL ROLL (Transverse Left-to-Right Scan across serpentine rows)
+    // 6. LATERAL ROLL (True Physical Left-to-Right Scan: left fairy -> panel+lower curve -> right fairy)
     for (let idx = 0; idx < 256; idx++) {
         const row = Math.floor(idx / 16.0);
         const col = (row % 2 === 0) ? (15 - (idx % 16)) : (idx % 16);
-        progs.lateral_roll[idx] = 0.25 + (col / 15.0) * 0.50;
+        progs.lateral_roll[idx] = (62 + (col / 15.0) * 133) / 255.0;
     }
     for (let idx = 281; idx <= 536; idx++) {
         const mIdx = idx - 281;
         const row = Math.floor(mIdx / 16.0);
         const col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
-        progs.lateral_roll[idx] = 0.25 + (col / 15.0) * 0.50;
+        progs.lateral_roll[idx] = (62 + (col / 15.0) * 133) / 255.0;
     }
 
     // 7. DUAL COLLISION (Front & Back Panels Rise to Clash at Shoulders)
@@ -3055,7 +3295,7 @@ const COSTUME_562_PROGRESSIONS = (function() {
         progs.dual_collision[idx] = ((15 - row) / 15.0) * 0.50;
     }
 
-    // Fairy Strands (256..280 Right, 537..561 Left): use Z-fold physical spatial step (0..24)
+    // Fairy Strands (256..280 Right, 537..561 Left): use Z-fold physical spatial step (0..24) + exact physical (x, y)
     // s = 0.0 (front waist) -> 0.5 (shoulder peak) -> 1.0 (back waist)
     // h = 0.0 (waist bottom) -> 1.0 (shoulder peak)
     for (let w = 0; w < 25; w++) {
@@ -3067,9 +3307,9 @@ const COSTUME_562_PROGRESSIONS = (function() {
         progs.waterfall[rIdx]      = 0.28 + rS * 0.44;
         progs.orbit[rIdx]          = 0.25 + rS * 0.25;
         progs.radial_burst[rIdx]   = 0.25 + rS * 0.50;
-        progs.horizon_lift[rIdx]   = rH;
-        progs.dragon_wings[rIdx]   = 1.0 - rH;
-        progs.lateral_roll[rIdx]   = 0.75 + (1.0 - rH) * 0.25;
+        progs.horizon_lift[rIdx]   = 1.0 - (FAIRY_STRAND1_PHYS_Y[w] / 255.0);
+        progs.dragon_wings[rIdx]   = FAIRY_STRAND1_PHYS_Y[w] / 255.0;
+        progs.lateral_roll[rIdx]   = FAIRY_STRAND1_PHYS_X[w] / 255.0;
         progs.dual_collision[rIdx] = 0.50 + rH * 0.50;
 
         const lIdx = 537 + w;
@@ -3080,9 +3320,9 @@ const COSTUME_562_PROGRESSIONS = (function() {
         progs.waterfall[lIdx]      = 0.28 + lS * 0.44;
         progs.orbit[lIdx]          = 0.75 + (1.0 - lS) * 0.25;
         progs.radial_burst[lIdx]   = 0.25 + lS * 0.50;
-        progs.horizon_lift[lIdx]   = lH;
-        progs.dragon_wings[lIdx]   = 1.0 - lH;
-        progs.lateral_roll[lIdx]   = (1.0 - lH) * 0.25;
+        progs.horizon_lift[lIdx]   = 1.0 - (FAIRY_STRAND2_PHYS_Y[w] / 255.0);
+        progs.dragon_wings[lIdx]   = FAIRY_STRAND2_PHYS_Y[w] / 255.0;
+        progs.lateral_roll[lIdx]   = FAIRY_STRAND2_PHYS_X[w] / 255.0;
         progs.dual_collision[lIdx] = 0.50 + lH * 0.50;
     }
 

@@ -697,7 +697,15 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "triplet_chase": "COSTUME_PATTERN_TRIPLET_CHASE",
                 "spotlight_swap": "COSTUME_PATTERN_SPOTLIGHT_SWAP",
                 "tri_color_wipe": "COSTUME_PATTERN_TRI_COLOR_WIPE",
-                "flag_ripple": "COSTUME_PATTERN_FLAG_RIPPLE"
+                "flag_ripple": "COSTUME_PATTERN_FLAG_RIPPLE",
+                "dragon_smoke": "COSTUME_PATTERN_DRAGON_SMOKE",
+                "drum_spin": "COSTUME_PATTERN_DRUM_SPIN",
+                "wipe_bottom_up": "COSTUME_PATTERN_WIPE_BOTTOM_UP",
+                "wipe_top_down": "COSTUME_PATTERN_WIPE_TOP_DOWN",
+                "wipe_left_right": "COSTUME_PATTERN_WIPE_LEFT_RIGHT",
+                "wipe_right_left": "COSTUME_PATTERN_WIPE_RIGHT_LEFT",
+                "wipe_diag_bl_tr": "COSTUME_PATTERN_WIPE_DIAG_BL_TR",
+                "wipe_center_out": "COSTUME_PATTERN_WIPE_CENTER_OUT"
             }
             active_pattern = pattern_map.get(pattern_str, "COSTUME_PATTERN_STEADY_SPARKLE")
 
@@ -744,6 +752,13 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "tri_color_wipe": 35,
                 "flag_ripple": 36,
                 "dragon_smoke": 37,
+                "drum_spin": 38,
+                "wipe_bottom_up": 39,
+                "wipe_top_down": 40,
+                "wipe_left_right": 41,
+                "wipe_right_left": 42,
+                "wipe_diag_bl_tr": 43,
+                "wipe_center_out": 44,
                 "autonomous_90s": 0
             }
             ambient_fallback_code = ambient_pattern_numeric_map.get(ambient_pattern_str, 0)
@@ -821,7 +836,14 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "spotlight_swap": 34,
                 "tri_color_wipe": 35,
                 "flag_ripple": 36,
-                "dragon_smoke": 37
+                "dragon_smoke": 37,
+                "drum_spin": 38,
+                "wipe_bottom_up": 39,
+                "wipe_top_down": 40,
+                "wipe_left_right": 41,
+                "wipe_right_left": 42,
+                "wipe_diag_bl_tr": 43,
+                "wipe_center_out": 44
             }
 
             cue_lines = []
@@ -948,6 +970,13 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 #define COSTUME_PATTERN_TRI_COLOR_WIPE   35
 #define COSTUME_PATTERN_FLAG_RIPPLE      36
 #define COSTUME_PATTERN_DRAGON_SMOKE     37
+#define COSTUME_PATTERN_DRUM_SPIN        38
+#define COSTUME_PATTERN_WIPE_BOTTOM_UP   39
+#define COSTUME_PATTERN_WIPE_TOP_DOWN    40
+#define COSTUME_PATTERN_WIPE_LEFT_RIGHT  41
+#define COSTUME_PATTERN_WIPE_RIGHT_LEFT  42
+#define COSTUME_PATTERN_WIPE_DIAG_BL_TR  43
+#define COSTUME_PATTERN_WIPE_CENTER_OUT  44
 
 #define ACTIVE_COSTUME_PATTERN           {active_pattern}
 #define COSTUME_SPEED_BPM                {speed_bpm}
