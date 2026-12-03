@@ -3144,12 +3144,11 @@ const FAIRY_STRAND2_SPATIAL_STEP = [
     11, 10, 7, 4, 1, 2, 5, 8, 9, 6, 3, 0
 ];
 
-// Normalized [0..255] true physical (x, y) coordinates for the 50 fairy bulbs
-// (derived directly from computeFullCostumeFairyLayout() across full costume bounds:
-//  X: 0.1846..0.8152 viewer Left->Right, Y: 0.1750..0.5563 Top->Bottom;
-//  16x16 Panel occupies X: 61..194, Y: 37..212 in the exact same coordinate space)
+// Normalized [0..255] true 3D anatomical (x, y) coordinates for the 50 fairy bulbs
+// (Anatomical X: 0=Wearer's Left [Strand 2 front+back] .. 61..194=16x16 Panel .. 255=Wearer's Right [Strand 1 front+back];
+//  Y: 0=Shoulders .. 37..212=16x16 Panel .. 255=Lower Fairy Curve; keeps both shoulder bulbs on the same side so neither double-triggers!)
 const FAIRY_STRAND1_PHYS_X = [
-    86, 3, 7, 18, 9, 15, 24, 120, 58, 9, 0, 4, 251,
+    169, 252, 248, 238, 247, 240, 231, 135, 197, 247, 255, 251, 251,
     252, 246, 255, 242, 158, 198, 239, 248, 240, 247, 232, 128
 ];
 const FAIRY_STRAND1_PHYS_Y = [
@@ -3158,7 +3157,7 @@ const FAIRY_STRAND1_PHYS_Y = [
 ];
 const FAIRY_STRAND2_PHYS_X = [
     90, 6, 7, 16, 8, 15, 30, 120, 64, 9, 0, 10, 4,
-    251, 252, 248, 238, 169, 212, 247, 240, 247, 255, 231, 120
+    4, 3, 7, 18, 86, 43, 9, 15, 9, 0, 24, 135
 ];
 const FAIRY_STRAND2_PHYS_Y = [
     252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
@@ -3170,8 +3169,9 @@ function getCostumePhysicalXY(index) {
         if (index >= 0 && index < 256) {
             const row = Math.floor(index / 16);
             const col = (row % 2 === 0) ? (15 - (index % 16)) : (index % 16);
+            const anatCol = 15 - col; // 0 = Wearer's Left, 15 = Wearer's Right
             return {
-                x: (61 + (col / 15.0) * 133) / 255.0,
+                x: (61 + (anatCol / 15.0) * 133) / 255.0,
                 y: (37 + (row / 15.0) * 175) / 255.0
             };
         }
@@ -3183,6 +3183,7 @@ function getCostumePhysicalXY(index) {
             const mIdx = index - 281;
             const row = Math.floor(mIdx / 16);
             const col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+            // Looking at the back of the wearer, col=0 IS Wearer's Left and col=15 IS Wearer's Right
             return {
                 x: (61 + (col / 15.0) * 133) / 255.0,
                 y: (37 + (row / 15.0) * 175) / 255.0
@@ -3272,11 +3273,12 @@ const COSTUME_562_PROGRESSIONS = (function() {
         progs.dragon_wings[idx] = (37 + (row / 15.0) * 175) / 255.0;
     }
 
-    // 6. LATERAL ROLL (True Physical Left-to-Right Scan: left fairy -> panel+lower curve -> right fairy)
+    // 6. LATERAL ROLL (True 3D Anatomical Left-to-Right Scan: Wearer's Left -> Panels -> Wearer's Right)
     for (let idx = 0; idx < 256; idx++) {
         const row = Math.floor(idx / 16.0);
         const col = (row % 2 === 0) ? (15 - (idx % 16)) : (idx % 16);
-        progs.lateral_roll[idx] = (61 + (col / 15.0) * 133) / 255.0;
+        const anatCol = 15 - col;
+        progs.lateral_roll[idx] = (61 + (anatCol / 15.0) * 133) / 255.0;
     }
     for (let idx = 281; idx <= 536; idx++) {
         const mIdx = idx - 281;

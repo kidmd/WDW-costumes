@@ -223,10 +223,11 @@ static const uint8_t FAIRY_STRAND2_SPATIAL_STEP[25] PROGMEM = {
     11, 10, 7, 4, 1, 2, 5, 8, 9, 6, 3, 0 // Bulbs 14..25 (Front Ribs 0..11)
 };
 
-// Normalized [0..255] physical (X, Y) coordinates for all 50 fairy bulbs
-// (X: 0=left fairy .. 61..194=16x16 panel .. 255=right fairy; Y: 0=shoulders .. 37..212=16x16 panel .. 255=lower fairy curve)
+// Normalized [0..255] true 3D anatomical (X, Y) coordinates for all 50 fairy bulbs
+// (Anatomical X: 0=Wearer's Left [Strand 2 front+back] .. 61..194=16x16 Panel .. 255=Wearer's Right [Strand 1 front+back];
+//  Y: 0=Shoulders .. 37..212=16x16 Panel .. 255=Lower Fairy Curve)
 static const uint8_t FAIRY_STRAND1_PHYS_X[25] PROGMEM = {
-    86, 3, 7, 18, 9, 15, 24, 120, 58, 9, 0, 4, 251,
+    169, 252, 248, 238, 247, 240, 231, 135, 197, 247, 255, 251, 251,
     252, 246, 255, 242, 158, 198, 239, 248, 240, 247, 232, 128
 };
 static const uint8_t FAIRY_STRAND1_PHYS_Y[25] PROGMEM = {
@@ -235,7 +236,7 @@ static const uint8_t FAIRY_STRAND1_PHYS_Y[25] PROGMEM = {
 };
 static const uint8_t FAIRY_STRAND2_PHYS_X[25] PROGMEM = {
     90, 6, 7, 16, 8, 15, 30, 120, 64, 9, 0, 10, 4,
-    251, 252, 248, 238, 169, 212, 247, 240, 247, 255, 231, 120
+    4, 3, 7, 18, 86, 43, 9, 15, 9, 0, 24, 135
 };
 static const uint8_t FAIRY_STRAND2_PHYS_Y[25] PROGMEM = {
     252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
@@ -1693,14 +1694,22 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     leds[i] = c;
                 }
             }
-        } else if (effId >= 39 && effId <= 44) { // Synced full-costume directional wipes (Bottom->Top, Top->Bottom, Left->Right, Right->Left, Diagonal, Center->Out)
+        } else if (effId >= 39 && effId <= 44) { // Synced full-costume directional wipes (True 3D Anatomical: Wearer's Left -> Wearer's Right)
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint8_t px = (uint8_t)(61 + ((uint16_t)col * 133 + 7) / 15);
+            uint8_t anatColFront = (uint8_t)(15 - col); // Front panel: col=15 is Wearer's Left (0), col=0 is Wearer's Right (15)
+            uint8_t pxFront = (uint8_t)(61 + ((uint16_t)anatColFront * 133 + 7) / 15);
             uint8_t py = (uint8_t)(37 + ((uint16_t)row * 175 + 7) / 15);
-            uint16_t u = evalSyncedWipeCoord1000(effId, px, py, dir);
-            leds[i] = evalSyncedWipePixel(baseColor, u, swP1000, false);
+            uint16_t uFront = evalSyncedWipeCoord1000(effId, pxFront, py, dir);
+            leds[i] = evalSyncedWipePixel(baseColor, uFront, swP1000, false);
+            if ((effId == 41 || effId == 42 || effId == 43) && isCurrentFloatMatrix16x16() && i < 256) {
+                // Back panel: col=0 is Wearer's Left, col=15 is Wearer's Right (exact 3D torso alignment with Front & Back strands)
+                uint8_t pxBack = (uint8_t)(61 + ((uint16_t)col * 133 + 7) / 15);
+                uint16_t uBack = evalSyncedWipeCoord1000(effId, pxBack, py, dir);
+                customBackActive[i] = evalSyncedWipePixel(baseColor, uBack, swP1000, false);
+                useCustomBackActive = true;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
