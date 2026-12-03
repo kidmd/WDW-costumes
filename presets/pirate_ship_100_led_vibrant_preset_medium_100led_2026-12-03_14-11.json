@@ -1213,7 +1213,7 @@
   "tpuIncludeTopNubs": true,
   "btfMatrix16x16Active": true,
   "btfMatrix16x16Config": {
-    "windowCount": 50,
+    "windowCount": 94,
     "backlightCount": 28,
     "thicknessMm": 0.6,
     "gapMm": 0,
