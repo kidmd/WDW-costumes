@@ -2681,44 +2681,61 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
         }
         case 'pirate_waves': {
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
-            const phase = normTime * 1.15 * dir;
+            // Slow, majestic ocean swell cadence (~1 lazy swell every ~2.2s at 120 BPM)
+            const phase = normTime * 0.22 * dir;
 
-            const evalOceanWave = (colFloat, isTopRow) => {
-                const w1 = Math.sin(phase * Math.PI * 2.0 + colFloat * 0.52 + (isTopRow ? 0.55 : 0.0));
-                const w2 = Math.sin(phase * Math.PI * 3.1 + colFloat * 0.88 - (isTopRow ? 0.7 : 0.0));
-                const wave = Math.max(0.0, Math.min(1.0, 0.50 + 0.38 * w1 + 0.16 * w2));
-                let r, g, b;
-                if (wave < 0.45) {
-                    const t = wave / 0.45;
-                    r = 0;
-                    g = Math.round(18 + t * 57);
-                    b = Math.round(130 + t * 105);
-                } else if (wave < 0.80) {
-                    const t = (wave - 0.45) / 0.35;
-                    r = Math.round(t * 25);
-                    g = Math.round(75 + t * 140);
-                    b = Math.round(235 + t * 20);
-                } else {
-                    const t = (wave - 0.80) / 0.20;
-                    const foam = isTopRow ? t : (t * 0.55);
-                    r = Math.round(25 + foam * 190);
-                    g = Math.round(215 + foam * 35);
-                    b = 255;
+            // True 2D undulating water surface height surfaceRow(col) across Rows 12..15:
+            // troughs dip down to ~15.05 (dark valleys), crests rise up to ~12.85 (waterline) and ~12.15 at bow/stern!
+            const evalWaveSurface = (colFloat) => {
+                const w1 = Math.sin(phase * Math.PI * 2.0 + colFloat * 0.46);
+                const w2 = Math.sin(phase * Math.PI * 1.35 - colFloat * 0.29 + 1.1);
+                const bowSternLift = (colFloat <= 1.5 || colFloat >= 13.5) ? 0.65 : ((colFloat <= 2.5 || colFloat >= 12.5) ? 0.25 : 0.0);
+                // Smaller row index = higher up on the panel
+                return 14.08 - (0.85 * w1 + 0.35 * w2) - bowSternLift;
+            };
+
+            const evalOceanPixel = (rowFloat, colFloat) => {
+                const surfRow = evalWaveSurface(colFloat);
+                const depth = rowFloat - surfRow; // < 0 = above wave crest, 0 = on crest, > 0 = underwater
+                if (depth < -0.58) {
+                    // Above the rolling wave crest -> pitch dark valley so the curved wave silhouette pops!
+                    return { r: 0, g: 0, b: 0, intensity: 0 };
                 }
-                const intensity = 0.44 + 0.56 * Math.pow(wave, 1.15);
+                if (depth < 0.38) {
+                    // Curling turquoise wave crest + sparkling whitecap sea-foam at the peak
+                    const crestFill = Math.max(0.0, Math.min(1.0, (depth + 0.58) / 0.96));
+                    const crestPeak = Math.max(0.0, 1.0 - Math.abs(depth + 0.05) / 0.48);
+                    const isHighCrest = Math.max(0.0, Math.min(1.0, (13.95 - surfRow) / 1.2));
+                    const foam = crestPeak * (0.35 + 0.65 * isHighCrest);
+                    const r = Math.round(10 + foam * 185);
+                    const g = Math.round(135 + crestPeak * 85 + foam * 30);
+                    const b = 255;
+                    return { r, g, b, intensity: Math.min(1.0, 0.30 + 0.70 * Math.pow(crestFill, 0.85)) };
+                }
+                // Deep sapphire -> midnight royal blue underwater body
+                const deepT = Math.max(0.0, Math.min(1.0, (depth - 0.38) / 2.2));
+                const r = 0;
+                const g = Math.round(125 - deepT * 95);
+                const b = Math.round(250 - deepT * 95);
+                const intensity = 0.86 - deepT * 0.36;
                 return { r, g, b, intensity };
             };
 
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                // Lower fairy bulbs curving beneath the panel (steps 0..3 front, 21..24 back) roll with the ocean waves
+                // Lower fairy bulbs curving beneath the ship roll slowly with the ocean swell
                 if (step <= 3 || step >= 21) {
                     const xy = getCostumePhysicalXY(index);
-                    const colEq = (1.0 - xy.x) * 15.0; // Aligns visually left-to-right with front panel waves
-                    return evalOceanWave(colEq, false);
+                    const colEq = (1.0 - xy.x) * 15.0;
+                    const surfRow = evalWaveSurface(colEq);
+                    const swell = Math.max(0.0, Math.min(1.0, (15.1 - surfRow) / 2.2));
+                    const r = Math.round(swell > 0.72 ? (swell - 0.72) / 0.28 * 90 : 0);
+                    const g = Math.round(35 + swell * 155);
+                    const b = Math.round(165 + swell * 90);
+                    return { r, g, b, intensity: 0.38 + 0.62 * swell };
                 }
                 // Upper rib & shoulder fairy bulbs glow in classic Pirate Red & Gold with gentle lantern sway
-                const sway = 0.80 + 0.18 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + step * 0.45));
+                const sway = 0.82 + 0.16 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.4 + step * 0.40));
                 return { r: baseR, g: baseG, b: baseB, intensity: sway };
             }
 
@@ -2750,17 +2767,26 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // Bottom 2 ocean rows (Row 14 excluding green keel cells col 8 & 11, plus all of Row 15)
-                const isOceanCell = isWindow && ((row === 15) || (row === 14 && col !== 8 && col !== 11));
+                // 4-row sculpted ocean zone:
+                // Row 12: bow (0) & stern (15) splash;
+                // Row 13: bow (0,1), dark waterline stripes (5,7,9,10,11,12), stern (14,15);
+                // Row 14: all except green keel (8,11);
+                // Row 15: all 16 columns
+                const isOceanCell = isWindow && (
+                    (row === 15) ||
+                    (row === 14 && col !== 8 && col !== 11) ||
+                    (row === 13 && (col <= 1 || col === 5 || col === 7 || (col >= 9 && col <= 12) || col >= 14)) ||
+                    (row === 12 && (col === 0 || col === 15))
+                );
                 if (isOceanCell) {
-                    return evalOceanWave(col, row === 14);
+                    return evalOceanPixel(row, col);
                 }
 
-                // Pirate Ship hull, sails & lanterns: steady vibrant glow with gentle nautical bob
-                const shipBob = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.0 + col * 0.18));
+                // Pirate Ship hull, sails & lanterns: steady vibrant glow with slow nautical bob
+                const shipBob = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
                 return { r: baseR, g: baseG, b: baseB, intensity: shipBob };
             }
-            return evalOceanWave(normPos * 15.0, true);
+            return evalOceanPixel(14.0, normPos * 15.0);
         }
         case 'drum_spin': {
             const revMs = Math.max(800, beatMs * 3);
