@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 3, 2026 - Casey Jr. Smokestack Smoke Effect (`train_smoke`, #45)
+- **Dedicated Train Smokestack Plume (`simulator/app.js`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):** Added **🚂💨 Casey Jr. Smokestack Smoke** (`train_smoke`, Firmware ID `#45`) under `✨ Sparkles & Magic` calibrated directly to the saved 16×16 Train panel layout (`presets/casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_13-02.json`, 50 windowed + 128 backlit LEDs):
+  - **Dimmed Locomotive Silhouette:** Holds Casey Jr.'s red/gold/yellow body & backlit diamond smokestack steady at a dimmed warm baseline (`~47%` hardware / `0.72` sim intensity) so the bright steam puffs pop dramatically.
+  - **Billowing 14-Window Steam Plume:** Erupts from the 4 smokestack mouth windows (`row 1, col 8,9,12,13`, centered at `col 10.5`), expands wide across all 10 upper-sky smoke windows (`row 0, col 6..15`) with subtle backward locomotive trailing drift and organic per-puff shimmer, then dissolves cleanly before the next chug cycle.
+  - **Synchronized Shoulder Fairy Wisps (562 LEDs):** Keeps lower Red/Gold fairy triplets softly dimmed while the top 3 upper-chest/shoulder tiers on both strands catch the rising steam cloud in calibrated Pure Star White → Warm White → Off.
+- **Verification:** Verified zero JS/Python syntax errors and clean PlatformIO `esp32dev` compilation.
+
 ### December 3, 2026 - True Physical-Coordinate Synced Full-Costume Directional Wipes (562-LED Panel + Fairy Lights)
 - **6 New Solo Show Mode Synced Wipes (`simulator/app.js`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):** Added a full directional suite under `🖌️ Wipes & Fills` in the Unified Solo Mode Effect Catalog so all 562 LEDs (front & back 16×16 panels + both 25-bulb Z-fold fairy strands) wipe in **true physical `(x, y)` body-coordinate sync** with a crisp glowing leading/trailing wavefront:
   - `wipe_bottom_up` (`#39`, **⬆️ Synced Wipe: Bottom → Top**): Begins exclusively on the lowest fairy lights curving underneath the panel (`Y: 255 → 212`), seamlessly picks up the 16×16 panel & ribcage fairy lights in lockstep (`Y: 212 → 37`), and finishes at the shoulder peaks (`Y: 37 → 0`), then sweeps clear.
