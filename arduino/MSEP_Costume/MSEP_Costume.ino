@@ -224,22 +224,22 @@ static const uint8_t FAIRY_STRAND2_SPATIAL_STEP[25] PROGMEM = {
 };
 
 // Normalized [0..255] physical (X, Y) coordinates for all 50 fairy bulbs
-// (X: 0=left fairy .. 62..195=16x16 panel .. 255=right fairy; Y: 0=shoulders .. 37..212=16x16 panel .. 255=lower fairy curve)
+// (X: 0=left fairy .. 61..194=16x16 panel .. 255=right fairy; Y: 0=shoulders .. 37..212=16x16 panel .. 255=lower fairy curve)
 static const uint8_t FAIRY_STRAND1_PHYS_X[25] PROGMEM = {
-    87, 3, 7, 18, 9, 15, 24, 121, 58, 9, 0, 4, 253,
-    254, 249, 255, 219, 147, 178, 226, 249, 242, 243, 207, 129
+    86, 3, 7, 18, 9, 15, 24, 120, 58, 9, 0, 4, 251,
+    252, 246, 255, 242, 158, 198, 239, 248, 240, 247, 232, 128
 };
 static const uint8_t FAIRY_STRAND1_PHYS_Y[25] PROGMEM = {
     253, 211, 140, 70, 94, 164, 240, 237, 254, 187, 117, 0, 0,
-    70, 102, 198, 250, 249, 254, 240, 166, 134, 223, 255, 237
+    70, 91, 155, 223, 252, 255, 198, 134, 113, 177, 246, 237
 };
 static const uint8_t FAIRY_STRAND2_PHYS_X[25] PROGMEM = {
-    91, 6, 7, 16, 8, 15, 30, 121, 64, 9, 0, 10, 4,
-    253, 254, 249, 218, 157, 190, 239, 242, 249, 254, 206, 121
+    90, 6, 7, 16, 8, 15, 30, 120, 64, 9, 0, 10, 4,
+    251, 252, 248, 238, 169, 212, 247, 240, 247, 255, 231, 120
 };
 static const uint8_t FAIRY_STRAND2_PHYS_Y[25] PROGMEM = {
     252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
-    0, 70, 176, 247, 249, 255, 232, 140, 105, 211, 254, 237
+    0, 70, 140, 211, 253, 254, 187, 117, 94, 164, 240, 237
 };
 
 // Helper to get fairy bulb color in repeating triplets (groups of 3 bulbs) mapped to physical body order
@@ -1697,7 +1697,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint8_t px = (uint8_t)(62 + ((uint16_t)col * 133 + 7) / 15);
+            uint8_t px = (uint8_t)(61 + ((uint16_t)col * 133 + 7) / 15);
             uint8_t py = (uint8_t)(37 + ((uint16_t)row * 175 + 7) / 15);
             uint16_t u = evalSyncedWipeCoord1000(effId, px, py, dir);
             leds[i] = evalSyncedWipePixel(baseColor, u, swP1000, false);

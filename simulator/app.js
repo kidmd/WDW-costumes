@@ -3146,23 +3146,23 @@ const FAIRY_STRAND2_SPATIAL_STEP = [
 
 // Normalized [0..255] true physical (x, y) coordinates for the 50 fairy bulbs
 // (derived directly from computeFullCostumeFairyLayout() across full costume bounds:
-//  X: 0.1846..0.8105 viewer Left->Right, Y: 0.1750..0.5563 Top->Bottom;
-//  16x16 Panel occupies X: 62..195, Y: 37..212 in the exact same coordinate space)
+//  X: 0.1846..0.8152 viewer Left->Right, Y: 0.1750..0.5563 Top->Bottom;
+//  16x16 Panel occupies X: 61..194, Y: 37..212 in the exact same coordinate space)
 const FAIRY_STRAND1_PHYS_X = [
-    87, 3, 7, 18, 9, 15, 24, 121, 58, 9, 0, 4, 253,
-    254, 249, 255, 219, 147, 178, 226, 249, 242, 243, 207, 129
+    86, 3, 7, 18, 9, 15, 24, 120, 58, 9, 0, 4, 251,
+    252, 246, 255, 242, 158, 198, 239, 248, 240, 247, 232, 128
 ];
 const FAIRY_STRAND1_PHYS_Y = [
     253, 211, 140, 70, 94, 164, 240, 237, 254, 187, 117, 0, 0,
-    70, 102, 198, 250, 249, 254, 240, 166, 134, 223, 255, 237
+    70, 91, 155, 223, 252, 255, 198, 134, 113, 177, 246, 237
 ];
 const FAIRY_STRAND2_PHYS_X = [
-    91, 6, 7, 16, 8, 15, 30, 121, 64, 9, 0, 10, 4,
-    253, 254, 249, 218, 157, 190, 239, 242, 249, 254, 206, 121
+    90, 6, 7, 16, 8, 15, 30, 120, 64, 9, 0, 10, 4,
+    251, 252, 248, 238, 169, 212, 247, 240, 247, 255, 231, 120
 ];
 const FAIRY_STRAND2_PHYS_Y = [
     252, 223, 155, 91, 113, 177, 246, 237, 255, 198, 134, 70, 0,
-    0, 70, 176, 247, 249, 255, 232, 140, 105, 211, 254, 237
+    0, 70, 140, 211, 253, 254, 187, 117, 94, 164, 240, 237
 ];
 
 function getCostumePhysicalXY(index) {
@@ -3171,7 +3171,7 @@ function getCostumePhysicalXY(index) {
             const row = Math.floor(index / 16);
             const col = (row % 2 === 0) ? (15 - (index % 16)) : (index % 16);
             return {
-                x: (62 + (col / 15.0) * 133) / 255.0,
+                x: (61 + (col / 15.0) * 133) / 255.0,
                 y: (37 + (row / 15.0) * 175) / 255.0
             };
         }
@@ -3184,7 +3184,7 @@ function getCostumePhysicalXY(index) {
             const row = Math.floor(mIdx / 16);
             const col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
             return {
-                x: (62 + (col / 15.0) * 133) / 255.0,
+                x: (61 + (col / 15.0) * 133) / 255.0,
                 y: (37 + (row / 15.0) * 175) / 255.0
             };
         }
@@ -3276,13 +3276,13 @@ const COSTUME_562_PROGRESSIONS = (function() {
     for (let idx = 0; idx < 256; idx++) {
         const row = Math.floor(idx / 16.0);
         const col = (row % 2 === 0) ? (15 - (idx % 16)) : (idx % 16);
-        progs.lateral_roll[idx] = (62 + (col / 15.0) * 133) / 255.0;
+        progs.lateral_roll[idx] = (61 + (col / 15.0) * 133) / 255.0;
     }
     for (let idx = 281; idx <= 536; idx++) {
         const mIdx = idx - 281;
         const row = Math.floor(mIdx / 16.0);
         const col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
-        progs.lateral_roll[idx] = (62 + (col / 15.0) * 133) / 255.0;
+        progs.lateral_roll[idx] = (61 + (col / 15.0) * 133) / 255.0;
     }
 
     // 7. DUAL COLLISION (Front & Back Panels Rise to Clash at Shoulders)
@@ -29256,9 +29256,9 @@ function computeFullCostumeFairyLayout() {
         } else {
             const b = step - 13; // 0..11 descending to back panel
             const t = 1.0 - (b / 11.0);
-            const basePt = (t >= 0.6)
-                ? getBezierPoint(pRib0, pRib1, pRib2, pRib3, (t - 0.6) / 0.4)
-                : getBezierPoint(pCurve0, pCurve1, pCurve2, pCurve3, t / 0.6);
+            const basePt = (t <= 0.4)
+                ? getBezierPoint(pCurve0, pCurve1, pCurve2, pCurve3, t / 0.4)
+                : getBezierPoint(pRib0, pRib1, pRib2, pRib3, (t - 0.4) / 0.6);
             const offset = laneCycle[b % 4];
             nodes.push({
                 index: idx,
@@ -29315,9 +29315,9 @@ function computeFullCostumeFairyLayout() {
         } else {
             const f = 10 - step; // 0..10 descending to front panel
             const t = 1.0 - (f / 10.0);
-            const basePt = (t >= 0.6)
-                ? getBezierPoint(pRib0, pRib1, pRib2, pRib3, (t - 0.6) / 0.4)
-                : getBezierPoint(pCurve0, pCurve1, pCurve2, pCurve3, t / 0.6);
+            const basePt = (t <= 0.4)
+                ? getBezierPoint(pCurve0, pCurve1, pCurve2, pCurve3, t / 0.4)
+                : getBezierPoint(pRib0, pRib1, pRib2, pRib3, (t - 0.4) / 0.6);
             const offset = laneCycle[f % 4];
             nodes.push({
                 index: idx,
