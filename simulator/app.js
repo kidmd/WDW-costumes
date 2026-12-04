@@ -2834,16 +2834,16 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // 5-row sculpted ocean zone (47 ocean windows):
+                // 5-row sculpted ocean zone (46 ocean windows):
                 // Row 11: bow spray (col 0, 1);
                 // Row 12: bow (0) & stern (15) splash;
-                // Row 13: bow (0..2), dark waterline stripes (5,7,9,10,11,12), stern (14,15);
+                // Row 13: bow (0..2), dark waterline stripes (5,7,9,11,12), stern (14,15) — (13,6) & (13,10) are green hull;
                 // Row 14: all 16 columns;
                 // Row 15: all 16 columns
                 const isOceanCell = isWindow && (
                     (row === 15) ||
                     (row === 14) ||
-                    (row === 13 && (col <= 2 || col === 5 || col === 7 || (col >= 9 && col <= 12) || col >= 14)) ||
+                    (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col === 12 || col >= 14)) ||
                     (row === 12 && (col === 0 || col === 15)) ||
                     (row === 11 && col <= 1)
                 );
@@ -2852,9 +2852,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
 
                 if (!isWindow) {
-                    // Pirate Ship backlit body: boosted silhouette glow (2.6x backlight scale -> 65% HW) so the ship reads clearly in backlit mode
+                    // Pirate Ship backlit body: boosted silhouette glow (3.8x backlight scale -> 95% HW) so the ship reads clearly in backlit mode
                     const shipBob = 0.94 + 0.06 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
-                    return { r: baseR, g: baseG, b: baseB, intensity: shipBob, backlightBoost: 2.6 };
+                    return { r: baseR, g: baseG, b: baseB, intensity: shipBob, backlightBoost: 3.8 };
                 }
 
                 // Pirate Ship non-ocean windowed LEDs: very dim lantern pinpoints (~6% HW) so backlit ship & ocean waves take center stage
@@ -3722,9 +3722,9 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
                 if (pCell && pCell.role === 'backlight') {
-                    backlightBoost = 2.6;
+                    backlightBoost = 3.8;
                 } else if (pCell && pCell.role === 'window') {
-                    brightness *= 0.55;
+                    brightness *= 0.44;
                 }
             }
             if (!isOffBase && sparkles[index] > 0) {
@@ -3765,9 +3765,9 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
                 if (pCell && pCell.role === 'backlight') {
-                    backlightBoost = 2.6;
+                    backlightBoost = 3.8;
                 } else if (pCell && pCell.role === 'window') {
-                    brightness *= 0.55;
+                    brightness *= 0.44;
                 }
             }
             if (!isOffBase && sparkles[index] > 0) {
@@ -10013,8 +10013,8 @@ async function loadFleetLineupFromStorage() {
             } catch (_) {}
             localStorage.setItem('msep_train_pirate_sync_v2_done', 'true');
         }
-        // One-time sync so updated Pirate Ship preset (slow steady_sparkle baseline + 47 dark ocean windows outside hull) overrides stale local copies
-        if (!localStorage.getItem('msep_pirate_baseline_sync_v4_done')) {
+        // One-time sync so updated Pirate Ship preset (slow steady_sparkle baseline + green (13,10) hull + 46 dark ocean windows) overrides stale local copies
+        if (!localStorage.getItem('msep_pirate_baseline_sync_v5_done')) {
             try {
                 const cp = JSON.parse(localStorage.getItem('msep_custom_presets') || '{}');
                 delete cp['pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11'];
@@ -10025,7 +10025,7 @@ async function loadFleetLineupFromStorage() {
                     localStorage.setItem('msep_fleet_lineup', JSON.stringify(sl));
                 }
             } catch (_) {}
-            localStorage.setItem('msep_pirate_baseline_sync_v4_done', 'true');
+            localStorage.setItem('msep_pirate_baseline_sync_v5_done', 'true');
         }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {

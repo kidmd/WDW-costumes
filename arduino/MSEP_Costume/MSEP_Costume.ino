@@ -1925,15 +1925,15 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             bool isOceanCell = isWindowed && (
                 (row == 15) ||
                 (row == 14) ||
-                (row == 13 && (col <= 2 || col == 5 || col == 7 || (col >= 9 && col <= 12) || col >= 14)) ||
+                (row == 13 && (col <= 2 || col == 5 || col == 7 || col == 9 || col == 11 || col == 12 || col >= 14)) ||
                 (row == 12 && (col == 0 || col == 15)) ||
                 (row == 11 && col <= 1)
             );
             if (isOceanCell) {
                 leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false);
             } else if (!isWindowed) {
-                // Boosted backlit ship silhouette (66% HW duty cycle via matrixBacklightScaleOverride) so the ship reads clearly in backlit mode
-                matrixBacklightScaleOverride = 168;
+                // Boosted backlit ship silhouette (95% HW duty cycle via matrixBacklightScaleOverride) so the ship reads clearly in backlit mode
+                matrixBacklightScaleOverride = 242;
                 uint8_t bobAngle = (uint8_t)(((elapsed * max((uint16_t)20, bpm) * 4UL) / 600000UL + col * 6) & 0xFF);
                 uint8_t shipBri = (uint8_t)(240 + ((uint16_t)sin8(bobAngle) * 15) / 255);
                 CRGB c = baseColor;
@@ -2461,7 +2461,7 @@ void renderAmbientFallback(uint32_t now) {
         // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky/ocean windows)
         bool isPirateShipMat = (myFloatNumber == 5 && isCurrentFloatMatrix16x16());
         if (isPirateShipMat) {
-            matrixBacklightScaleOverride = 168; // Boost Pirate Ship backlit LEDs (~66% HW) to balance dense ship windows
+            matrixBacklightScaleOverride = 242; // Boost Pirate Ship backlit LEDs (~95% HW) to balance dense ship windows
         }
         leds[i] = baseColor;
         if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
@@ -2475,7 +2475,7 @@ void renderAmbientFallback(uint32_t now) {
             winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
 #endif
             if (i < winCount) {
-                leds[i].nscale8_video(78); // Dim Pirate Ship baseline windows (~15% HW after 128-scale)
+                leds[i].nscale8_video(50); // Dim Pirate Ship baseline windows (~10% HW after 128-scale)
             }
         }
 #endif

@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Pirate Ship Green Hull Window `(13, 10)` + Finer Window Dimming (~10% HW) & 95% Backlight Boost
+- **Hull Detail & Lighting Calibration (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Lit hull window `(13, 10)` (0-indexed) in Pirate Ship green `rgb(0, 248, 78)` and excluded it from `isOceanCell` (**48 lit ship windows** + **46 dark ocean windows** + **28 backlit ship cells**).
+  - Dimmed Pirate Ship baseline (`steady_sparkle` / `color_match`) windowed LEDs further to ~10% hardware duty cycle (`brightness *= 0.44` in simulator; `nscale8_video(50)` before 128-scale in firmware) while boosting all 28 backlit ship LEDs to `3.8×` (~95% hardware duty cycle / `242/255` in both baseline and `pirate_waves` modes).
+  - Bumped `msep_pirate_baseline_sync_v5_done` and `simulator/index.html` cache-buster to `app.js?v=148`.
+
 ### December 4, 2026 - Pirate Ship Baseline Window/Backlight Balance & 3 Bottom-Edge Windows Reassigned to Ocean
 - **Bottom-Edge Hull Cleanup (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Turned off 3 bottom-edge ship windows (`(13, 2)`, `(14, 8)`, and `(14, 11)`) in the baseline preset (`rgb(0, 0, 0)`) and reassigned them to `isOceanCell` in `pirate_waves` (#46), expanding the water zone to **47 ocean windows** (with a full uninterrupted 16-column wave wall across Rows 14 & 15) and leaving **47 lit ship windows** + **28 backlit ship cells**.
