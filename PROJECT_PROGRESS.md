@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Pirate Ship Ocean Waves (`pirate_waves`, Effect #46) Backlit Silhouette Mode & Dimmed Ship Windows
+- **Visual Balance & Lighting Hierarchy (`simulator/app.js`, `simulator/index.html`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Preserved the 44-window sculpted rolling ocean waves and lower ocean fairy curve at 100% unchanged brightness and motion.
+  - Dimmed all non-ocean Pirate Ship windowed LEDs down to very dim lantern pinpoints (`intensity 0.48..0.52` in simulator → ~6.25% hardware duty cycle; `30..36` before 128-scale in ESP32 firmware → ~6.5% hardware duty cycle) and softly dimmed the upper rib/shoulder fairy bulbs (`0.48..0.54` / `30..42`).
+  - Added per-effect `backlightBoost` support across `evalGlobalPattern()`, `computeLedColor()`, `drawBtfMatrix16x16Overlay()`, and Wi-Fi live streaming (`packMatrixPanel()`), mirrored by `matrixBacklightScaleOverride` in `duplicateFrontToBack()` on ESP32 firmware. Boosted Pirate Ship backlit LEDs by `2.6×` (from default 25% / `64` up to ~65–66% / `168` hardware duty cycle) so the ship's hull, sails, and rigging read clearly in backlit silhouette mode while the ocean waves pop.
+  - Bumped `simulator/index.html` cache-buster to `app.js?v=145` and synchronized `SIMULATOR_USER_GUIDE.md`.
+
 ### December 4, 2026 - 5-Color Spinning Turtle PETG G-Code Post-Processing & USB Transfer Documentation
 - **5-Color Turtle PETG G-Code Patched (`The_Spinning_Turtle_front_16x16_Plate_PETG_2h2m_5COLOR_PATCHED.gcode`):**
   - Disentangled shared Nozzle 4 (`T3`) toolpaths across Layers 1–3 (`Z = 0.25, 0.45, 0.65`) using exact spatial boundaries (`X > 191.0` and diagonal glasses/lips clearance) with zero mixed Red/Blue islands across all 2,479 islands.

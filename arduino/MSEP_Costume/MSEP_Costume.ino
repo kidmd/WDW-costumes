@@ -326,7 +326,11 @@ inline uint8_t getMatrixPhysicalIndex(int i) {
     return physIdx;
 }
 
+static uint8_t matrixBacklightScaleOverride = 0; // 0 = default 64 (25% duty cycle), non-zero = per-frame effect boost (e.g. 168 = 66% for Pirate backlit waves)
+
 inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
+    uint8_t activeBacklightScale = (matrixBacklightScaleOverride > 0) ? matrixBacklightScaleOverride : 64;
+    matrixBacklightScaleOverride = 0;
     if (isCurrentFloatMatrix16x16()) {
         CRGB tempActive[256];
         int activeCount = getMatrixActiveLedCount();
@@ -362,7 +366,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 bool isSparkle = (c.r > 240 && c.g > 240 && c.b > 240);
                 scaleVal = isSparkle ? 192 : 64;
             } else if (i >= winCount) {
-                scaleVal = 64; // Backlight LEDs at 50% brightness of windowed LEDs
+                scaleVal = activeBacklightScale; // Default 25% duty cycle (64), or effect-boosted backlight (e.g. 168 for Pirate backlit waves)
             }
             c.nscale8_video(scaleVal);
 #if !COMPILED_COLOR_ORDER_IS_GRB
@@ -1927,11 +1931,20 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             );
             if (isOceanCell) {
                 leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false);
-            } else {
+            } else if (!isWindowed) {
+                // Boosted backlit ship silhouette (66% HW duty cycle via matrixBacklightScaleOverride) so the ship reads clearly in backlit mode
+                matrixBacklightScaleOverride = 168;
                 uint8_t bobAngle = (uint8_t)(((elapsed * max((uint16_t)20, bpm) * 4UL) / 600000UL + col * 6) & 0xFF);
-                uint8_t shipBri = (uint8_t)(224 + ((uint16_t)sin8(bobAngle) * 31) / 255);
+                uint8_t shipBri = (uint8_t)(240 + ((uint16_t)sin8(bobAngle) * 15) / 255);
                 CRGB c = baseColor;
                 c.nscale8_video(shipBri);
+                leds[i] = c;
+            } else {
+                // Non-ocean ship windowed LEDs: very dim lantern pinpoints (~6.5% HW after 128-scale) so backlit ship & waves pop
+                uint8_t bobAngle = (uint8_t)(((elapsed * max((uint16_t)20, bpm) * 4UL) / 600000UL + col * 6) & 0xFF);
+                uint8_t shipWinBri = (uint8_t)(30 + ((uint16_t)sin8(bobAngle) * 6) / 255);
+                CRGB c = baseColor;
+                c.nscale8_video(shipWinBri);
                 leds[i] = c;
             }
         }
@@ -2108,7 +2121,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[256 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq1, true);
             } else {
                 CRGB f1 = getFloatFairyBulbColor(myFloatNumber, 1, offset);
-                uint8_t sw1 = (uint8_t)(209 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st1 * 16)) * 41) / 255);
+                uint8_t sw1 = (uint8_t)(30 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st1 * 16)) * 12) / 255);
                 f1.nscale8_video(sw1);
                 if (f1 == CRGB(0, 0, 0)) f1 = CRGB(1, 1, 1);
                 leds[256 + offset] = f1;
@@ -2121,7 +2134,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[537 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq2, true);
             } else {
                 CRGB f2 = getFloatFairyBulbColor(myFloatNumber, 2, offset);
-                uint8_t sw2 = (uint8_t)(209 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st2 * 16)) * 41) / 255);
+                uint8_t sw2 = (uint8_t)(30 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st2 * 16)) * 12) / 255);
                 f2.nscale8_video(sw2);
                 if (f2 == CRGB(0, 0, 0)) f2 = CRGB(1, 1, 1);
                 leds[537 + offset] = f2;

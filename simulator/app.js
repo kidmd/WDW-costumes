@@ -2801,8 +2801,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     const b = Math.round(165 + swell * 90);
                     return { r, g, b, intensity: 0.38 + 0.62 * swell };
                 }
-                // Upper rib & shoulder fairy bulbs glow in classic Pirate Red & Gold with gentle lantern sway
-                const sway = 0.82 + 0.16 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.4 + step * 0.40));
+                // Upper rib & shoulder fairy bulbs softly dimmed so the backlit ship & rolling ocean pop
+                const sway = 0.48 + 0.06 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.4 + step * 0.40));
                 return { r: baseR, g: baseG, b: baseB, intensity: sway };
             }
 
@@ -2851,9 +2851,15 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     return evalOceanPixel(row, col);
                 }
 
-                // Pirate Ship hull, sails & lanterns: steady vibrant glow with slow nautical bob
-                const shipBob = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
-                return { r: baseR, g: baseG, b: baseB, intensity: shipBob };
+                if (!isWindow) {
+                    // Pirate Ship backlit body: boosted silhouette glow (2.6x backlight scale -> 65% HW) so the ship reads clearly in backlit mode
+                    const shipBob = 0.94 + 0.06 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
+                    return { r: baseR, g: baseG, b: baseB, intensity: shipBob, backlightBoost: 2.6 };
+                }
+
+                // Pirate Ship non-ocean windowed LEDs: very dim lantern pinpoints (~6% HW) so backlit ship & ocean waves take center stage
+                const shipWinDim = 0.48 + 0.04 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
+                return { r: baseR, g: baseG, b: baseB, intensity: shipWinDim };
             }
             return evalOceanPixel(14.0, normPos * 15.0);
         }
@@ -3688,6 +3694,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
 
     const spkCol = getSparkleRgb(params.sparkleStyle);
     let r = 0, g = 255, b = 100, brightness = params.brightness / 100;
+    let backlightBoost = 1.0;
 
     switch (pattern) {
         case 'steady_sparkle': {
@@ -4427,6 +4434,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 g = Math.floor(res.g * res.intensity);
                 b = Math.floor(res.b * res.intensity);
                 brightness = res.intensity;
+                if (res.backlightBoost !== undefined) backlightBoost = res.backlightBoost;
             } else {
                 r = fallbackR; g = fallbackG; b = fallbackB;
             }
@@ -4444,12 +4452,14 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
         }
     }
 
-    return {
+    const outCol = {
         r: Math.floor(r * brightness),
         g: Math.floor(g * brightness),
         b: Math.floor(b * brightness),
         alpha: brightness
     };
+    if (backlightBoost !== 1.0) outCol.backlightBoost = backlightBoost;
+    return outCol;
 }
 
 
@@ -4805,11 +4815,15 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                     cuePalette
                 );
                 const w = getCueWeight(activeTrackCue, t);
+                const bl0 = elementBaselineCol.backlightBoost || 1.0;
+                const bl1 = cueCol.backlightBoost || 1.0;
+                const blMix = bl0 * (1 - w) + bl1 * w;
                 trackCol = {
                     r: Math.round(elementBaselineCol.r * (1 - w) + cueCol.r * w),
                     g: Math.round(elementBaselineCol.g * (1 - w) + cueCol.g * w),
                     b: Math.round(elementBaselineCol.b * (1 - w) + cueCol.b * w),
-                    alpha: elementBaselineCol.alpha * (1 - w) + cueCol.alpha * w
+                    alpha: elementBaselineCol.alpha * (1 - w) + cueCol.alpha * w,
+                    ...(blMix !== 1.0 ? { backlightBoost: blMix } : {})
                 };
             } else if (grpEntry && grpEntry.group) {
                 // Group override on panel LEDs
@@ -4889,11 +4903,15 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
             const col = evalGlobalPattern(q.effect, q.speedBpm, index, totalLeds, effectiveTimeMs, cueColResolved, cueHasCol, cueIsCustom, q.direction, q.progression || 'waterfall', cuePalette);
             const w = getCueWeight(q, t);
             if (w < 1.0) {
+                const bl0 = trackCol.backlightBoost || 1.0;
+                const bl1 = col.backlightBoost || 1.0;
+                const blMix = bl0 * (1 - w) + bl1 * w;
                 return {
                     r: Math.round(trackCol.r * (1 - w) + col.r * w),
                     g: Math.round(trackCol.g * (1 - w) + col.g * w),
                     b: Math.round(trackCol.b * (1 - w) + col.b * w),
-                    alpha: trackCol.alpha * (1 - w) + col.alpha * w
+                    alpha: trackCol.alpha * (1 - w) + col.alpha * w,
+                    ...(blMix !== 1.0 ? { backlightBoost: blMix } : {})
                 };
             } else {
                 return col;
@@ -19430,11 +19448,13 @@ function drawBtfMatrix16x16Overlay(ctx, s, timeMs) {
         const totalLedsCount = (currentHardwareMode === 'full_costume') ? 562 : totalActive;
         const animCol = computeLedColor(actualLedIdx, totalLedsCount, timeMs, cell.color);
 
-        // Subsurface blend: 70% dynamic LED light filtered through 30% physical colored faceplate plastic, scaled to 50% brightness
-        const glowR = Math.min(255, Math.round((animCol.r * 0.70 + cell.color.r * 0.30) * bLightMult));
-        const glowG = Math.min(255, Math.round((animCol.g * 0.70 + cell.color.g * 0.30) * bLightMult));
-        const glowB = Math.min(255, Math.round((animCol.b * 0.70 + cell.color.b * 0.30) * bLightMult));
-        const effAlpha = Math.max(0, Math.min(1.0, transAlpha * animCol.alpha * bLightMult));
+        // Subsurface blend: 70% dynamic LED light filtered through 30% physical colored faceplate plastic, scaled by backlight multiplier (boostable per effect)
+        const bBoost = (animCol.backlightBoost !== undefined) ? animCol.backlightBoost : 1.0;
+        const effBlightMult = Math.min(1.0, bLightMult * bBoost);
+        const glowR = Math.min(255, Math.round((animCol.r * 0.70 + cell.color.r * 0.30) * effBlightMult));
+        const glowG = Math.min(255, Math.round((animCol.g * 0.70 + cell.color.g * 0.30) * effBlightMult));
+        const glowB = Math.min(255, Math.round((animCol.b * 0.70 + cell.color.b * 0.30) * effBlightMult));
+        const effAlpha = Math.max(0, Math.min(1.0, transAlpha * animCol.alpha * effBlightMult));
 
         const glowRad = cellW * 1.45;
         const grad = ctx.createRadialGradient(pt.x, pt.y, cellW * 0.08, pt.x, pt.y, glowRad);
@@ -26154,9 +26174,10 @@ function buildLiveStreamPixelArray(timeMs) {
                 const mIdx = cell.matrixIdx;
                 if (mIdx < 0 || mIdx >= 256) continue;
                 const col = computeLedColor(indexOffset + mIdx, totalVirtual, timeMs, cell.color);
-                // Match firmware duplicateFrontToBack() duty cycle: 50% windowed (128/255), 25% backlight (64/255)
+                // Match firmware duplicateFrontToBack() duty cycle: 50% windowed (128/255), 25% backlight (64/255) with optional per-effect backlightBoost
                 const alpha = ((col.alpha !== undefined) ? Math.max(0, Math.min(1, col.alpha)) : 1.0) * photoBrightnessScale * showEffectScale;
-                const scale = ((cell.role === 'backlight') ? 0.25 : 0.50) * alpha;
+                const bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
+                const scale = Math.min(1.0, ((cell.role === 'backlight') ? (0.25 * bBoost) : 0.50) * alpha);
                 const base = (destOffset + mIdx) * 3;
                 flatRgb[base]     = Math.max(0, Math.min(255, Math.round((col.r || 0) * scale)));
                 flatRgb[base + 1] = Math.max(0, Math.min(255, Math.round((col.g || 0) * scale)));
