@@ -9969,6 +9969,20 @@ async function loadFleetLineupFromStorage() {
             } catch (_) {}
             localStorage.setItem('msep_train_pirate_sync_v2_done', 'true');
         }
+        // One-time sync so updated Pirate Ship preset (slow steady_sparkle baseline + dark ocean windows outside hull) overrides stale local copies
+        if (!localStorage.getItem('msep_pirate_baseline_sync_v3_done')) {
+            try {
+                const cp = JSON.parse(localStorage.getItem('msep_custom_presets') || '{}');
+                delete cp['pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11'];
+                localStorage.setItem('msep_custom_presets', JSON.stringify(cp));
+                const sl = JSON.parse(localStorage.getItem('msep_fleet_lineup') || 'null');
+                if (Array.isArray(sl) && sl.length === 7) {
+                    sl[4].preset = 'server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json';
+                    localStorage.setItem('msep_fleet_lineup', JSON.stringify(sl));
+                }
+            } catch (_) {}
+            localStorage.setItem('msep_pirate_baseline_sync_v3_done', 'true');
+        }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {
             const parsed = JSON.parse(savedLineup);

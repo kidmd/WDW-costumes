@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Pirate Ship Default Baseline Switched to Slow Sparkle with Dark Off-Hull Ocean Windows
+- **Pirate Ship Server Preset Updated (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`):**
+  - Switched default baseline pattern from `pirate_waves` to `steady_sparkle` with `sparkleRate: 1.5` (matching the slow sparkling baseline used across Casey Jr. Train, Title Drum, and Spinning Snail), reserving `pirate_waves` as a dedicated Solo Parade / Cue Director cue.
+  - Set all **44 ocean windowed LEDs outside the ship hull** (`Row 11` bow spray, `Row 12` bow/stern, `Row 13` waterline/bow/stern, `Row 14` outside keel, and `Row 15`) to `rgb(0, 0, 0)` so they remain strictly OFF (zero baseline glow or stray sparkles) during normal `steady_sparkle` mode and illuminate only when `pirate_waves` is active.
+- **Browser Auto-Sync & Cache-Buster (`simulator/app.js`, `simulator/index.html`):**
+  - Added one-time `msep_pirate_baseline_sync_v3_done` sync in `simulator/app.js` (refreshing Float 5 without overwriting other custom local presets) and bumped `app.js?v=146`.
+
 ### December 4, 2026 - Pirate Ship Ocean Waves (`pirate_waves`, Effect #46) Backlit Silhouette Mode & Dimmed Ship Windows
 - **Visual Balance & Lighting Hierarchy (`simulator/app.js`, `simulator/index.html`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Preserved the 44-window sculpted rolling ocean waves and lower ocean fairy curve at 100% unchanged brightness and motion.
