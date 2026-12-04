@@ -1768,11 +1768,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 customBackActive[i] = evalSyncedWipePixel(baseColor, uBack, swP1000, false);
                 useCustomBackActive = true;
             }
-        } else if (effId == 45) { // train_smoke (Casey Jr. Smokestack Smoke: dim locomotive + billowing white steam from stack windows row 0..1, col 6..15)
+        } else if (effId == 45) { // train_smoke (3-Act Casey Jr.: 3 red boiler pulsations -> white steam shooting up smokestack -> 14-window cloud)
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint32_t cycleMs = max((uint32_t)1600, beatMs * 4);
+            uint32_t cycleMs = max((uint32_t)3200, beatMs * 8);
             uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
 
             bool isWindowed = true;
@@ -1787,13 +1787,35 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 isWindowed = (i < winCount);
             }
 
-            if (isWindowed && row <= 1 && col >= 6) {
+            // ACT 1: Central Red Boiler (row 8..13, col 6..11, windowed + backlit) pulsates bright red 3 times
+            if (row >= 8 && row <= 13 && col >= 6 && col <= 11) {
+                if (p1000 < 440) {
+                    uint8_t boilerPulse = 0;
+                    if (p1000 < 420) {
+                        uint8_t pulseIdx = (uint8_t)(p1000 / 140);
+                        uint16_t sub140 = p1000 - pulseIdx * 140;
+                        uint8_t bell = sin8((uint8_t)((sub140 * 128UL) / 140UL));
+                        uint8_t str = (uint8_t)(184 + pulseIdx * 35); // 184 -> 219 -> 254
+                        boilerPulse = scale8(bell, str);
+                    }
+                    uint8_t hotG = (boilerPulse > 192) ? (uint8_t)(((uint16_t)(boilerPulse - 192) * 45) / 63) : 0;
+                    CRGB bc(255, hotG, 0);
+                    bc.nscale8_video((uint8_t)(56 + ((uint16_t)boilerPulse * 199) / 255));
+                    leds[i] = bc;
+                } else {
+                    CRGB c = baseColor;
+                    c.nscale8_video(112);
+                    leds[i] = c;
+                }
+            } else if (isWindowed && row <= 1 && col >= 6) {
+                // ACT 3: Upper 14 Smoke Windows (Row 0 col 6..15 + Row 1 col 8,9,12,13)
                 uint8_t smokeAmt = 0;
-                if (p1000 <= 940) {
+                if (p1000 >= 500 && p1000 <= 970) {
+                    uint16_t cp1000 = (uint16_t)(((uint32_t)(p1000 - 500) * 1000UL) / 470UL);
                     uint32_t puffIdx = elapsed / cycleMs;
                     uint8_t puffHash = (uint8_t)((puffIdx * 79UL + 23UL) & 0xFF);
-                    uint8_t speedScale = (uint8_t)(235 + (puffHash & 0x27));
-                    uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)p1000 * speedScale) >> 8) * 1000UL / 420));
+                    uint8_t speedScale = (uint8_t)(240 + (puffHash & 0x1F));
+                    uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)cp1000 * speedScale) >> 8) * 1000UL / 420));
 
                     int16_t waveR10 = 15 - (int16_t)((19L * rise1000) / 1000);
                     int16_t r10 = (int16_t)row * 10;
@@ -1817,13 +1839,13 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         : 0;
 
                     uint8_t trailEnv = 0;
-                    if (row == 0 && p1000 >= 140 && p1000 <= 880) {
+                    if (row == 0 && cp1000 >= 120 && cp1000 <= 880) {
                         int16_t tdc = (int16_t)col * 10 - (107 + (int16_t)((3L * rise1000) / 1000));
                         int32_t tBand = 32 + (int32_t)rise1000 * 44 / 1000;
                         int32_t tdc2 = (int32_t)tdc * tdc;
                         int32_t tBand2 = tBand * tBand * 2;
                         if (tdc2 < tBand2) {
-                            trailEnv = (uint8_t)(((255 - (tdc2 * 255L) / tBand2) * 230L) / 255L);
+                            trailEnv = (uint8_t)(((255 - (tdc2 * 255L) / tBand2) * 235L) / 255L);
                         }
                     }
 
@@ -1832,9 +1854,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     uint8_t topDim = (row == 0) ? (uint8_t)(((uint16_t)(255 - gentleWave) * 24) / 100) : 0;
                     uint8_t wisp = scale8((uint8_t)(255 - topDim), cellVar);
 
-                    uint16_t life1000 = (uint16_t)(((uint32_t)p1000 * 1000UL) / 940);
-                    uint8_t fadeIn = (p1000 < 60) ? (uint8_t)((p1000 * 255UL) / 60) : 255;
-                    uint8_t lifeSq = (uint8_t)((uint32_t)life1000 * life1000 / 3921);
+                    uint8_t fadeIn = (cp1000 < 80) ? (uint8_t)((cp1000 * 255UL) / 80) : 255;
+                    uint8_t lifeSq = (uint8_t)((uint32_t)cp1000 * cp1000 / 3921);
                     uint8_t fadeOut = (uint8_t)(255 - lifeSq);
                     uint8_t spatial = max(scale8(rowEnv, colEnv), trailEnv);
                     uint8_t env = scale8(scale8(fadeIn, fadeOut), spatial);
@@ -1845,9 +1866,33 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 CRGB s = CRGB((uint8_t)(255 - scale8(coolMix, 30)), (uint8_t)(255 - scale8(coolMix, 12)), 255);
                 s.nscale8_video(smokeAmt);
                 leds[i] = s;
+            } else if (row >= 1 && row <= 7 && col >= 9 && col <= 12) {
+                // ACT 2: Rising White Steam Bolt shooting UP the smokestack neck & crown (windowed + backlit)
+                uint8_t sAmt = 0;
+                if (p1000 >= 400 && p1000 <= 640) {
+                    uint16_t bolt1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(p1000 - 400) * 1000UL) / 180UL));
+                    int16_t boltR10 = 74 - (int16_t)((68L * bolt1000) / 1000);
+                    int16_t dR = (int16_t)row * 10 - boltR10;
+                    if (dR >= -11 && dR <= 24) {
+                        int32_t denom = (dR < 0) ? 121L : 576L;
+                        int32_t d2 = (int32_t)dR * dR;
+                        sAmt = (d2 < denom) ? (uint8_t)(255 - (d2 * 255L) / denom) : 0;
+                    }
+                    if (p1000 > 560) {
+                        uint8_t bf = (uint8_t)(((uint32_t)(640 - p1000) * 255UL) / 80UL);
+                        sAmt = scale8(sAmt, bf);
+                    }
+                }
+                if (sAmt > 20) {
+                    leds[i] = blend(baseColor, CRGB(255, 255, 255), sAmt);
+                } else {
+                    CRGB c = baseColor;
+                    c.nscale8_video(112);
+                    leds[i] = c;
+                }
             } else {
                 CRGB c = baseColor;
-                c.nscale8_video(120); // ~47% dimmed locomotive body so red/gold silhouette pops against white steam
+                c.nscale8_video(112);
                 leds[i] = c;
             }
         } else if (effId == 46) { // pirate_waves (Pirate Ship Rolling Ocean Waves: steady ship over 2-row rolling blue ocean)
@@ -1991,9 +2036,16 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             leds[537 + offset] = evalSyncedWipePixel(baseF2, u2, swP1000, true);
         }
     } else if (effId == 45 && NUM_LEDS >= 562) {
-        // Casey Jr. Smokestack Smoke: dimmed lower Red/Gold triplets + rising Pure Star White steam wisps on upper shoulder tiers
-        uint32_t cycleMs = max((uint32_t)1600, beatMs * 4);
+        // 3-Act Casey Jr. Smoke on fairy strands: lower Red/Gold triplets pulse with 3 boiler chugs, upper tiers catch Act 3 steam wisps
+        uint32_t cycleMs = max((uint32_t)3200, beatMs * 8);
         uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
+        uint8_t boilerPulse = 0;
+        if (p1000 < 420) {
+            uint8_t pulseIdx = (uint8_t)(p1000 / 140);
+            uint16_t sub140 = p1000 - pulseIdx * 140;
+            boilerPulse = scale8(sin8((uint8_t)((sub140 * 128UL) / 140UL)), (uint8_t)(184 + pulseIdx * 35));
+        }
+        uint8_t lowerScale = (uint8_t)(60 + ((uint16_t)boilerPulse * 70) / 255);
         for (int offset = 0; offset < 25; offset++) {
             uint8_t step1 = pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]);
             uint8_t step2 = pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
@@ -2002,7 +2054,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             for (int s = 0; s < 2; s++) {
                 uint8_t st = steps[s];
                 CRGB fc = getFloatFairyBulbColor(myFloatNumber, (uint8_t)(s + 1), offset);
-                fc.nscale8_video(64);
+                fc.nscale8_video(lowerScale);
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 uint8_t tier = 0;
                 if (s == 0) {
@@ -2015,9 +2067,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     else if (st == 11 || st == 12) tier = 1;
                 }
                 if (tier > 0) {
-                    uint16_t tStart = (tier == 3) ? 100 : ((tier == 2) ? 220 : 360);
-                    uint16_t tPeak  = (tier == 3) ? 320 : ((tier == 2) ? 460 : 620);
-                    uint16_t tEnd   = (tier == 3) ? 740 : ((tier == 2) ? 860 : 960);
+                    uint16_t tStart = (tier == 3) ? 560 : ((tier == 2) ? 640 : 720);
+                    uint16_t tPeak  = (tier == 3) ? 680 : ((tier == 2) ? 760 : 840);
+                    uint16_t tEnd   = (tier == 3) ? 880 : ((tier == 2) ? 940 : 990);
                     uint8_t fSmoke = 0;
                     if (p1000 >= tStart && p1000 <= tEnd) {
                         if (p1000 <= tPeak) {

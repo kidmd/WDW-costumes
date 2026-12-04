@@ -2556,16 +2556,30 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             return { r, g, b, intensity };
         }
         case 'train_smoke': {
-            const cycleMs = Math.max(1600, beatMs * 4);
+            // 3-Act Theatrical Casey Jr. Steam Sequence (8-beat cycle):
+            // Act 1 (0.00..0.42): 3 building bright-red boiler pulsations (CHUG! CHUG! CHUG!)
+            // Act 2 (0.40..0.60): White steam bolt shooting up the smokestack (Row 7 -> Row 1, windowed + backlit)
+            // Act 3 (0.52..0.96): Full billowing white steam cloud across all 14 upper smoke windows + shoulder fairy wisps
+            const cycleMs = Math.max(3200, beatMs * 8);
             const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
-            const bodyDim = 0.72; // Steady dimmed locomotive body (~52% visible after squaring)
+            const bodyDim = 0.66; // Steady dimmed locomotive silhouette so boiler throbs & white steam pop
+
+            // Compute 3 building boiler pulses during Act 1 (p = 0.00..0.42)
+            let boilerPulse = 0;
+            if (p < 0.42) {
+                const pulseIdx = Math.floor(p / 0.14); // 0, 1, 2
+                const subP = (p - pulseIdx * 0.14) / 0.14;
+                const bell = Math.pow(Math.sin(subP * Math.PI), 1.35);
+                const strength = 0.72 + pulseIdx * 0.14; // 0.72 -> 0.86 -> 1.00
+                boilerPulse = bell * strength;
+            }
 
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
                 const isStrand1 = (index >= 256 && index <= 280);
-                const fairyDim = 0.45;
-                let tier = 0; // Top 3 upper-chest/shoulder bulbs catch the rising steam cloud
+                const fairyDim = 0.42 + boilerPulse * 0.25; // Lower fairy strands gently throb with the 3 boiler chugs
+                let tier = 0; // Top 3 upper-chest/shoulder bulbs catch the rising steam cloud in Act 3
                 if (isStrand1) {
                     if (step === 10 || step === 15) tier = 3;
                     else if (step === 11 || step === 14) tier = 2;
@@ -2579,9 +2593,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     return { r: baseR, g: baseG, b: baseB, intensity: fairyDim };
                 }
 
-                const tStart = (tier === 3) ? 0.10 : (tier === 2 ? 0.22 : 0.36);
-                const tPeak  = (tier === 3) ? 0.32 : (tier === 2 ? 0.46 : 0.62);
-                const tEnd   = (tier === 3) ? 0.74 : (tier === 2 ? 0.86 : 0.96);
+                const tStart = (tier === 3) ? 0.56 : (tier === 2 ? 0.64 : 0.72);
+                const tPeak  = (tier === 3) ? 0.68 : (tier === 2 ? 0.76 : 0.84);
+                const tEnd   = (tier === 3) ? 0.88 : (tier === 2 ? 0.94 : 0.99);
 
                 let fairySmoke = 0;
                 if (p >= tStart && p <= tEnd) {
@@ -2623,10 +2637,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     }
                 }
                 let row, col;
+                let isWindow = true;
                 if (cell) {
-                    if (cell.role !== 'window') {
-                        return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
-                    }
+                    isWindow = (cell.role === 'window');
                     row = cell.row;
                     col = cell.col;
                 } else {
@@ -2635,47 +2648,92 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // Casey Jr. smokestack steam windows: row 0 (col 6..15) + row 1 mouth rim (col 8,9,12,13)
-                if (row > 1 || col < 6) {
+                // ACT 1: Central Red Boiler Zone (row 8..13, col 6..11, BOTH windowed & backlit) pulsates bright red 3 times!
+                if (row >= 8 && row <= 13 && col >= 6 && col <= 11) {
+                    if (p < 0.44) {
+                        const bIntensity = 0.22 + 0.78 * boilerPulse;
+                        const hotG = Math.round(boilerPulse > 0.75 ? (boilerPulse - 0.75) * 90 : 0);
+                        return { r: 255, g: hotG, b: 0, intensity: bIntensity };
+                    }
+                    // Gentle cool-down after boiler fires steam up the stack
                     return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
                 }
 
-                const puffIdx = Math.floor(timeMs / cycleMs);
-                const puffDrift = (hash(puffIdx * 19 + 7) - 0.5) * 0.9;
-                const puffSpeed = 0.92 + 0.16 * hash(puffIdx * 29 + 13);
-                const riseT = Math.min(1.0, (p * puffSpeed) / 0.42);
+                // ACT 3: Upper 14 Smoke Windows (Row 0 col 6..15 + Row 1 col 8,9,12,13)
+                if (isWindow && row <= 1 && col >= 6) {
+                    if (p < 0.50 || p > 0.97) {
+                        return { r: 0, g: 0, b: 0, intensity: 0 };
+                    }
+                    const cp = (p - 0.50) / 0.47; // 0..1 within Act 3
+                    const puffIdx = Math.floor(timeMs / cycleMs);
+                    const puffDrift = (hash(puffIdx * 19 + 7) - 0.5) * 0.8;
+                    const puffSpeed = 0.94 + 0.12 * hash(puffIdx * 29 + 13);
+                    const riseT = Math.min(1.0, (cp * puffSpeed) / 0.42);
 
-                // Erupts right at smokestack rim (row 1.45) and rises into row 0 sky
-                const waveRow = 1.45 - 1.85 * riseT;
-                const bandWidth = 0.85 + 1.15 * riseT;
-                const rowDist = Math.abs(row - waveRow);
-                const rowEnv = Math.exp(-(rowDist * rowDist) / (bandWidth * bandWidth));
+                    const waveRow = 1.45 - 1.85 * riseT;
+                    const bandWidth = 0.85 + 1.15 * riseT;
+                    const rowDist = Math.abs(row - waveRow);
+                    const rowEnv = Math.exp(-(rowDist * rowDist) / (bandWidth * bandWidth));
 
-                // Starts centered on smokestack (col 10.6), expands wide across ALL col 6..15 (including far front corner 14..15)
-                const swayCol = 10.6 + 0.35 * riseT + puffDrift * riseT + 0.35 * Math.sin(riseT * Math.PI + puffIdx * 1.5);
-                const colDist = Math.abs(col - swayCol);
-                const colWidth = 2.0 + 4.8 * riseT;
-                const colEnv = Math.exp(-(colDist * colDist) / (colWidth * colWidth));
+                    // Wide expansion across ALL col 6..15 (including far front corner col 14..15)
+                    const swayCol = 10.6 + 0.35 * riseT + puffDrift * riseT + 0.35 * Math.sin(riseT * Math.PI + puffIdx * 1.5);
+                    const colDist = Math.abs(col - swayCol);
+                    const colWidth = 2.0 + 4.8 * riseT;
+                    const colEnv = Math.exp(-(colDist * colDist) / (colWidth * colWidth));
 
-                // Trailing lingering cloud across all of row 0 (col 6..15) so the full plume feels cohesive before dissolving
-                const trailEnv = (row === 0 && p >= 0.14 && p <= 0.88)
-                    ? Math.exp(-Math.pow((col - (10.7 + 0.25 * riseT)) / (3.2 + 4.4 * riseT), 2)) * 0.90
-                    : 0;
+                    const trailEnv = (row === 0 && cp >= 0.12 && cp <= 0.88)
+                        ? Math.exp(-Math.pow((col - (10.7 + 0.25 * riseT)) / (3.2 + 4.4 * riseT), 2)) * 0.92
+                        : 0;
 
-                const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.6 + col * 1.1 - normTime * 2.8 + puffIdx * 2.1);
-                const cellVar = 0.86 + 0.14 * hash(row * 23 + col * 41 + puffIdx * 59);
-                const wisp = (1.0 - 0.24 * (1 - row) * (1.0 - gentleWave)) * cellVar;
+                    const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.6 + col * 1.1 - normTime * 2.8 + puffIdx * 2.1);
+                    const cellVar = 0.86 + 0.14 * hash(row * 23 + col * 41 + puffIdx * 59);
+                    const wisp = (1.0 - 0.24 * (1 - row) * (1.0 - gentleWave)) * cellVar;
 
-                const lifeT = Math.min(1.0, p / 0.94);
-                const fadeIn = Math.min(1.0, p / 0.06);
-                const fadeOut = (p <= 0.94) ? (1.0 - Math.pow(lifeT, 2.0)) : 0;
-                let smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv * colEnv, trailEnv) * wisp * 1.40);
-                if (smokeAmt < 0.05) smokeAmt = 0;
+                    const fadeIn = Math.min(1.0, cp / 0.08);
+                    const fadeOut = 1.0 - Math.pow(cp, 2.0);
+                    let smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv * colEnv, trailEnv) * wisp * 1.45);
+                    if (smokeAmt < 0.05) smokeAmt = 0;
 
-                const coolMix = 1.0 - smokeAmt;
-                const sr = Math.round(255 - 30 * coolMix);
-                const sg = Math.round(255 - 12 * coolMix);
-                return { r: sr, g: sg, b: 255, intensity: smokeAmt };
+                    const coolMix = 1.0 - smokeAmt;
+                    const sr = Math.round(255 - 30 * coolMix);
+                    const sg = Math.round(255 - 12 * coolMix);
+                    return { r: sr, g: sg, b: 255, intensity: smokeAmt };
+                }
+
+                // ACT 2: Rising White Steam Bolt shooting UP the smokestack neck & diamond crown (Row 7 -> Row 1, col 9..12, BOTH windowed & backlit!)
+                if (row >= 1 && row <= 7 && col >= 9 && col <= 12) {
+                    if (p >= 0.40 && p <= 0.64) {
+                        const boltT = Math.min(1.0, (p - 0.40) / 0.18);
+                        const boltRow = 7.4 - 6.8 * boltT; // Shoots from Row 7.4 up to Row 0.6
+                        const dRow = row - boltRow;
+                        // Bright crisp head + soft trailing steam tail below the head
+                        let steamBoost = 0;
+                        if (dRow >= -1.1 && dRow <= 2.4) {
+                            steamBoost = (dRow < 0)
+                                ? Math.exp(-(dRow * dRow) / 0.55)
+                                : Math.exp(-(dRow * dRow) / 2.6);
+                        }
+                        // Fade out cleanly as Act 3 cloud takes over
+                        const boltFade = (p > 0.56) ? Math.max(0, 1.0 - (p - 0.56) / 0.08) : 1.0;
+                        const s = Math.min(1.0, steamBoost * boltFade);
+                        if (s > 0.08) {
+                            const r = Math.min(255, Math.round(baseR * (1 - s) + 255 * s));
+                            const g = Math.min(255, Math.round(baseG * (1 - s) + 255 * s));
+                            const b = Math.min(255, Math.round(baseB * (1 - s) + 255 * s));
+                            return { r, g, b, intensity: Math.max(bodyDim, s) };
+                        }
+                    }
+                    // Keep OFF smokestack cells dark when steam isn't passing through
+                    if (baseR === 0 && baseG === 0 && baseB === 0) {
+                        return { r: 0, g: 0, b: 0, intensity: 0 };
+                    }
+                }
+
+                // Rest of locomotive stays softly lit (or OFF if rgb(0,0,0))
+                if (baseR === 0 && baseG === 0 && baseB === 0) {
+                    return { r: 0, g: 0, b: 0, intensity: 0 };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
             }
             return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
         }
