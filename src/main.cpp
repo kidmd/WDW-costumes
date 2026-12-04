@@ -1787,8 +1787,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 isWindowed = (i < winCount);
             }
 
-            // ACT 1: Central Red Boiler (row 8..13, col 6..11, windowed + backlit) pulsates bright red 3 times
-            if (row >= 8 && row <= 13 && col >= 6 && col <= 11) {
+            // ACT 1: Sculpted Rounded Red Boiler (excludes cab corner (8,6), cowcatcher (13,10..11), & gold/yellow corners)
+            bool inBoiler = (
+                (row == 8  && col >= 7 && col <= 10) ||
+                (row >= 9  && row <= 11 && col >= 6 && col <= 10) ||
+                (row == 12 && col >= 7 && col <= 10) ||
+                (row == 13 && col >= 7 && col <= 9)
+            );
+            if (inBoiler) {
                 if (p1000 < 440) {
                     uint8_t boilerPulse = 0;
                     if (p1000 < 420) {

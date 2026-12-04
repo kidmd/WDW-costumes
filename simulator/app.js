@@ -2648,8 +2648,14 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // ACT 1: Central Red Boiler Zone (row 8..13, col 6..11, BOTH windowed & backlit) pulsates bright red 3 times!
-                if (row >= 8 && row <= 13 && col >= 6 && col <= 11) {
+                // ACT 1: Sculpted Rounded Red Boiler Zone (excludes cab corner (8,6), cowcatcher (13,10..11), & gold/yellow eye/wheel corners)
+                const inBoiler = (
+                    (row === 8  && col >= 7 && col <= 10) ||
+                    (row >= 9   && row <= 11 && col >= 6 && col <= 10) ||
+                    (row === 12 && col >= 7 && col <= 10) ||
+                    (row === 13 && col >= 7 && col <= 9)
+                );
+                if (inBoiler) {
                     if (p < 0.44) {
                         const bIntensity = 0.22 + 0.78 * boilerPulse;
                         const hotG = Math.round(boilerPulse > 0.75 ? (boilerPulse - 0.75) * 90 : 0);
@@ -9928,6 +9934,22 @@ async function loadFleetLineupFromStorage() {
         if (!localStorage.getItem('msep_presets_cleanup_v1_done')) {
             localStorage.removeItem('msep_custom_presets');
             localStorage.setItem('msep_presets_cleanup_v1_done', 'true');
+        }
+        // One-time sync so calibrated server Train (red + dark sky) & Pirate Ship (5-row ocean) presets override stale local copies
+        if (!localStorage.getItem('msep_train_pirate_sync_v2_done')) {
+            try {
+                const cp = JSON.parse(localStorage.getItem('msep_custom_presets') || '{}');
+                delete cp['casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_13-02'];
+                delete cp['pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11'];
+                localStorage.setItem('msep_custom_presets', JSON.stringify(cp));
+                const sl = JSON.parse(localStorage.getItem('msep_fleet_lineup') || 'null');
+                if (Array.isArray(sl) && sl.length === 7) {
+                    sl[0].preset = 'server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_13-02.json';
+                    sl[4].preset = 'server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json';
+                    localStorage.setItem('msep_fleet_lineup', JSON.stringify(sl));
+                }
+            } catch (_) {}
+            localStorage.setItem('msep_train_pirate_sync_v2_done', 'true');
         }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {
