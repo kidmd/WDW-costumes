@@ -2857,9 +2857,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     return { r: baseR, g: baseG, b: baseB, intensity: shipBob, backlightBoost: 3.8 };
                 }
 
-                // Pirate Ship non-ocean windowed LEDs: very dim lantern pinpoints (~6% HW) so backlit ship & ocean waves take center stage
+                // Pirate Ship non-ocean windowed LEDs: very dim lantern pinpoints (~6% HW) with low-PWM gold-green compensation
+                const winG = (baseR > 180 && baseG > 100 && baseB < 40) ? Math.min(255, Math.round(baseR * 0.92)) : baseG;
                 const shipWinDim = 0.48 + 0.04 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 1.2 + col * 0.16));
-                return { r: baseR, g: baseG, b: baseB, intensity: shipWinDim };
+                return { r: baseR, g: winG, b: baseB, intensity: shipWinDim };
             }
             return evalOceanPixel(14.0, normPos * 15.0);
         }
@@ -3724,6 +3725,10 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 if (pCell && pCell.role === 'backlight') {
                     backlightBoost = 3.8;
                 } else if (pCell && pCell.role === 'window') {
+                    // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
+                    if (r > 180 && g > 100 && b < 40) {
+                        g = Math.min(255, Math.round(r * 0.92));
+                    }
                     brightness *= 0.44;
                 }
             }
@@ -3767,6 +3772,10 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 if (pCell && pCell.role === 'backlight') {
                     backlightBoost = 3.8;
                 } else if (pCell && pCell.role === 'window') {
+                    // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
+                    if (r > 180 && g > 100 && b < 40) {
+                        g = Math.min(255, Math.round(r * 0.92));
+                    }
                     brightness *= 0.44;
                 }
             }
@@ -4769,10 +4778,43 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
             return { r: rgb.r, g: rgb.g, b: rgb.b, alpha: 1.0 };
         }
         if (overrideColor) {
+            let pr = Math.round(overrideColor.r);
+            let pg = Math.round(overrideColor.g);
+            let pb = Math.round(overrideColor.b);
+            // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode in Castle Photo Mode
+            const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
+                 (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
+            if (isPirateMatrix && !(pr === 0 && pg === 0 && pb === 0) && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let pCell = null;
+                if (isFullCostume) {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    pCell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(cc => cc.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
+                    pCell = [...winCells, ...glowCells][index] || null;
+                }
+                if (pCell && pCell.role === 'backlight') {
+                    return { r: pr, g: pg, b: pb, alpha: 1.0, backlightBoost: 3.8 };
+                } else if (pCell && pCell.role === 'window') {
+                    if (pr > 180 && pg > 100 && pb < 40) {
+                        pg = Math.min(255, Math.round(pr * 0.92));
+                    }
+                    return {
+                        r: Math.floor(pr * 0.44),
+                        g: Math.floor(pg * 0.44),
+                        b: Math.floor(pb * 0.44),
+                        alpha: 0.44
+                    };
+                }
+            }
             return {
-                r: Math.round(overrideColor.r),
-                g: Math.round(overrideColor.g),
-                b: Math.round(overrideColor.b),
+                r: pr,
+                g: pg,
+                b: pb,
                 alpha: 1.0
             };
         }

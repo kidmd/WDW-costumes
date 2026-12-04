@@ -550,6 +550,33 @@ void broadcastPhotoModePacket(uint8_t mode) {
     sendEspNowBurst(packet, 5, false);
 }
 
+// Compensate WS2812B low-PWM red-shift on dimmed golden-yellow rigging windows (lift G to ~92% of R before dimming)
+inline void applyPirateShipDimmedWindow(CRGB &c, uint8_t scale8Val) {
+    if (c.r > 180 && c.g > 100 && c.b < 40) {
+        c.g = (uint8_t)min((uint16_t)255, (uint16_t)(((uint32_t)c.r * 236UL) / 255UL));
+    }
+    c.nscale8_video(scale8Val);
+}
+
+inline void applyPirateShipPhotoBalance(int activeCount) {
+    if (myFloatNumber == 5 && isCurrentFloatMatrix16x16()) {
+        matrixBacklightScaleOverride = 242; // 95% HW backlit ship silhouette matching baseline
+        uint8_t winCount = 94;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+        winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+        uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+        winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+        int limit = min(activeCount, (int)winCount);
+        for (int i = 0; i < limit && i < MAX_LEDS_CAPACITY; i++) {
+            if (!(leds[i] == CRGB(0, 0, 0))) {
+                applyPirateShipDimmedWindow(leds[i], 50); // ~10% HW gold-compensated ship windows matching baseline
+            }
+        }
+    }
+}
+
 void renderCastlePhotoMode() {
     uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
     int activeCount = isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS;
@@ -560,6 +587,7 @@ void renderCastlePhotoMode() {
         for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
             leds[i] = (i < activeCount) ? ARTWORK_PALETTE[i] : CRGB::Black;
         }
+        applyPirateShipPhotoBalance(activeCount);
         duplicateFrontToBack();
         return;
     }
@@ -567,6 +595,7 @@ void renderCastlePhotoMode() {
     for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
         leds[i] = (i < activeCount) ? ARTWORK_PALETTE[i] : CRGB::Black;
     }
+    applyPirateShipPhotoBalance(activeCount);
     duplicateFrontToBack();
     return;
     #endif
@@ -581,6 +610,7 @@ void renderCastlePhotoMode() {
     fill_solid(leds, FRONT_LEDS, heroColor);
 #endif
 
+    applyPirateShipPhotoBalance(activeCount);
     duplicateFrontToBack();
 }
 
@@ -1940,11 +1970,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(shipBri);
                 leds[i] = c;
             } else {
-                // Non-ocean ship windowed LEDs: very dim lantern pinpoints (~6.5% HW after 128-scale) so backlit ship & waves pop
+                // Non-ocean ship windowed LEDs: very dim lantern pinpoints (~6.5% HW after 128-scale) with gold low-PWM compensation
                 uint8_t bobAngle = (uint8_t)(((elapsed * max((uint16_t)20, bpm) * 4UL) / 600000UL + col * 6) & 0xFF);
                 uint8_t shipWinBri = (uint8_t)(30 + ((uint16_t)sin8(bobAngle) * 6) / 255);
                 CRGB c = baseColor;
-                c.nscale8_video(shipWinBri);
+                applyPirateShipDimmedWindow(c, shipWinBri);
                 leds[i] = c;
             }
         }
@@ -2475,7 +2505,7 @@ void renderAmbientFallback(uint32_t now) {
             winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
 #endif
             if (i < winCount) {
-                leds[i].nscale8_video(50); // Dim Pirate Ship baseline windows (~10% HW after 128-scale)
+                applyPirateShipDimmedWindow(leds[i], 50); // Dim Pirate Ship baseline windows (~10% HW) with gold low-PWM compensation
             }
         }
 #endif

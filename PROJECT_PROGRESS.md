@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Pirate Ship Low-PWM Yellow/Gold Color Compensation & Matched Castle Photo Mode Balance
+- **WS2812B Low-PWM Red-Shift Fix (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Eliminated the dim-red color shift on dimmed golden-yellow rigging windows (`rgb(254, 160, 0)`) caused by WS2812B red-vs-green low-PWM response + FastLED `TypicalLEDStrip` green attenuation by lifting the green channel to `~92%` of red (`r * 0.92` / `236/255`) before dimming on Pirate Ship windowed LEDs across baseline (`steady_sparkle`/`color_match`), Castle Photo Mode, and `pirate_waves` (#46).
+- **Castle Photo Mode Parity (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Applied the exact same Pirate Ship lighting balance (~10% gold-compensated ship windows + 95% boosted backlit ship silhouette, zero flicker) to Castle Photo Mode (`isPhotoModeActive` / `renderCastlePhotoMode()`), and bumped `simulator/index.html` cache-buster to `app.js?v=149`.
+
 ### December 4, 2026 - Pirate Ship Green Hull Window `(13, 10)` + Finer Window Dimming (~10% HW) & 95% Backlight Boost
 - **Hull Detail & Lighting Calibration (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Lit hull window `(13, 10)` (0-indexed) in Pirate Ship green `rgb(0, 248, 78)` and excluded it from `isOceanCell` (**48 lit ship windows** + **46 dark ocean windows** + **28 backlit ship cells**).
