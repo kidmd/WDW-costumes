@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Fix `photo_mode` Pattern/Cue Case for Pirate Ship Balance & Hardware Brightness Parity
+- **Pattern & Cue Photo Mode Fix (`simulator/app.js`, `simulator/index.html`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Fixed `case 'photo_mode'` in `evalGlobalPattern()` (used when selecting Castle Photo Mode from the Effects dropdown or Cue Director) which previously forced `brightness = 1.0` and bypassed Pirate Ship's dimmed gold-compensated windows (`0.44`) and `3.8×` boosted backlights; now matches `steady_sparkle` baseline 1:1 at every brightness slider value.
+  - Added fairy-bulb exclusion (`!isFairyLedIndex(index)`) to the Pirate Ship matrix role check in `steady_sparkle`, `color_match`, `photo_mode`, and `isPhotoModeActive`.
+  - Mirrored Pirate Ship photo balance in firmware `COSTUME_PATTERN_PHOTO_MODE` and `eff == 5` cue paths, and bumped `app.js?v=152`.
+
 ### December 4, 2026 - Exact 1:1 Photo Mode vs. Baseline Scaling Across Cue Director & Canvas
 - **Unified `isPhotoModeActive` Alpha & `showEffectScale` (`simulator/app.js`, `simulator/index.html`):**
   - Updated `isPhotoModeActive` in `computeLedColor()` to set `alpha` identically to `steady_sparkle` (`hwBright * 0.44` for Pirate Ship windows, `hwBright` for backlights/fairy bulbs) and unified `buildLiveStreamPixelArray()` so `showEffectScale` applies consistently whether Photo Mode is ON or OFF (`photoBrightnessScale = 1.0`).

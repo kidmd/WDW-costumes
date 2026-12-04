@@ -3708,6 +3708,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
             // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
             if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
@@ -3755,6 +3756,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
             // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
             if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
@@ -3912,7 +3914,33 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             } else {
                 r = 255; g = 180; b = 50;
             }
-            brightness = 1.0;
+            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode
+            const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
+                ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
+                 (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
+            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let pCell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    pCell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(cc => cc.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
+                    pCell = [...winCells, ...glowCells][index] || null;
+                }
+                if (pCell && pCell.role === 'backlight') {
+                    backlightBoost = 3.8;
+                } else if (pCell && pCell.role === 'window') {
+                    if (r > 180 && g > 100 && b < 40) {
+                        g = Math.min(255, Math.round(r * 0.92));
+                    }
+                    brightness *= 0.44;
+                }
+            }
             break;
         }
         case 'pulse': {
@@ -4791,6 +4819,7 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
             let pb = Math.round(overrideColor.b);
             // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode in Castle Photo Mode
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
             if (isPirateMatrix && !(pr === 0 && pg === 0 && pb === 0) && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {

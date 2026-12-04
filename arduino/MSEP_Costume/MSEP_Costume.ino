@@ -2244,6 +2244,19 @@ void renderAmbientFallback(uint32_t now) {
 
 #if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PHOTO_MODE)
         leds[i] = baseColor;
+        if (myFloatNumber == 5 && isCurrentFloatMatrix16x16()) {
+            matrixBacklightScaleOverride = 242;
+            uint8_t winCount = 94;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+            winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+            uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+            winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+            if (i < winCount && !(baseColor == CRGB(0, 0, 0))) {
+                applyPirateShipDimmedWindow(leds[i], 50);
+            }
+        }
 #elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
         baseColor.nscale8_video(breath);
         leds[i] = baseColor;
@@ -2631,6 +2644,7 @@ void runAutonomousShowSequence(uint32_t now) {
 #endif
                     // No sparkle — perfect for photo moments
                 }
+                applyPirateShipPhotoBalance(isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS);
             } else if (eff == 6) { // fireworks
                 renderFireworks(now);
             } else if (eff == 7) { // flash_slow — slow on/off blink (bpm controls speed)
