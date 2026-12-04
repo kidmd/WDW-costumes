@@ -4770,12 +4770,20 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
     }
 
     if (isPhotoModeActive) {
+        const hwBright = (typeof params !== 'undefined' && params && typeof params.brightness === 'number')
+            ? Math.max(0.05, Math.min(1.0, params.brightness / 100))
+            : 1.0;
         if (isFullCostume && isFairy) {
-            // Steady 100% float-specific fairy triplet palette (matches firmware getFloatFairyBulbColor)
+            // Steady float-specific fairy triplet palette scaled by hwBright to match steady_sparkle baseline brightness 1:1
             const spatialStep = getFairySpatialStep(index);
             const hex = getFloatDefaultFairyColor(undefined, spatialStep);
             const rgb = (typeof hexToRgb === 'function') ? (hexToRgb(hex) || { r: 255, g: 220, b: 130 }) : { r: 255, g: 220, b: 130 };
-            return { r: rgb.r, g: rgb.g, b: rgb.b, alpha: 1.0 };
+            return {
+                r: Math.floor(rgb.r * hwBright),
+                g: Math.floor(rgb.g * hwBright),
+                b: Math.floor(rgb.b * hwBright),
+                alpha: 1.0
+            };
         }
         if (overrideColor) {
             let pr = Math.round(overrideColor.r);
@@ -4798,23 +4806,29 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
                 if (pCell && pCell.role === 'backlight') {
-                    return { r: pr, g: pg, b: pb, alpha: 1.0, backlightBoost: 3.8 };
+                    return {
+                        r: Math.floor(pr * hwBright),
+                        g: Math.floor(pg * hwBright),
+                        b: Math.floor(pb * hwBright),
+                        alpha: 1.0,
+                        backlightBoost: 3.8
+                    };
                 } else if (pCell && pCell.role === 'window') {
                     if (pr > 180 && pg > 100 && pb < 40) {
                         pg = Math.min(255, Math.round(pr * 0.92));
                     }
                     return {
-                        r: Math.floor(pr * 0.44),
-                        g: Math.floor(pg * 0.44),
-                        b: Math.floor(pb * 0.44),
+                        r: Math.floor(pr * hwBright * 0.44),
+                        g: Math.floor(pg * hwBright * 0.44),
+                        b: Math.floor(pb * hwBright * 0.44),
                         alpha: 0.44
                     };
                 }
             }
             return {
-                r: pr,
-                g: pg,
-                b: pb,
+                r: Math.floor(pr * hwBright),
+                g: Math.floor(pg * hwBright),
+                b: Math.floor(pb * hwBright),
                 alpha: 1.0
             };
         }
@@ -26267,13 +26281,19 @@ function buildLiveStreamPixelArray(timeMs) {
             ? hwBright
             : 1.0;
 
+        const winCountForPack = btfMatrix16x16Cells.filter(c => c && c.role === 'window').length;
         const packMatrixPanel = (indexOffset, destOffset) => {
+            let winSeqIdx = 0;
+            let glowSeqIdx = 0;
             for (let cIdx = 0; cIdx < btfMatrix16x16Cells.length; cIdx++) {
                 const cell = btfMatrix16x16Cells[cIdx];
                 if (!cell || cell.role === 'dark') continue;
                 const mIdx = cell.matrixIdx;
                 if (mIdx < 0 || mIdx >= 256) continue;
-                const col = computeLedColor(indexOffset + mIdx, totalVirtual, timeMs, cell.color);
+                const queryIdx = isFull
+                    ? (indexOffset + mIdx)
+                    : ((cell.role === 'window') ? (winSeqIdx++) : (winCountForPack + (glowSeqIdx++)));
+                const col = computeLedColor(queryIdx, totalVirtual, timeMs, cell.color);
                 // Match firmware duplicateFrontToBack() duty cycle: 50% windowed (128/255), 25% backlight (64/255) with optional per-effect backlightBoost
                 const alpha = ((col.alpha !== undefined) ? Math.max(0, Math.min(1, col.alpha)) : 1.0) * photoBrightnessScale * showEffectScale;
                 const bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;

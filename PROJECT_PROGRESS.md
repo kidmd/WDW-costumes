@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Fix Castle Photo Mode Brightness Parity & Non-Full-Costume Matrix Index Lookup
+- **Simulator Wi-Fi Streamer & Photo Mode Fix (`simulator/app.js`, `simulator/index.html`):**
+  - Fixed `packMatrixPanel()` passing raw physical serpentine `mIdx` (`0..255`) to `computeLedColor()` when in Single 16×16 Matrix mode (`!isFull`), which caused cell-role lookup misses for Pirate Ship window dimming / backlight boosting; now passes the exact active cell index matching `drawBtfMatrix16x16Overlay()`.
+  - Scaled `isPhotoModeActive` RGB output by `hwBright` (`params.brightness / 100`) so Castle Photo Mode matches `steady_sparkle` baseline brightness 1:1 across every Hardware LED Output slider setting (on both the 2D canvas and live Wi-Fi streaming) instead of jumping 2×+ brighter when the slider is below 100%.
+  - Bumped `simulator/index.html` cache-buster to `app.js?v=150`.
+
 ### December 4, 2026 - Pirate Ship Low-PWM Yellow/Gold Color Compensation & Matched Castle Photo Mode Balance
 - **WS2812B Low-PWM Red-Shift Fix (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Eliminated the dim-red color shift on dimmed golden-yellow rigging windows (`rgb(254, 160, 0)`) caused by WS2812B red-vs-green low-PWM response + FastLED `TypicalLEDStrip` green attenuation by lifting the green channel to `~92%` of red (`r * 0.92` / `236/255`) before dimming on Pirate Ship windowed LEDs across baseline (`steady_sparkle`/`color_match`), Castle Photo Mode, and `pirate_waves` (#46).
