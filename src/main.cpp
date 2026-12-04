@@ -1805,11 +1805,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         ? (uint8_t)max((int32_t)0, (int32_t)(255 - (dr2 * 255L) / band2))
                         : 0;
 
-                    int16_t swayC10 = 105 - (int16_t)((7L * rise1000) / 1000)
+                    int16_t swayC10 = 106 + (int16_t)((4L * rise1000) / 1000)
                         + (((int16_t)(puffHash & 0x0F) - 8) * (int16_t)rise1000) / 1000
                         + ((int16_t)sin8((uint8_t)(rise1000 / 8 + puffIdx * 41)) - 128) / 36;
                     int16_t dc = (int16_t)col * 10 - swayC10;
-                    int32_t colBand = 16 + (int32_t)rise1000 * 34 / 1000;
+                    int32_t colBand = 20 + (int32_t)rise1000 * 48 / 1000;
                     int32_t dc2 = (int32_t)dc * dc;
                     int32_t colBand2 = colBand * colBand * 2;
                     uint8_t colEnv = (dc2 < colBand2)
@@ -1818,12 +1818,12 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 
                     uint8_t trailEnv = 0;
                     if (row == 0 && p1000 >= 140 && p1000 <= 880) {
-                        int16_t tdc = (int16_t)col * 10 - (102 - (int16_t)((8L * rise1000) / 1000));
-                        int32_t tBand = 24 + (int32_t)rise1000 * 28 / 1000;
+                        int16_t tdc = (int16_t)col * 10 - (107 + (int16_t)((3L * rise1000) / 1000));
+                        int32_t tBand = 32 + (int32_t)rise1000 * 44 / 1000;
                         int32_t tdc2 = (int32_t)tdc * tdc;
                         int32_t tBand2 = tBand * tBand * 2;
                         if (tdc2 < tBand2) {
-                            trailEnv = (uint8_t)(((255 - (tdc2 * 255L) / tBand2) * 217L) / 255L);
+                            trailEnv = (uint8_t)(((255 - (tdc2 * 255L) / tBand2) * 230L) / 255L);
                         }
                     }
 
@@ -2387,9 +2387,9 @@ void renderAmbientFallback(uint32_t now) {
 #elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_OFF)
         leds[i] = CRGB::Black;
 #else
-        // Default: Steady Sparkle – artwork colors with occasional starlight
+        // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky smoke windows)
         leds[i] = baseColor;
-        if (COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
+        if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
             leds[i] = getSparkleColor();
         }
 #endif
@@ -2861,7 +2861,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
                     leds[i] = FLEET_ROSTER_INFO[floatIdx].color;
 #endif
-                    if (COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
+                    if (!(leds[i] == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
                         leds[i] = CRGB(255, 255, 240);
                     }
                 }
@@ -2888,7 +2888,7 @@ void runAutonomousShowSequence(uint32_t now) {
 #endif
         baseColor.nscale8_video(breath);
         leds[i] = baseColor;
-        if (COSTUME_SPARKLE_RATE > 0 && ((esp_random() % 10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100))) {
+        if (!(leds[i] == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && ((esp_random() % 10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100))) {
             leds[i] = CRGB(255, 255, 240);
         }
     }
@@ -2919,7 +2919,7 @@ void runAutonomousShowSequence(uint32_t now) {
         uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
         leds[i] = FLEET_ROSTER_INFO[floatIdx].color;
 #endif
-        if (COSTUME_SPARKLE_RATE > 0 && ((esp_random() % 10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100))) {
+        if (!(leds[i] == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && ((esp_random() % 10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100))) {
             leds[i] = CRGB(255, 255, 240);
         }
     }

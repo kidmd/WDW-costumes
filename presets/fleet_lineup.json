@@ -9,7 +9,7 @@
     "color": "#e63946",
     "accent": "Red",
     "role": "\ud83d\udc51 Fleet Leader (Broadcast)",
-    "preset": "server:casey_jr_locomotive_100-led_vibrant_preset_2026-10-13_02-58.json",
+    "preset": "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_13-02.json",
     "defaultGraphic": "casey_jr_train"
   },
   {
@@ -22,7 +22,7 @@
     "color": "#ffb703",
     "accent": "Gold",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-10-19_21-55.json",
+    "preset": "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json",
     "defaultGraphic": "title_drum"
   },
   {
@@ -61,7 +61,7 @@
     "color": "#e63946",
     "accent": "Cyan",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:pirate_ship.json",
+    "preset": "local:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-44",
     "defaultGraphic": "pirate_ship"
   },
   {
@@ -74,7 +74,7 @@
     "color": "#00ff88",
     "accent": "Green",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:pete_s_dragon_chris_large_81led_2026-11-03_10-33.json",
+    "preset": "server:pete_s_dragon_nostril_smoke_16x16.json",
     "defaultGraphic": "builtin_dragon"
   },
   {
@@ -87,7 +87,7 @@
     "color": "#3a86ff",
     "accent": "Patriotic",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-04_16-24.json",
+    "preset": "local:to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-13_00-04",
     "defaultGraphic": "honor_america_eagle"
   }
 ]

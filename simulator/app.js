@@ -2651,15 +2651,15 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const rowDist = Math.abs(row - waveRow);
                 const rowEnv = Math.exp(-(rowDist * rowDist) / (bandWidth * bandWidth));
 
-                // Starts centered on smokestack (col 10.5), expands wide across col 6..15 with slight trailing drift
-                const swayCol = 10.5 - 0.7 * riseT + puffDrift * riseT + 0.35 * Math.sin(riseT * Math.PI + puffIdx * 1.5);
+                // Starts centered on smokestack (col 10.6), expands wide across ALL col 6..15 (including far front corner 14..15)
+                const swayCol = 10.6 + 0.35 * riseT + puffDrift * riseT + 0.35 * Math.sin(riseT * Math.PI + puffIdx * 1.5);
                 const colDist = Math.abs(col - swayCol);
-                const colWidth = 1.6 + 3.4 * riseT;
+                const colWidth = 2.0 + 4.8 * riseT;
                 const colEnv = Math.exp(-(colDist * colDist) / (colWidth * colWidth));
 
-                // Trailing lingering cloud in row 0 so the full plume feels cohesive before dissolving
+                // Trailing lingering cloud across all of row 0 (col 6..15) so the full plume feels cohesive before dissolving
                 const trailEnv = (row === 0 && p >= 0.14 && p <= 0.88)
-                    ? Math.exp(-Math.pow((col - (10.2 - 0.8 * riseT)) / (2.4 + 2.8 * riseT), 2)) * 0.85
+                    ? Math.exp(-Math.pow((col - (10.7 + 0.25 * riseT)) / (3.2 + 4.4 * riseT), 2)) * 0.90
                     : 0;
 
                 const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.6 + col * 1.1 - normTime * 2.8 + puffIdx * 2.1);
@@ -3633,7 +3633,8 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 const rgb = hslToRgb(baseH / 360, 0.95, 0.50);
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
-            if (sparkles[index] > 0) {
+            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            if (!isOffBase && sparkles[index] > 0) {
                 const sp = sparkles[index];
                 r = Math.round(r * (1 - sp) + spkCol.r * sp);
                 g = Math.round(g * (1 - sp) + spkCol.g * sp);
@@ -3653,7 +3654,8 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 const rgb = hslToRgb(baseH / 360, 0.95, 0.50 * breath);
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
-            if (sparkles[index] > 0) {
+            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            if (!isOffBase && sparkles[index] > 0) {
                 const sp = sparkles[index];
                 r = Math.round(r * (1 - sp) + spkCol.r * sp);
                 g = Math.round(g * (1 - sp) + spkCol.g * sp);
