@@ -4774,7 +4774,7 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
             ? Math.max(0.05, Math.min(1.0, params.brightness / 100))
             : 1.0;
         if (isFullCostume && isFairy) {
-            // Steady float-specific fairy triplet palette scaled by hwBright to match steady_sparkle baseline brightness 1:1
+            // Steady float-specific fairy triplet palette matching steady_sparkle baseline brightness 1:1
             const spatialStep = getFairySpatialStep(index);
             const hex = getFloatDefaultFairyColor(undefined, spatialStep);
             const rgb = (typeof hexToRgb === 'function') ? (hexToRgb(hex) || { r: 255, g: 220, b: 130 }) : { r: 255, g: 220, b: 130 };
@@ -4782,7 +4782,7 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                 r: Math.floor(rgb.r * hwBright),
                 g: Math.floor(rgb.g * hwBright),
                 b: Math.floor(rgb.b * hwBright),
-                alpha: 1.0
+                alpha: hwBright
             };
         }
         if (overrideColor) {
@@ -4810,18 +4810,19 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                         r: Math.floor(pr * hwBright),
                         g: Math.floor(pg * hwBright),
                         b: Math.floor(pb * hwBright),
-                        alpha: 1.0,
+                        alpha: hwBright,
                         backlightBoost: 3.8
                     };
                 } else if (pCell && pCell.role === 'window') {
                     if (pr > 180 && pg > 100 && pb < 40) {
                         pg = Math.min(255, Math.round(pr * 0.92));
                     }
+                    const winBri = hwBright * 0.44;
                     return {
-                        r: Math.floor(pr * hwBright * 0.44),
-                        g: Math.floor(pg * hwBright * 0.44),
-                        b: Math.floor(pb * hwBright * 0.44),
-                        alpha: 0.44
+                        r: Math.floor(pr * winBri),
+                        g: Math.floor(pg * winBri),
+                        b: Math.floor(pb * winBri),
+                        alpha: winBri
                     };
                 }
             }
@@ -4829,7 +4830,7 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                 r: Math.floor(pr * hwBright),
                 g: Math.floor(pg * hwBright),
                 b: Math.floor(pb * hwBright),
-                alpha: 1.0
+                alpha: hwBright
             };
         }
         if (leds[index] && leds[index].color) {
@@ -26275,9 +26276,9 @@ function buildLiveStreamPixelArray(timeMs) {
         const hwBright = (typeof params !== 'undefined' && params && typeof params.brightness === 'number')
             ? Math.max(0.05, Math.min(1.0, params.brightness / 100))
             : 1.0;
-        const photoBrightnessScale = (typeof isPhotoModeActive !== 'undefined' && isPhotoModeActive) ? hwBright : 1.0;
+        const photoBrightnessScale = 1.0; // isPhotoModeActive now scales RGB & alpha identically to steady_sparkle baseline
         // Cue Director / Show Effects scale directly with Hardware LED Output (100% slider = exact 255 match to standalone)
-        const showEffectScale = (typeof sequenceMode !== 'undefined' && sequenceMode && !(typeof isPhotoModeActive !== 'undefined' && isPhotoModeActive))
+        const showEffectScale = (typeof sequenceMode !== 'undefined' && sequenceMode)
             ? hwBright
             : 1.0;
 

@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Exact 1:1 Photo Mode vs. Baseline Scaling Across Cue Director & Canvas
+- **Unified `isPhotoModeActive` Alpha & `showEffectScale` (`simulator/app.js`, `simulator/index.html`):**
+  - Updated `isPhotoModeActive` in `computeLedColor()` to set `alpha` identically to `steady_sparkle` (`hwBright * 0.44` for Pirate Ship windows, `hwBright` for backlights/fairy bulbs) and unified `buildLiveStreamPixelArray()` so `showEffectScale` applies consistently whether Photo Mode is ON or OFF (`photoBrightnessScale = 1.0`).
+  - Eliminated the remaining 2× brightness jump in Castle Photo Mode when Cue Director (`sequenceMode`) is active or the Hardware LED Output slider is below 100%. Bumped `app.js?v=151`.
+
 ### December 4, 2026 - Fix Castle Photo Mode Brightness Parity & Non-Full-Costume Matrix Index Lookup
 - **Simulator Wi-Fi Streamer & Photo Mode Fix (`simulator/app.js`, `simulator/index.html`):**
   - Fixed `packMatrixPanel()` passing raw physical serpentine `mIdx` (`0..255`) to `computeLedColor()` when in Single 16×16 Matrix mode (`!isFull`), which caused cell-role lookup misses for Pirate Ship window dimming / backlight boosting; now passes the exact active cell index matching `drawBtfMatrix16x16Overlay()`.
