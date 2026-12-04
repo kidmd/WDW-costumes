@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - Pirate Ship Baseline Window/Backlight Balance & 3 Bottom-Edge Windows Reassigned to Ocean
+- **Bottom-Edge Hull Cleanup (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Turned off 3 bottom-edge ship windows (`(13, 2)`, `(14, 8)`, and `(14, 11)`) in the baseline preset (`rgb(0, 0, 0)`) and reassigned them to `isOceanCell` in `pirate_waves` (#46), expanding the water zone to **47 ocean windows** (with a full uninterrupted 16-column wave wall across Rows 14 & 15) and leaving **47 lit ship windows** + **28 backlit ship cells**.
+- **Pirate Ship Baseline (`steady_sparkle` / `color_match`) Window Dimming & Backlight Boost:**
+  - Dimmed Float 5's baseline ship windowed LEDs to ~15% hardware duty cycle (`brightness *= 0.55` in simulator; `nscale8_video(78)` before 128-scale in ESP32 firmware, while keeping incandescent sparkles crisp) and boosted the 28 backlit ship LEDs by `2.6×` (~65–66% hardware duty cycle via `backlightBoost = 2.6` / `matrixBacklightScaleOverride = 168`) to compensate for the high window density on the ship.
+  - Bumped browser localStorage sync to `msep_pirate_baseline_sync_v4_done` and `simulator/index.html` cache-buster to `app.js?v=147`.
+
 ### December 4, 2026 - Pirate Ship Default Baseline Switched to Slow Sparkle with Dark Off-Hull Ocean Windows
 - **Pirate Ship Server Preset Updated (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`):**
   - Switched default baseline pattern from `pirate_waves` to `steady_sparkle` with `sparkleRate: 1.5` (matching the slow sparkling baseline used across Casey Jr. Train, Title Drum, and Spinning Snail), reserving `pirate_waves` as a dedicated Solo Parade / Cue Director cue.

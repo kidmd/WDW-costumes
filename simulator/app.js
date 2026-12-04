@@ -2834,16 +2834,16 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // 5-row sculpted ocean zone:
+                // 5-row sculpted ocean zone (47 ocean windows):
                 // Row 11: bow spray (col 0, 1);
                 // Row 12: bow (0) & stern (15) splash;
-                // Row 13: bow (0,1), dark waterline stripes (5,7,9,10,11,12), stern (14,15);
-                // Row 14: all except green keel (8,11);
+                // Row 13: bow (0..2), dark waterline stripes (5,7,9,10,11,12), stern (14,15);
+                // Row 14: all 16 columns;
                 // Row 15: all 16 columns
                 const isOceanCell = isWindow && (
                     (row === 15) ||
-                    (row === 14 && col !== 8 && col !== 11) ||
-                    (row === 13 && (col <= 1 || col === 5 || col === 7 || (col >= 9 && col <= 12) || col >= 14)) ||
+                    (row === 14) ||
+                    (row === 13 && (col <= 2 || col === 5 || col === 7 || (col >= 9 && col <= 12) || col >= 14)) ||
                     (row === 12 && (col === 0 || col === 15)) ||
                     (row === 11 && col <= 1)
                 );
@@ -3705,12 +3705,34 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
             const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
+            const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
+                 (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
+            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let pCell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    pCell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(cc => cc.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
+                    pCell = [...winCells, ...glowCells][index] || null;
+                }
+                if (pCell && pCell.role === 'backlight') {
+                    backlightBoost = 2.6;
+                } else if (pCell && pCell.role === 'window') {
+                    brightness *= 0.55;
+                }
+            }
             if (!isOffBase && sparkles[index] > 0) {
                 const sp = sparkles[index];
                 r = Math.round(r * (1 - sp) + spkCol.r * sp);
                 g = Math.round(g * (1 - sp) + spkCol.g * sp);
                 b = Math.round(b * (1 - sp) + spkCol.b * sp);
-                brightness = Math.min(1.0, brightness + sp * 0.4);
+                brightness = Math.min(1.0, brightness + sp * 0.45);
             }
             break;
         }
@@ -3726,12 +3748,34 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
             const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
+            const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
+                ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
+                 (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
+            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let pCell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    pCell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(cc => cc.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
+                    pCell = [...winCells, ...glowCells][index] || null;
+                }
+                if (pCell && pCell.role === 'backlight') {
+                    backlightBoost = 2.6;
+                } else if (pCell && pCell.role === 'window') {
+                    brightness *= 0.55;
+                }
+            }
             if (!isOffBase && sparkles[index] > 0) {
                 const sp = sparkles[index];
                 r = Math.round(r * (1 - sp) + spkCol.r * sp);
                 g = Math.round(g * (1 - sp) + spkCol.g * sp);
                 b = Math.round(b * (1 - sp) + spkCol.b * sp);
-                brightness = Math.min(1.0, brightness + sp * 0.4);
+                brightness = Math.min(1.0, brightness + sp * 0.45);
             }
             break;
         }
@@ -9969,8 +10013,8 @@ async function loadFleetLineupFromStorage() {
             } catch (_) {}
             localStorage.setItem('msep_train_pirate_sync_v2_done', 'true');
         }
-        // One-time sync so updated Pirate Ship preset (slow steady_sparkle baseline + dark ocean windows outside hull) overrides stale local copies
-        if (!localStorage.getItem('msep_pirate_baseline_sync_v3_done')) {
+        // One-time sync so updated Pirate Ship preset (slow steady_sparkle baseline + 47 dark ocean windows outside hull) overrides stale local copies
+        if (!localStorage.getItem('msep_pirate_baseline_sync_v4_done')) {
             try {
                 const cp = JSON.parse(localStorage.getItem('msep_custom_presets') || '{}');
                 delete cp['pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11'];
@@ -9981,7 +10025,7 @@ async function loadFleetLineupFromStorage() {
                     localStorage.setItem('msep_fleet_lineup', JSON.stringify(sl));
                 }
             } catch (_) {}
-            localStorage.setItem('msep_pirate_baseline_sync_v3_done', 'true');
+            localStorage.setItem('msep_pirate_baseline_sync_v4_done', 'true');
         }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {

@@ -1924,8 +1924,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 
             bool isOceanCell = isWindowed && (
                 (row == 15) ||
-                (row == 14 && col != 8 && col != 11) ||
-                (row == 13 && (col <= 1 || col == 5 || col == 7 || (col >= 9 && col <= 12) || col >= 14)) ||
+                (row == 14) ||
+                (row == 13 && (col <= 2 || col == 5 || col == 7 || (col >= 9 && col <= 12) || col >= 14)) ||
                 (row == 12 && (col == 0 || col == 15)) ||
                 (row == 11 && col <= 1)
             );
@@ -2458,10 +2458,25 @@ void renderAmbientFallback(uint32_t now) {
 #elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_OFF)
         leds[i] = CRGB::Black;
 #else
-        // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky smoke windows)
+        // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky/ocean windows)
+        bool isPirateShipMat = (myFloatNumber == 5 && isCurrentFloatMatrix16x16());
+        if (isPirateShipMat) {
+            matrixBacklightScaleOverride = 168; // Boost Pirate Ship backlit LEDs (~66% HW) to balance dense ship windows
+        }
         leds[i] = baseColor;
         if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
             leds[i] = getSparkleColor();
+        } else if (isPirateShipMat && !(baseColor == CRGB(0, 0, 0))) {
+            uint8_t winCount = 94;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+            winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+            uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+            winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+            if (i < winCount) {
+                leds[i].nscale8_video(78); // Dim Pirate Ship baseline windows (~15% HW after 128-scale)
+            }
         }
 #endif
     }
