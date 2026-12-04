@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 4, 2026 - 5-Color Spinning Turtle PETG G-Code Post-Processing & USB Transfer Documentation
+- **5-Color Turtle PETG G-Code Patched (`The_Spinning_Turtle_front_16x16_Plate_PETG_2h2m_5COLOR_PATCHED.gcode`):**
+  - Disentangled shared Nozzle 4 (`T3`) toolpaths across Layers 1–3 (`Z = 0.25, 0.45, 0.65`) using exact spatial boundaries (`X > 191.0` and diagonal glasses/lips clearance) with zero mixed Red/Blue islands across all 2,479 islands.
+  - Applied Ping-Pong layer ordering (**Red first → Blue**, then **Blue → Red**, then **Red → Blue**) with Klipper `PAUSE`, `255°C` `M104`/`M109` thermal reheat, and `22 mm` sacrificial Prime Tower re-priming (`X = 20 → 42, Y = 155`), plus **Pause #4** after `T2` pickup on Layer 4 (`Z = 0.85`) for the Clear PETG diffuser backing.
+  - Automated verification confirmed `0` cold extrusions (`<200°C`) and `0` mid-print bed temperature drops (`80°C` preserved).
+- **Documentation Updated (`SNAPMAKER_5_COLOR_4_TOOLHEAD_PRINTING_GUIDE.md`):**
+  - Added Section 6 (*Transferring Patched G-Code to the Snapmaker U1 (USB Drive Required)*) documenting that Snapmaker Orca disables the `Print` button for dragged-in `.gcode` files and lacks an upload button in the Device tab, requiring transfer via USB thumb drive (`U-disk Files`).
+
 ### December 3, 2026 - Pirate Ship Default Ocean Windows & Rolling Blue Ocean Waves Effect (`pirate_waves`, #46)
 - **44 Sculpted 5-Row Ocean Windows Added to Default Pirate Ship Panel (`presets/pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-03_14-11.json`):** Preserved all crisp backlit ship detail and green hull/keel windows while adding **44 ocean windows** across 5 rows: `Row 11` bow spray (`col 0, 1`), `Row 12` bow/stern splashes (`col 0, 15`), `Row 13` bow/waterline/stern (`col 0, 1, 5, 7, 9..12, 14, 15`), `Row 14` (`col 0..7, 9, 10, 12..15`), and `Row 15` (`col 0..15`) — 94 windowed + 28 backlit total — with `pirate_waves` saved as the default Float 5 baseline effect.
 - **Pirate Ship Rolling Ocean Waves (`pirate_waves`, Firmware ID `#46`):** Added across `simulator/app.js`, `simulator.py`, `src/main.cpp`, and `arduino/MSEP_Costume/MSEP_Costume.ino`:

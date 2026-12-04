@@ -236,7 +236,22 @@ Before running modified G-code, verify with an automated simulation check:
 
 ---
 
-## 6. Machine Choreography & Race-Day Operation
+## 6. Transferring Patched G-Code to the Snapmaker U1 (USB Drive Required)
+
+> [!IMPORTANT]
+> **Snapmaker Orca Limitation:** Dragging and dropping a pre-sliced/patched `.gcode` file into Snapmaker Orca allows you to preview it, **but the `Print` / `Send` button is disabled**, and Snapmaker Orca's **Device** tab does not provide a direct G-code file upload button.
+
+To print your patched 5-color G-code on the Snapmaker U1:
+1. **Copy to USB Drive (`U-disk`):** Copy the patched `.gcode` file (e.g., `*_5COLOR_PATCHED.gcode`) onto a FAT32/exFAT USB thumb drive.
+2. **Insert into the U1:** Plug the USB drive directly into the Snapmaker U1's USB port.
+3. **Start the Print:**
+   * On the **Snapmaker U1 touchscreen**, tap **Files → USB**, select the patched `.gcode` file, and tap **Print**; **or**
+   * In **Snapmaker Orca → Device tab → `U-disk Files`**, select the patched `.gcode` file and start the print.
+4. *(Do **not** re-slice the file in Snapmaker Orca, as re-slicing overwrites all disentangled toolpaths and injected `PAUSE` / Prime Tower blocks.)*
+
+---
+
+## 7. Machine Choreography & Race-Day Operation
 
 When running the print on the Snapmaker U1:
 
