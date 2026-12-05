@@ -99,7 +99,8 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
   - **`snail_spiral` (ID 50 — Version A):** True 2D polar Archimedean spiral centered at the shell hub (`row 7.0, col 10.2`) winding smoothly outward across all 39 Blue & Green shell LEDs in authentic artwork colors, framed by a soft pulsing fairy-light halo.
   - **`snail_pinwheel` (ID 51 — Version B):** Classic MSEP rotating 4-color jewel pinwheel (Electric Blue, Emerald Green, Hot Magenta, Golden Yellow) with graceful spiral twist around `(7.0, 10.2)`, framed by a soft pulsing fairy-light halo.
   - **`snail_glide` (ID 52):** Playful character animation with a peristaltic gliding wave along the Magenta foot (`row >= 9`), alternating winking Yellow antennae, concentric expanding shell ripples, and a soft pulsing fairy-light halo.
-  - Expanded firmware catalog dispatch bounds to `<= 52`, bumped `simulator/index.html` to `app.js?v=156`, and verified clean PlatformIO ESP32 build.
+  - **`snail_spiral_wipe` (ID 53):** Center-out 3-turn Archimedean spiral write-on (`row 7.0, col 10.2` → outer rim with sparkling leading tip across all 62 shell LEDs: Blue, Green, and Yellow scroll), brief full-shell hold, then center-out spiral write-off, while the Magenta body & Yellow antennae remain steady and fairy lights breathe in a soft halo.
+  - Expanded firmware catalog dispatch bounds to `<= 53`, bumped `simulator/index.html` to `app.js?v=157`, and verified clean PlatformIO ESP32 build.
 
 ### December 5, 2026 - Add Spinning Turtle Signature Animations (`turtle_flash` & `turtle_spin`)
 - **Spinning Turtle Vintage Blue ↔ Green Flash (`turtle_flash`, ID 47) & Optical Spin + Opposite-Direction Torque Arcs (`turtle_spin`, ID 48):**

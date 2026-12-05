@@ -1418,7 +1418,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 52) return false;
+    if (effId < 20 || effId > 53) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2188,6 +2188,64 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(230);
                 leds[i] = c;
             }
+        } else if (effId == 53) { // snail_spiral_wipe (Center-Out Archimedean Spiral ON -> Hold -> Center-Out Spiral OFF)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            bool isYellowLed = (baseColor.r > 180 && baseColor.g > 150 && baseColor.b < 110);
+            bool isShellLed = isBlueLed || isGreenLed || (isYellowLed && !(isCurrentFloatMatrix16x16() && row <= 3 && col <= 4));
+            if (!isShellLed) {
+                CRGB c = baseColor;
+                c.nscale8_video(240);
+                leds[i] = c;
+            } else {
+                float sNorm = (float)i / (float)max(1, activeCount - 1);
+                if (isCurrentFloatMatrix16x16()) {
+                    float dr = (float)row - 7.0f;
+                    float dc = (float)col - 10.2f;
+                    float rad = sqrtf(dr * dr + dc * dc);
+                    float ang = fmodf(atan2f(dr, dc) / 6.2831853f + 2.0f, 1.0f);
+                    if (dir < 0) ang = fmodf(1.0f - ang + 1.0f, 1.0f);
+                    float k = floorf(rad / 2.0f - ang + 0.5f);
+                    float s = max(0.0f, k + ang);
+                    sNorm = min(1.0f, max(0.0f, s / 4.2f));
+                }
+                uint32_t cycleMs = max((uint32_t)2400, (uint32_t)(beatMs * 8UL));
+                float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+                float inten = 0.0f;
+                float spark = 0.0f;
+                if (p < 0.44f) {
+                    float head = p / 0.44f;
+                    if (sNorm <= head) {
+                        inten = 1.0f;
+                        float dist = head - sNorm;
+                        if (dist < 0.08f) spark = 1.0f - (dist / 0.08f);
+                    } else if (sNorm < head + 0.04f) {
+                        inten = 1.0f - (sNorm - head) / 0.04f;
+                        spark = inten;
+                    }
+                } else if (p < 0.52f) {
+                    inten = 1.0f;
+                } else if (p < 0.96f) {
+                    float head = (p - 0.52f) / 0.44f;
+                    if (sNorm > head + 0.03f) {
+                        inten = 1.0f;
+                    } else if (sNorm >= head - 0.05f) {
+                        inten = max(0.0f, (sNorm - (head - 0.05f)) / 0.08f);
+                        spark = sinf(inten * 3.14159265f) * 0.7f;
+                    }
+                }
+                if (inten <= 0.005f) {
+                    leds[i] = CRGB(0, 0, 0);
+                } else {
+                    uint8_t rr = (uint8_t)min(255.0f, (baseColor.r + (245.0f - baseColor.r) * spark * 0.65f) * inten);
+                    uint8_t gg = (uint8_t)min(255.0f, (baseColor.g + (255.0f - baseColor.g) * spark * 0.55f) * inten);
+                    uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + (245.0f - baseColor.b) * spark * 0.60f) * inten);
+                    leds[i] = CRGB(rr, gg, bb);
+                }
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -2492,7 +2550,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
-    } else if ((effId == 50 || effId == 51 || effId == 52) && NUM_LEDS >= 562) {
+    } else if ((effId == 50 || effId == 51 || effId == 52 || effId == 53) && NUM_LEDS >= 562) {
         // Spinning Snail Soft Pulsing Halo on fairy strands
         uint32_t haloCycleMs = max((uint32_t)1600, (uint32_t)(beatMs * 4UL));
         uint8_t haloBase = (uint8_t)(((elapsed % haloCycleMs) * 255UL) / haloCycleMs);
@@ -2518,7 +2576,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 52)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 53)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -3320,7 +3378,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 52) {
+            } else if (eff >= 20 && eff <= 53) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

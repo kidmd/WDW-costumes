@@ -74,6 +74,7 @@ const EFFECT_CATALOG = [
     { id: 'curtain_wipe',    cat: 'wipes',   icon: '🎭', short: 'Curtain Wipe',   label: '🎭 Center-Out Curtain Wipe',         desc: 'Symmetrical reveal expanding from center to edges and back.' },
     { id: 'random_dissolve', cat: 'wipes',   icon: '🎲', short: 'Dissolve',       label: '🎲 Random Dissolve Fill',            desc: 'Pixels pop on in shuffled order until full, then dissolve off.' },
     { id: 'tri_color_wipe',  cat: 'wipes',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
+    { id: 'snail_spiral_wipe', cat: 'wipes', icon: '🐌', short: 'Snail Spiral Fill', label: '🐌🌀 Spinning Snail Spiral Fill & Unwind', desc: 'Traces outward in a true Archimedean spiral from the center of the snail shell to light up every shell LED, then spirals off from the center outward.' },
 
     // --- Flashes & Strobes ---
     { id: 'flash_slow',    cat: 'flashes',  icon: '💡', short: 'Slow Blink',     label: '💡 Slow Flashing / Blink',           desc: 'Clean 50/50 rhythmic on-off blink synced to BPM.' },
@@ -3413,6 +3414,107 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
 
             // 4. Yellow Shell Trim: gentle warm glow
             return { r: baseR, g: baseG, b: baseB, intensity: 0.90 };
+        }
+        case 'snail_spiral_wipe': {
+            // Spinning Snail Center-Out Archimedean Spiral Write-On -> Hold -> Center-Out Spiral Write-Off
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const haloCycleMs = Math.max(1600, beatMs * 4);
+                const haloPhase = ((timeMs % haloCycleMs) / haloCycleMs) * Math.PI * 2.0;
+                const halo = 0.38 + 0.34 * (0.5 + 0.5 * Math.sin(haloPhase - step * 0.14));
+                return { r: baseR, g: baseG, b: baseB, intensity: halo };
+            }
+
+            let row = 7, col = 10;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            const isYellowLed = (baseR > 180 && baseG > 150 && baseB < 110);
+            const isShellLed = isBlueLed || isGreenLed || (isYellowLed && !(isMatrix && row <= 3 && col <= 4));
+
+            if (!isShellLed) {
+                // Magenta head/foot & Yellow antennae stay steadily lit while the shell spirals on & off
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.94 };
+            }
+
+            // Continuous Archimedean spiral coordinate sNorm [0..1] from center hub (7.0, 10.2) outward
+            let sNorm = normPos;
+            if (isMatrix) {
+                const dr = row - 7.0;
+                const dc = col - 10.2;
+                const rad = Math.hypot(dr, dc);
+                let ang = ((Math.atan2(dr, dc) / (Math.PI * 2.0)) % 1 + 1) % 1;
+                if (dir < 0) ang = (1.0 - ang) % 1;
+                const pitch = 2.0; // ~2 cells per revolution -> smooth 3-turn spiral
+                const k = Math.round(rad / pitch - ang);
+                const s = Math.max(0.0, k + ang);
+                sNorm = Math.max(0.0, Math.min(1.0, s / 4.2));
+            }
+
+            const cycleMs = Math.max(2400, beatMs * 8);
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+
+            let inten = 0.0;
+            let spark = 0.0;
+            if (p < 0.44) {
+                // Phase 1: Spiral ON (Center -> Out)
+                const head = p / 0.44;
+                if (sNorm <= head) {
+                    inten = 1.0;
+                    const dist = head - sNorm;
+                    if (dist < 0.08) spark = 1.0 - (dist / 0.08);
+                } else if (sNorm < head + 0.04) {
+                    inten = 1.0 - (sNorm - head) / 0.04;
+                    spark = inten;
+                }
+            } else if (p < 0.52) {
+                // Brief celebratory hold with full glowing shell
+                inten = 1.0;
+            } else if (p < 0.96) {
+                // Phase 2: Spiral OFF (Center -> Out)
+                const head = (p - 0.52) / 0.44;
+                if (sNorm > head + 0.03) {
+                    inten = 1.0;
+                } else if (sNorm >= head - 0.05) {
+                    inten = Math.max(0.0, (sNorm - (head - 0.05)) / 0.08);
+                    spark = Math.sin(inten * Math.PI) * 0.7;
+                } else {
+                    inten = 0.0;
+                }
+            } else {
+                // Brief dark pause before restarting from the center hub
+                inten = 0.0;
+            }
+
+            if (inten <= 0.005) return { r: 0, g: 0, b: 0, intensity: 0 };
+            const r = Math.min(255, Math.round(baseR + (245 - baseR) * spark * 0.65));
+            const g = Math.min(255, Math.round(baseG + (255 - baseG) * spark * 0.55));
+            const b = Math.min(255, Math.round(baseB + (245 - baseB) * spark * 0.60));
+            return { r, g, b, intensity: inten };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
