@@ -9213,9 +9213,9 @@ function updateActiveFloatUI(slot) {
     const info = (fleetRunners && fleetRunners[slot]) ? fleetRunners[slot] : DEFAULT_FLEET_ROSTER[slot];
     if (!info) return;
 
-    const icon = info.icon || (['🚂','🥁','🐢','🐌','🩵','🐉','🦅'][slot] || '👕');
+    const icon = info.icon || (['🥁','🪲','🐢','🐌','🏴‍☠️','🐉','🦅'][slot] || '👕');
     const fullName = info.fullName || `${info.name} (${info.tag || 'Float ' + (slot+1)})`;
-    const role = info.role || (slot === 0 ? '👑 Fleet Leader (Broadcast)' : '📡 Follower Float');
+    const role = info.role || ((slot === 0 || slot === 6) ? '👑 Fleet Leader (Broadcast)' : '📡 Follower Float');
     const color = info.color || '#38bdf8';
     const num = info.num || `0${slot + 1}`;
 
