@@ -163,6 +163,9 @@ function updateEffectHint(selectId, hintId) {
     if (!sel || !hint) return;
     const meta = getEffectMeta(sel.value);
     hint.textContent = meta.desc || '';
+    if (selectId === 'patternSelect' && typeof syncPirateCannonWaterUI === 'function') {
+        syncPirateCannonWaterUI();
+    }
 }
 
 function buildEffectOptgroupHtml(selectedId) {
@@ -17876,7 +17879,9 @@ populateAllSoloEffectSelects();
 function syncPirateCannonWaterUI() {
     const grp = document.getElementById('pirateCannonWaterGroup');
     const chk = document.getElementById('pirateCannonWaterToggle');
-    if (grp) grp.style.display = (activePattern === 'pirate_cannon') ? 'flex' : 'none';
+    const selVal = document.getElementById('patternSelect')?.value;
+    const isCannon = (activePattern === 'pirate_cannon' || selVal === 'pirate_cannon');
+    if (grp) grp.style.display = isCannon ? 'flex' : 'none';
     if (chk) chk.checked = (params.pirateCannonWater !== false);
 }
 

@@ -888,6 +888,10 @@
                                 <option value="off">🌑 All Off / Completely Dark (Blackout)</option>
                             </select>
                             <div id="patternEffectHint" style="font-size: 10.5px; color: #8b949e; margin-top: 4px; line-height: 1.3; min-height: 14px;"></div>
+                            <div id="pirateCannonWaterGroup" style="margin-top: 8px; display: none; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.40); border-radius: 6px; padding: 7px 10px;">
+                                <input type="checkbox" id="pirateCannonWaterToggle" checked style="accent-color: #38bdf8; cursor: pointer; width: 15px; height: 15px;">
+                                <label for="pirateCannonWaterToggle" style="font-size: 11.5px; font-weight: 600; color: #e6edf3; cursor: pointer; user-select: none;">🌊 Show Ocean Water &amp; Cannon Reflections (Rows 13–15)</label>
+                            </div>
                         </div>
                         <div class="control-group" style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
                             <label style="font-size: 11px; color: var(--text-muted); flex: 1;">Pattern Travel Direction:</label>
@@ -907,10 +911,6 @@
                                 <option value="lateral_roll">↔️ Lateral Barrel Roll (Left ribs → Across panels → Right ribs)</option>
                                 <option value="dual_collision">⚡ Dual Collision (Front & back clash at shoulders + rebound)</option>
                             </select>
-                        </div>
-                        <div class="control-group" id="pirateCannonWaterGroup" style="margin-top: 8px; display: none; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 6px; padding: 6px 10px;">
-                            <input type="checkbox" id="pirateCannonWaterToggle" checked style="accent-color: #38bdf8; cursor: pointer;">
-                            <label for="pirateCannonWaterToggle" style="font-size: 11px; color: #e6edf3; cursor: pointer; user-select: none;">🌊 Show Ocean Water &amp; Cannon Reflections (Rows 13–15)</label>
                         </div>
                     </div>
 
@@ -3417,6 +3417,6 @@
     </div>
 
     <script src="led_clearance.js?v=2"></script>
-    <script src="app.js?v=163"></script>
+    <script src="app.js?v=164"></script>
 </body>
 </html>
