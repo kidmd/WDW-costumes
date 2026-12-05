@@ -714,7 +714,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "snail_spiral": "COSTUME_PATTERN_SNAIL_SPIRAL",
                 "snail_pinwheel": "COSTUME_PATTERN_SNAIL_PINWHEEL",
                 "snail_glide": "COSTUME_PATTERN_SNAIL_GLIDE",
-                "snail_spiral_wipe": "COSTUME_PATTERN_SNAIL_SPIRAL_WIPE"
+                "snail_spiral_wipe": "COSTUME_PATTERN_SNAIL_SPIRAL_WIPE",
+                "pirate_cannon": "COSTUME_PATTERN_PIRATE_CANNON"
             }
             active_pattern = pattern_map.get(pattern_str, "COSTUME_PATTERN_STEADY_SPARKLE")
 
@@ -777,6 +778,7 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "snail_pinwheel": 51,
                 "snail_glide": 52,
                 "snail_spiral_wipe": 53,
+                "pirate_cannon": 54,
                 "autonomous_90s": 0
             }
             ambient_fallback_code = ambient_pattern_numeric_map.get(ambient_pattern_str, 0)
@@ -870,7 +872,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "snail_spiral": 50,
                 "snail_pinwheel": 51,
                 "snail_glide": 52,
-                "snail_spiral_wipe": 53
+                "snail_spiral_wipe": 53,
+                "pirate_cannon": 54
             }
 
             cue_lines = []
@@ -1013,6 +1016,7 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 #define COSTUME_PATTERN_SNAIL_PINWHEEL   51
 #define COSTUME_PATTERN_SNAIL_GLIDE      52
 #define COSTUME_PATTERN_SNAIL_SPIRAL_WIPE 53
+#define COSTUME_PATTERN_PIRATE_CANNON    54
 
 #define ACTIVE_COSTUME_PATTERN           {active_pattern}
 #define COSTUME_SPEED_BPM                {speed_bpm}

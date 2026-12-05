@@ -1418,7 +1418,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 53) return false;
+    if (effId < 20 || effId > 54) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2246,6 +2246,125 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     leds[i] = CRGB(rr, gg, bb);
                 }
             }
+        } else if (effId == 54) { // pirate_cannon (Twin Broadside Cannon Blasts + Water Reflections + Rising Billowing Smoke)
+            uint32_t cycleMs = max((uint32_t)3600, (uint32_t)(beatMs * 10UL));
+            float rawP = (float)(elapsed % cycleMs) / (float)cycleMs;
+            float p = (dir >= 0) ? rawP : (1.0f - rawP);
+
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t winCount = 94;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+                winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+                isWindowed = (i < winCount);
+            }
+
+            bool isOceanCell = isWindowed && (
+                (row == 15) ||
+                (row == 14) ||
+                (row == 13 && (col <= 2 || col == 5 || col == 7 || col == 9 || col == 11 || col == 12 || col >= 14)) ||
+                (row == 12 && (col == 0 || col == 15)) ||
+                (row == 11 && col <= 1)
+            );
+
+            static const float CN_COLS[2] = { 8.5f, 11.5f };
+            static const float CN_FIRE[2] = { 0.04f, 0.28f };
+            float maxFlash = 0.0f;
+            float maxFlashCore = 0.0f;
+            float maxSmoke = 0.0f;
+            float smokeWarmth = 0.0f;
+            float waterGlow = 0.0f;
+
+            for (int cIdx = 0; cIdx < 2; cIdx++) {
+                float cnCol = CN_COLS[cIdx];
+                float age = fmodf(p - CN_FIRE[cIdx] + 2.0f, 1.0f);
+                if (age < 0.14f) {
+                    float fT = age / 0.14f;
+                    float burstRad = 1.2f + fT * 2.2f;
+                    float dr = (float)row - 11.5f;
+                    float dc = (float)col - cnCol;
+                    float dist = sqrtf(dr * dr + dc * dc);
+                    if (dist < burstRad + 0.8f) {
+                        float spatial = max(0.0f, 1.0f - dist / (burstRad + 0.8f));
+                        float env = (fT < 0.22f) ? (fT / 0.22f) : powf(1.0f - (fT - 0.22f) / 0.78f, 1.6f);
+                        float flick = 0.85f + 0.15f * sinf((float)elapsed * 0.055f + (float)row * 2.1f + (float)col * 1.7f);
+                        float amt = min(1.0f, spatial * env * flick * 1.35f);
+                        if (amt > maxFlash) {
+                            maxFlash = amt;
+                            maxFlashCore = max(0.0f, 1.0f - dist / 1.8f) * max(0.0f, 1.0f - fT * 1.6f);
+                        }
+                    }
+                    if (isOceanCell && row >= 13 && fabsf((float)col - cnCol) <= 3.5f) {
+                        float wSpatial = max(0.0f, 1.0f - fabsf((float)col - cnCol) / 3.8f) * (row == 13 ? 1.0f : (row == 14 ? 0.65f : 0.35f));
+                        float wg = wSpatial * powf(1.0f - fT, 1.4f);
+                        if (wg > waterGlow) waterGlow = wg;
+                    }
+                }
+                for (int k = 0; k < 3; k++) {
+                    float pAge = age - (0.05f + (float)k * 0.065f);
+                    if (pAge >= 0.0f && pAge < 0.44f) {
+                        float u = pAge / 0.44f;
+                        float puffRow = 11.2f - u * 9.2f;
+                        float puffCol = cnCol + sinf(u * 4.5f + (float)k * 1.4f) * 0.8f + u * 0.9f;
+                        float puffRad = 1.25f + u * 2.15f;
+                        float dr = ((float)row - puffRow) * 0.92f;
+                        float dc = (float)col - puffCol;
+                        float dist = sqrtf(dr * dr + dc * dc);
+                        if (dist < puffRad) {
+                            float soft = powf(1.0f - dist / puffRad, 1.35f);
+                            float fadeIn = min(1.0f, u / 0.12f);
+                            float fadeOut = powf(max(0.0f, 1.0f - u), 1.25f);
+                            float sm = soft * fadeIn * fadeOut * 1.25f;
+                            if (sm > maxSmoke) {
+                                maxSmoke = min(1.0f, sm);
+                                smokeWarmth = max(0.0f, 1.0f - u * 2.8f);
+                            }
+                        }
+                    }
+                }
+            }
+
+            matrixBacklightScaleOverride = 220;
+            if (maxFlash > 0.12f) {
+                float inten = min(1.0f, 0.35f + 0.65f * maxFlash);
+                uint8_t rr = (uint8_t)min(255.0f, 255.0f * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (28.0f + 135.0f * maxFlash + 95.0f * maxFlashCore) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (140.0f * maxFlashCore) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            } else if (maxSmoke > 0.10f && !isOceanCell) {
+                float inten = min(1.0f, 0.25f + 0.75f * maxSmoke);
+                uint8_t rr = (uint8_t)min(255.0f, (212.0f + 43.0f * smokeWarmth) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (218.0f - 42.0f * smokeWarmth) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (228.0f - 140.0f * smokeWarmth) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            } else if (isOceanCell) {
+                if (waterGlow > 0.06f) {
+                    float inten = min(1.0f, 0.26f + 0.74f * waterGlow);
+                    uint8_t rr = (uint8_t)min(255.0f, (255.0f * waterGlow) * inten);
+                    uint8_t gg = (uint8_t)min(255.0f, (26.0f + 98.0f * waterGlow) * inten);
+                    uint8_t bb = (uint8_t)min(255.0f, (68.0f * (1.0f - waterGlow * 0.85f)) * inten);
+                    leds[i] = CRGB(rr, gg, bb);
+                } else {
+                    float rip = 0.18f + 0.06f * sinf(p * 12.56637f + (float)col * 0.65f);
+                    leds[i] = CRGB(0, (uint8_t)(38.0f * rip), (uint8_t)(105.0f * rip));
+                }
+            } else if (!isWindowed) {
+                CRGB c = baseColor;
+                c.nscale8_video(210);
+                leds[i] = c;
+            } else {
+                CRGB c = baseColor;
+                applyPirateShipDimmedWindow(c, 52);
+                leds[i] = c;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -2570,13 +2689,53 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+    } else if (effId == 54 && NUM_LEDS >= 562) {
+        // Pirate Ship Broadside Cannon fairy strands: muzzle shockwave on lower curve, rising smoke wisps on shoulders
+        uint32_t cycleMs = max((uint32_t)3600, (uint32_t)(beatMs * 10UL));
+        float rawP = (float)(elapsed % cycleMs) / (float)cycleMs;
+        float p = (dir >= 0) ? rawP : (1.0f - rawP);
+        static const float CN_FIRE[2] = { 0.04f, 0.28f };
+        float flashAmt = 0.0f;
+        float smokeWisp = 0.0f;
+        for (int cIdx = 0; cIdx < 2; cIdx++) {
+            float age = fmodf(p - CN_FIRE[cIdx] + 2.0f, 1.0f);
+            if (age < 0.09f) {
+                float f = powf(1.0f - age / 0.09f, 1.8f);
+                if (f > flashAmt) flashAmt = f;
+            }
+            if (age >= 0.22f && age < 0.58f) {
+                float w = sinf(((age - 0.22f) / 0.36f) * 3.14159265f) * 0.65f;
+                if (w > smokeWisp) smokeWisp = w;
+            }
+        }
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t st = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                CRGB fc;
+                if ((st <= 4 || st >= 20) && flashAmt > 0.05f) {
+                    float inten = min(1.0f, 0.28f + 0.72f * flashAmt);
+                    fc = CRGB((uint8_t)(255.0f * inten), (uint8_t)((75.0f + 115.0f * flashAmt) * inten), (uint8_t)(12.0f * flashAmt * inten));
+                } else if ((st >= 9 && st <= 15) && smokeWisp > 0.05f) {
+                    float inten = 0.22f + 0.58f * smokeWisp;
+                    fc = CRGB((uint8_t)(215.0f * inten), (uint8_t)(222.0f * inten), (uint8_t)(230.0f * inten));
+                } else {
+                    fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    fc.nscale8_video(66);
+                }
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
     }
 #endif
     return true;
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 53)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 54)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -3378,7 +3537,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 53) {
+            } else if (eff >= 20 && eff <= 54) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

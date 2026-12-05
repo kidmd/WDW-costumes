@@ -106,6 +106,7 @@ const EFFECT_CATALOG = [
     { id: 'fire_breath',        cat: 'sparkles', icon: '🔥', short: 'Fire Breath',    label: '🔥 Snout Fire Breath',              desc: 'Blazing amber/crimson flame surge with ember flickers.' },
     { id: 'dragon_smoke',       cat: 'sparkles', icon: '💨', short: 'Nostril Smoke',  label: '🐉💨 Elliott Nostril Smoke',        desc: 'Dims body lights while billowing rising, fading smoke puffs up & out from Elliott\'s nostrils.' },
     { id: 'train_smoke',        cat: 'sparkles', icon: '🚂', short: 'Train Smoke',    label: '🚂💨 Casey Jr. Smokestack Smoke',   desc: 'Dims Casey Jr.\'s body while billowing rising, expanding white steam puffs out of the smokestack & up into the shoulder fairy lights.' },
+    { id: 'pirate_cannon',      cat: 'sparkles', icon: '💥', short: 'Cannon Fire',    label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, water reflections, and billowing rising gunpowder smoke.' },
     { id: 'confetti',           cat: 'sparkles', icon: '🎉', short: 'Confetti',       label: '🎉 Confetti Shimmer',               desc: 'Playful multi-color celebratory pops fading softly.' },
     { id: 'cinderella_twinkle', cat: 'sparkles', icon: '💎', short: 'Glass Slipper',  label: '💎 Cinderella Crystalline Twinkle', desc: 'Icy cyan, diamond white, and royal gold twinkles.' },
 
@@ -3515,6 +3516,192 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const g = Math.min(255, Math.round(baseG + (255 - baseG) * spark * 0.55));
             const b = Math.min(255, Math.round(baseB + (245 - baseB) * spark * 0.60));
             return { r, g, b, intensity: inten };
+        }
+        case 'pirate_cannon': {
+            // Pirate Ship Twin Broadside Cannon Blasts + Water Reflections + Rising Billowing Smoke Plumes
+            const cycleMs = Math.max(3600, beatMs * 10);
+            const rawP = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            const p = (dir >= 0) ? rawP : (1.0 - rawP);
+
+            // Two staggered cannon portholes on the green hull: Left (11.5, 8.5) fires at 0.04, Right (11.5, 11.5) fires at 0.28
+            const cannons = [
+                { row: 11.5, col: 8.5, fireAt: 0.04 },
+                { row: 11.5, col: 11.5, fireAt: 0.28 }
+            ];
+
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                // Check if either cannon is firing a muzzle shockwave
+                let flashAmt = 0;
+                let smokeWisp = 0;
+                for (const cn of cannons) {
+                    const age = ((p - cn.fireAt) % 1 + 1) % 1;
+                    if (age < 0.09) {
+                        const f = Math.pow(1.0 - age / 0.09, 1.8);
+                        if (f > flashAmt) flashAmt = f;
+                    }
+                    if (age >= 0.22 && age < 0.58) {
+                        const u = (age - 0.22) / 0.36;
+                        const w = Math.sin(u * Math.PI) * 0.65;
+                        if (w > smokeWisp) smokeWisp = w;
+                    }
+                }
+                // Lower curve reflects the fiery muzzle flash; upper shoulders catch faint rising gunpowder smoke wisps
+                if ((step <= 4 || step >= 20) && flashAmt > 0.05) {
+                    return {
+                        r: 255,
+                        g: Math.round(75 + 115 * flashAmt),
+                        b: Math.round(12 * flashAmt),
+                        intensity: Math.min(1.0, 0.28 + 0.72 * flashAmt)
+                    };
+                }
+                if ((step >= 9 && step <= 15) && smokeWisp > 0.05) {
+                    return {
+                        r: 215,
+                        g: 222,
+                        b: 230,
+                        intensity: 0.22 + 0.58 * smokeWisp
+                    };
+                }
+                // Calm dimly glowing pirate ship border
+                const sway = 0.26 + 0.05 * Math.sin(p * Math.PI * 2.0 + step * 0.35);
+                return { r: baseR, g: baseG, b: baseB, intensity: sway };
+            }
+
+            let row = 8, col = 8;
+            let cellRole = 'window';
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                    cellRole = cell.role || 'window';
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            } else {
+                row = 12 - normPos * 10;
+                col = 8.5 + Math.sin(normPos * 6.0) * 3.0;
+            }
+
+            const isOceanCell = (cellRole === 'window') && (
+                (row === 15) ||
+                (row === 14) ||
+                (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col === 12 || col >= 14)) ||
+                (row === 12 && (col === 0 || col === 15)) ||
+                (row === 11 && col <= 1)
+            );
+
+            // Evaluate combined muzzle flash + rising smoke puffs + water reflection from both cannons
+            let maxFlash = 0;
+            let maxFlashCore = 0;
+            let maxSmoke = 0;
+            let smokeWarmth = 0;
+            let waterGlow = 0;
+
+            for (const cn of cannons) {
+                const age = ((p - cn.fireAt) % 1 + 1) % 1;
+
+                // 1. Blazing Red/Orange/Yellow Muzzle Flash (age 0.00 .. 0.14)
+                if (age < 0.14) {
+                    const fT = age / 0.14;
+                    const burstRad = 1.2 + fT * 2.2;
+                    const dist = Math.hypot(row - cn.row, col - cn.col);
+                    if (dist < burstRad + 0.8) {
+                        const spatial = Math.max(0, 1.0 - dist / (burstRad + 0.8));
+                        const env = (fT < 0.22) ? (fT / 0.22) : Math.pow(1.0 - (fT - 0.22) / 0.78, 1.6);
+                        // Subtle explosive gunpowder flicker
+                        const flick = 0.85 + 0.15 * Math.sin(timeMs * 0.055 + row * 2.1 + col * 1.7);
+                        const amt = Math.min(1.0, spatial * env * flick * 1.35);
+                        if (amt > maxFlash) {
+                            maxFlash = amt;
+                            maxFlashCore = Math.max(0, 1.0 - dist / 1.8) * Math.max(0, 1.0 - fT * 1.6);
+                        }
+                    }
+                    // Fiery orange reflection shimmering on the dark ocean water right under the firing cannon
+                    if (isOceanCell && row >= 13 && Math.abs(col - cn.col) <= 3.5) {
+                        const wSpatial = Math.max(0, 1.0 - Math.abs(col - cn.col) / 3.8) * (row === 13 ? 1.0 : (row === 14 ? 0.65 : 0.35));
+                        const wEnv = Math.pow(1.0 - fT, 1.4);
+                        const wg = wSpatial * wEnv;
+                        if (wg > waterGlow) waterGlow = wg;
+                    }
+                }
+
+                // 2. Rising, Expanding Billowing Gunpowder Smoke (3 staggered puffs per blast, age 0.05 .. 0.62)
+                for (let k = 0; k < 3; k++) {
+                    const pAge = age - (0.05 + k * 0.065);
+                    if (pAge >= 0 && pAge < 0.44) {
+                        const u = pAge / 0.44; // 0..1 lifetime of this smoke puff
+                        // Rises smoothly up across the hull, rigging & sails (row 11.2 -> row 2.2) with slight breeze drift
+                        const puffRow = (cn.row - 0.3) - u * 9.2;
+                        const puffCol = cn.col + Math.sin(u * 4.5 + k * 1.4) * 0.8 + u * 0.9;
+                        const puffRad = 1.25 + u * 2.15;
+                        const dist = Math.hypot((row - puffRow) * 0.92, col - puffCol);
+                        if (dist < puffRad) {
+                            const soft = Math.pow(1.0 - dist / puffRad, 1.35);
+                            const fadeIn = Math.min(1.0, u / 0.12);
+                            const fadeOut = Math.pow(Math.max(0, 1.0 - u), 1.25);
+                            const sm = soft * fadeIn * fadeOut * 1.25;
+                            if (sm > maxSmoke) {
+                                maxSmoke = Math.min(1.0, sm);
+                                // Early smoke near the barrel is warmly lit orange-gray from the flash below
+                                smokeWarmth = Math.max(0, 1.0 - u * 2.8);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Priority 1: Blazing Muzzle Flash (Hot Yellow-White core -> Fiery Orange -> Crimson Red edge)
+            if (maxFlash > 0.12) {
+                const r = 255;
+                const g = Math.min(255, Math.round(28 + 135 * maxFlash + 95 * maxFlashCore));
+                const b = Math.min(255, Math.round(140 * maxFlashCore));
+                return { r, g, b, intensity: Math.min(1.0, 0.35 + 0.65 * maxFlash) };
+            }
+
+            // Priority 2: Rising Billowing Gunpowder Smoke (warm backlit gray-orange -> cool silver-white cloud)
+            if (maxSmoke > 0.10 && !isOceanCell) {
+                const r = Math.round(212 + 43 * smokeWarmth);
+                const g = Math.round(218 - 42 * smokeWarmth);
+                const b = Math.round(228 - 140 * smokeWarmth);
+                return { r, g, b, intensity: Math.min(1.0, 0.25 + 0.75 * maxSmoke) };
+            }
+
+            // Priority 3: Calm midnight ocean water + fiery cannon reflections
+            if (isOceanCell) {
+                if (waterGlow > 0.06) {
+                    return {
+                        r: Math.round(255 * waterGlow),
+                        g: Math.round(26 + 98 * waterGlow),
+                        b: Math.round(68 * (1.0 - waterGlow * 0.85)),
+                        intensity: Math.min(1.0, 0.26 + 0.74 * waterGlow)
+                    };
+                }
+                const ripple = 0.18 + 0.06 * Math.sin(p * Math.PI * 4.0 + col * 0.65);
+                return { r: 0, g: 38, b: 105, intensity: ripple };
+            }
+
+            // Priority 4: Balanced Pirate Ship Silhouette (boosted backlights, softly dimmed windows so blasts & smoke pop)
+            if (cellRole === 'backlight') {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.82 };
+            }
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.28 };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
