@@ -215,6 +215,7 @@ let params = {
     sparkleRate: 1.0,
     sparkleStyle: 'incandescent', // 'incandescent', 'diamond', 'gold'
     ambientColorMode: 'artwork',   // 'artwork', 'float_theme', 'vintage_warm', 'custom'
+    pirateCannonWater: true,       // Optional 3-row ocean water & fiery reflections on pirate_cannon
     ambientCustomColor: '#ffb703',
     direction: 1,                 // 1 = forward, -1 = reverse
     greenHue: 140, // 100 = lime, 140 = emerald, 165 = seafoam (procedural fallback)
@@ -3692,6 +3693,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
 
             // Priority 3: 3-Row Rolling Ocean Water (Rows 13..15) with Irregular Wave Surface + Seamless Fiery Reflection
             if (isOceanCell) {
+                const showCannonWater = (typeof params === 'undefined' || !params || params.pirateCannonWater !== false);
+                if (!showCannonWater) {
+                    return { r: 0, g: 0, b: 0, intensity: 0 };
+                }
                 // Irregular undulating water surface height on Row 13 so the top edge reads as waves, not a rectangle
                 const wavePhase = normTime * 0.24 * dir;
                 const w1 = Math.sin(wavePhase * Math.PI * 2.0 + col * 0.62);
@@ -9583,6 +9588,7 @@ function assignCurrentEditorToRunner(slot) {
             sparkleStyle: params.sparkleStyle || 'incandescent',
             ambientColorMode: params.ambientColorMode || 'artwork',
             ambientCustomColor: params.ambientCustomColor || '#ffb703',
+            pirateCannonWater: (params.pirateCannonWater !== false),
             greenHue: params.greenHue,
             brightness: params.brightness,
             glowSize: params.glowSize
@@ -17046,6 +17052,7 @@ function buildCompletePresetData(name) {
             sparkleStyle: params.sparkleStyle || 'incandescent',
             ambientColorMode: params.ambientColorMode || 'artwork',
             ambientCustomColor: params.ambientCustomColor || '#ffb703',
+            pirateCannonWater: (params.pirateCannonWater !== false),
             greenHue: params.greenHue,
             brightness: params.brightness,
             glowSize: params.glowSize
@@ -17487,6 +17494,10 @@ function applyProfileData(profileData) {
             const picker = document.getElementById('ambientCustomColorPicker');
             if (picker) picker.value = s.ambientCustomColor;
         }
+        if (s.pirateCannonWater !== undefined) {
+            params.pirateCannonWater = !!s.pirateCannonWater;
+        }
+        if (typeof syncPirateCannonWaterUI === 'function') syncPirateCannonWaterUI();
         if (s.greenHue !== undefined) {
             params.greenHue = s.greenHue;
             const hue = document.getElementById('hueSlider');
@@ -17862,9 +17873,22 @@ renderActiveGroupsList();
 // ============================================================================
 populateAllSoloEffectSelects();
 
+function syncPirateCannonWaterUI() {
+    const grp = document.getElementById('pirateCannonWaterGroup');
+    const chk = document.getElementById('pirateCannonWaterToggle');
+    if (grp) grp.style.display = (activePattern === 'pirate_cannon') ? 'flex' : 'none';
+    if (chk) chk.checked = (params.pirateCannonWater !== false);
+}
+
+document.getElementById('pirateCannonWaterToggle')?.addEventListener('change', (e) => {
+    params.pirateCannonWater = !!e.target.checked;
+    markSingleShirtDirty();
+});
+
 document.getElementById('patternSelect').addEventListener('change', (e) => {
     activePattern = e.target.value;
     updateEffectHint('patternSelect', 'patternEffectHint');
+    syncPirateCannonWaterUI();
     markSingleShirtDirty();
 });
 
@@ -25783,6 +25807,7 @@ async function triggerUsbFirmwareFlash(floatId = 0) {
             sparkleStyle: params.sparkleStyle || 'incandescent',
             ambientColorMode: params.ambientColorMode || 'artwork',
             ambientCustomColor: params.ambientCustomColor || '#ffb703',
+            pirateCannonWater: (params.pirateCannonWater !== false),
             speedBpm: params.speedBpm,
             sparkleRate: params.sparkleRate,
             greenHue: params.greenHue,
