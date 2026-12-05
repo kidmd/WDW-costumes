@@ -62,6 +62,8 @@ const EFFECT_CATALOG = [
     { id: 'turtle_spin',    cat: 'chases',   icon: '🐢', short: 'Turtle Spin',    label: '🐢🌀 Spinning Turtle Optical Spin & Torque Arcs', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with opposite-direction comic-book torque arcs sweeping the 5 side fairy bulbs.' },
     { id: 'snail_spiral',   cat: 'chases',   icon: '🐌', short: 'Snail Spiral',   label: '🐌🌀 Spinning Snail Hypnotic Shell Spiral', desc: 'True 2D Archimedean spiral arm winding smoothly outward across the Blue & Green shell in artwork colors, framed by a soft pulsing fairy-light halo.' },
     { id: 'snail_pinwheel', cat: 'chases',   icon: '🐌', short: 'Snail Pinwheel', label: '🐌🎡 Spinning Snail Jewel Pinwheel', desc: 'Classic MSEP rotating 4-color jewel pinwheel (Blue, Green, Magenta, Gold) spinning around the snail shell, framed by a soft pulsing fairy-light halo.' },
+    { id: 'bug_propeller_flutter', cat: 'chases', icon: '🪲', short: 'Bug Propeller', label: '🪲🧢 Lightning Bug Beanie-Copter & Buzzing Wing', desc: 'Spins the yellow beanie propeller back & forth while shimmering a brisk iridescent wing-flutter ripple across the royal-blue wing.' },
+    { id: 'bug_march',      cat: 'chases',   icon: '🪲', short: 'Bug March',      label: '🪲👟 Lightning Bug Marching Legs & Smile', desc: 'Alternates the 4 green legs in a playful 10K marching stride (Legs 1&3 ↔ 2&4) with a periodic cheerful gleam across the red smile.' },
 
     // --- Wipes & Fills ---
     { id: 'color_wipe',      cat: 'wipes',   icon: '🖌️', short: 'Color Wipe',     label: '🖌️ Color Wipe / Progressive Fill',   desc: 'Paints LEDs on progressively, then sweeps them clear.' },
@@ -97,6 +99,7 @@ const EFFECT_CATALOG = [
     { id: 'flag_ripple',    cat: 'glows',   icon: '🇺🇸', short: 'Flag Ripple',    label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
     { id: 'pirate_waves',   cat: 'glows',   icon: '🏴‍☠️', short: 'Pirate Waves',   label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
     { id: 'snail_glide',    cat: 'glows',   icon: '🐌', short: 'Snail Glide',    label: '🐌✨ Scooting Snail & Winking Antennae', desc: 'Peristaltic gliding wave along the magenta foot, alternating winking yellow antennae, and concentric ripples expanding outward across the shell.' },
+    { id: 'bug_firefly_glow', cat: 'glows', icon: '🪲', short: 'Firefly Tail',   label: '🪲💡 Lightning Bug Firefly Tail & Swarm', desc: 'Bioluminescent firefly lantern pulse on the glowing tail/abdomen while the body softly dims and warm fireflies drift across the fairy lights.' },
 
     // --- Sparkles & Magic ---
     { id: 'steady_sparkle',     cat: 'sparkles', icon: '✨', short: 'Steady+Sparkle', label: '✨ Steady Colors + Sparkle',        desc: 'Full artwork colors with occasional starlight twinkles.' },
@@ -107,6 +110,7 @@ const EFFECT_CATALOG = [
     { id: 'dragon_smoke',       cat: 'sparkles', icon: '💨', short: 'Nostril Smoke',  label: '🐉💨 Elliott Nostril Smoke',        desc: 'Dims body lights while billowing rising, fading smoke puffs up & out from Elliott\'s nostrils.' },
     { id: 'train_smoke',        cat: 'sparkles', icon: '🚂', short: 'Train Smoke',    label: '🚂💨 Casey Jr. Smokestack Smoke',   desc: 'Dims Casey Jr.\'s body while billowing rising, expanding white steam puffs out of the smokestack & up into the shoulder fairy lights.' },
     { id: 'pirate_cannon',      cat: 'sparkles', icon: '💥', short: 'Cannon Fire',    label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, water reflections, and billowing rising gunpowder smoke.' },
+    { id: 'bug_alive',          cat: 'sparkles', icon: '🪲', short: 'Living Bug',     label: '🪲✨ Living Lightning Bug (All-In-One)', desc: 'Full character showcase: whirling beanie propeller, buzzing blue wing shimmer, pulsing firefly tail, marching green legs & drifting fairy fireflies.' },
     { id: 'confetti',           cat: 'sparkles', icon: '🎉', short: 'Confetti',       label: '🎉 Confetti Shimmer',               desc: 'Playful multi-color celebratory pops fading softly.' },
     { id: 'cinderella_twinkle', cat: 'sparkles', icon: '💎', short: 'Glass Slipper',  label: '💎 Cinderella Crystalline Twinkle', desc: 'Icy cyan, diamond white, and royal gold twinkles.' },
 
@@ -3746,6 +3750,283 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r: baseR, g: baseG, b: baseB, intensity: 0.82 };
             }
             return { r: baseR, g: baseG, b: baseB, intensity: 0.28 };
+        }
+        case 'bug_firefly_glow': {
+            // Lightning Bug Effect 1: Bioluminescent Firefly Tail Lantern Pulse + Drifting Firefly Swarm on Fairy Lights
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const fCycleMs = Math.max(1400, beatMs * 4.5);
+                // Organic staggered firefly lantern bloom per bulb
+                const seed = ((index * 37 + step * 19) % 100) / 100.0;
+                const localP = (((timeMs / fCycleMs) + seed) % 1 + 1) % 1;
+                let glow = 0;
+                if (localP < 0.08) {
+                    glow = localP / 0.08;
+                } else if (localP < 0.34) {
+                    glow = Math.pow(1.0 - (localP - 0.08) / 0.26, 1.8);
+                }
+                if (glow > 0.04) {
+                    return {
+                        r: Math.round(210 + 45 * glow),
+                        g: Math.round(240 + 15 * glow),
+                        b: Math.round(45 + 90 * glow * glow),
+                        intensity: 0.14 + 0.86 * glow
+                    };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            const cycleMs = Math.max(1500, beatMs * 4.5);
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            // Authentic asymmetric firefly pulse: fast 18% warm-up -> dazzling peak -> dreamy 58% fade -> rest
+            let tailPulse = 0;
+            if (p < 0.18) {
+                tailPulse = Math.pow(p / 0.18, 0.75);
+            } else if (p < 0.76) {
+                tailPulse = Math.pow(1.0 - (p - 0.18) / 0.58, 1.7);
+            }
+
+            const isTail = isMatrix ? (row >= 5 && row <= 14 && col <= 2) : (normPos < 0.25);
+            if (isTail) {
+                const hot = Math.max(0, (tailPulse - 0.55) / 0.45);
+                const r = Math.min(255, Math.round(baseR + (255 - baseR) * hot * 0.7));
+                const g = Math.min(255, Math.round(baseG + (245 - baseG) * hot * 0.75));
+                const b = Math.min(255, Math.round(baseB + 115 * hot));
+                return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
+            }
+            // Gently dim body slightly as the tail flares so the glowing firefly bum pops dramatically
+            const bodyInten = 0.86 - 0.28 * tailPulse;
+            return { r: baseR, g: baseG, b: baseB, intensity: bodyInten };
+        }
+        case 'bug_propeller_flutter': {
+            // Lightning Bug Effect 2: Whirling Beanie Propeller + Iridescent Buzzing Blue Wing + Lift-Off Fairy Breeze
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const pos = (step <= 11) ? step : (24 - step); // 0 (bottom) -> 11/12 (shoulder)
+                const breezeMs = Math.max(700, beatMs * 2.0);
+                const bP = (((timeMs % breezeMs) + breezeMs) % breezeMs) / breezeMs;
+                const wave = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * ((pos / 12.0) - bP * (dir >= 0 ? 1 : -1)));
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.26 + 0.68 * Math.pow(wave, 1.6) };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            // 1. Whirling Yellow Propeller on Row 0 (col 6..11)
+            if (isMatrix && row === 0 && col >= 6 && col <= 11) {
+                const spinMs = Math.max(260, beatMs * 0.75);
+                const sP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+                const bladePos = 6.0 + 5.0 * (0.5 + 0.5 * Math.sin(sP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1)));
+                const dist = Math.abs(col - bladePos);
+                const glow = Math.max(0, 1.0 - dist / 1.8);
+                const r = 255;
+                const g = Math.min(255, Math.round(205 + 50 * glow));
+                const b = Math.round(15 + 175 * glow * glow);
+                return { r, g, b, intensity: 0.20 + 0.80 * glow };
+            }
+
+            // 2. Buzzing Royal-Blue Wing (row 0..9, col 1..5, blue LEDs)
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            if (isBlueLed && (!isMatrix || (row <= 9 && col >= 1 && col <= 5))) {
+                const flutterMs = Math.max(320, beatMs * 0.9);
+                const fP = (((timeMs % flutterMs) + flutterMs) % flutterMs) / flutterMs;
+                const ripple = 0.5 + 0.5 * Math.sin((row * 0.85 - fP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1)) + col * 0.35);
+                const glint = Math.pow(ripple, 2.2);
+                const r = Math.round(baseR + (175 - baseR) * glint * 0.55);
+                const g = Math.round(baseG + (245 - baseG) * glint * 0.65);
+                const b = 255;
+                return { r, g, b, intensity: 0.35 + 0.65 * ripple };
+            }
+
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.90 };
+        }
+        case 'bug_march': {
+            // Lightning Bug Effect 3: 10K Stride Alternating Green Legs (1&3 <-> 2&4) + Gleaming Red Smile
+            const stepMs = Math.max(340, beatMs);
+            const cycleMs = stepMs * 2.0;
+            const tInCycle = ((timeMs % cycleMs) + cycleMs) % cycleMs;
+            const pairA = (dir >= 0) ? (tInCycle < stepMs) : (tInCycle >= stepMs);
+            const localMs = (tInCycle < stepMs) ? tInCycle : (tInCycle - stepMs);
+            const rampMs = Math.min(90, stepMs * 0.25);
+            let env = 1.0;
+            if (localMs < rampMs) env = 0.5 - 0.5 * Math.cos(Math.PI * (localMs / rampMs));
+            else if (localMs > stepMs - rampMs) env = 0.5 - 0.5 * Math.cos(Math.PI * ((stepMs - localMs) / rampMs));
+
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isEvenGroup = (Math.floor(step / 3) % 2 === 0);
+                const active = (isEvenGroup === pairA) ? env : 0;
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.25 + 0.72 * active };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            // 1. Alternating Marching Green Legs (row >= 11, green LEDs): Legs 1&3 (col<=3 or 9..12) <-> Legs 2&4 (4..8 or >=13)
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (isGreenLed && (!isMatrix || row >= 11)) {
+                const isPairA = (col <= 3 || (col >= 9 && col <= 12));
+                const legAmt = (isPairA === pairA) ? env : 0;
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.20 + 0.80 * legAmt };
+            }
+
+            // 2. Cheerful Gleam Sweeping Across the Red Smile (row 8..10, col >= 11, red LEDs)
+            const isRedLed = (baseR > 180 && baseG < 100 && baseB < 100);
+            if (isMatrix && isRedLed && row >= 8 && row <= 10 && col >= 11) {
+                const gleamMs = Math.max(1200, beatMs * 4);
+                const gP = (((timeMs % gleamMs) + gleamMs) % gleamMs) / gleamMs;
+                const gleamCol = 10.5 + gP * 6.5;
+                const glint = Math.max(0, 1.0 - Math.abs(col - gleamCol) / 1.4);
+                const r = 255;
+                const g = Math.min(255, Math.round(baseG + 200 * glint * glint));
+                const b = Math.min(255, Math.round(baseB + 160 * glint * glint));
+                return { r, g, b, intensity: 0.85 + 0.15 * glint };
+            }
+
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.92 };
+        }
+        case 'bug_alive': {
+            // Lightning Bug Effect 4: All-In-One Living Lightning Bug (Propeller + Wing + Firefly Tail + Marching Legs + Firefly Fairy Swarm)
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const fCycleMs = Math.max(1400, beatMs * 4.5);
+                const seed = ((index * 37 + step * 19) % 100) / 100.0;
+                const localP = (((timeMs / fCycleMs) + seed) % 1 + 1) % 1;
+                let glow = 0;
+                if (localP < 0.08) glow = localP / 0.08;
+                else if (localP < 0.34) glow = Math.pow(1.0 - (localP - 0.08) / 0.26, 1.8);
+                if (glow > 0.04) {
+                    return {
+                        r: Math.round(210 + 45 * glow),
+                        g: Math.round(240 + 15 * glow),
+                        b: Math.round(45 + 90 * glow * glow),
+                        intensity: 0.16 + 0.84 * glow
+                    };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.16 };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            // 1. Whirling Propeller (row 0, col 6..11)
+            if (isMatrix && row === 0 && col >= 6 && col <= 11) {
+                const spinMs = Math.max(280, beatMs * 0.85);
+                const sP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+                const bladePos = 6.0 + 5.0 * (0.5 + 0.5 * Math.sin(sP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1)));
+                const glow = Math.max(0, 1.0 - Math.abs(col - bladePos) / 1.8);
+                return { r: 255, g: Math.min(255, Math.round(205 + 50 * glow)), b: Math.round(15 + 165 * glow * glow), intensity: 0.24 + 0.76 * glow };
+            }
+
+            // 2. Buzzing Blue Wing (row 0..9, col 1..5, blue)
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            if (isBlueLed && (!isMatrix || (row <= 9 && col >= 1 && col <= 5))) {
+                const flutterMs = Math.max(420, beatMs * 1.2);
+                const fP = (((timeMs % flutterMs) + flutterMs) % flutterMs) / flutterMs;
+                const ripple = 0.5 + 0.5 * Math.sin((row * 0.8 - fP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1)) + col * 0.3);
+                const glint = Math.pow(ripple, 2.2);
+                return {
+                    r: Math.round(baseR + (165 - baseR) * glint * 0.45),
+                    g: Math.round(baseG + (240 - baseG) * glint * 0.55),
+                    b: 255,
+                    intensity: 0.45 + 0.55 * ripple
+                };
+            }
+
+            // 3. Pulsing Firefly Tail (row 5..14, col 0..2)
+            if (isMatrix && row >= 5 && row <= 14 && col <= 2) {
+                const tailCycleMs = Math.max(1600, beatMs * 4.5);
+                const tp = (((timeMs % tailCycleMs) + tailCycleMs) % tailCycleMs) / tailCycleMs;
+                let tailPulse = 0;
+                if (tp < 0.18) tailPulse = Math.pow(tp / 0.18, 0.75);
+                else if (tp < 0.76) tailPulse = Math.pow(1.0 - (tp - 0.18) / 0.58, 1.7);
+                const hot = Math.max(0, (tailPulse - 0.55) / 0.45);
+                return {
+                    r: Math.min(255, Math.round(baseR + (255 - baseR) * hot * 0.65)),
+                    g: Math.min(255, Math.round(baseG + (245 - baseG) * hot * 0.70)),
+                    b: Math.min(255, Math.round(baseB + 110 * hot)),
+                    intensity: 0.28 + 0.72 * tailPulse
+                };
+            }
+
+            // 4. Alternating Marching Green Legs (row >= 11, green)
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (isGreenLed && (!isMatrix || row >= 11)) {
+                const stepMs = Math.max(360, beatMs);
+                const mCycle = stepMs * 2.0;
+                const tInM = ((timeMs % mCycle) + mCycle) % mCycle;
+                const pairA = (dir >= 0) ? (tInM < stepMs) : (tInM >= stepMs);
+                const localM = (tInM < stepMs) ? tInM : (tInM - stepMs);
+                const rampM = Math.min(90, stepMs * 0.25);
+                let env = 1.0;
+                if (localM < rampM) env = 0.5 - 0.5 * Math.cos(Math.PI * (localM / rampM));
+                else if (localM > stepMs - rampM) env = 0.5 - 0.5 * Math.cos(Math.PI * ((stepMs - localM) / rampM));
+                const isPairA = (col <= 3 || (col >= 9 && col <= 12));
+                const legAmt = (isPairA === pairA) ? env : 0;
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.26 + 0.74 * legAmt };
+            }
+
+            // 5. Steady Warm Yellow Body, Red Cap & Smile
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.88 };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
@@ -7435,7 +7716,7 @@ function renderSingleShirtView(timeMs) {
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
     { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
-    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug.json", defaultGraphic: "lightningbug_transparent" },
+    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug_float_2.json", defaultGraphic: "lightningbug_transparent" },
     { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-04_12-58.json", defaultGraphic: "spinning_turtle" },
     { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_13-27.json", defaultGraphic: "spinning_snail" },
     { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-04_14-42.json", defaultGraphic: "pirate_ship" },
@@ -10969,6 +11250,12 @@ async function loadFleetLineupFromStorage() {
             fleetRunners[6].role = "👑 Fleet Leader (Broadcast)";
         }
         localStorage.setItem('msep_dual_drum_train_lightning_bug_v1_done', 'true');
+        saveFleetLineupToStorage();
+    }
+
+    // Upgrade Float 2 from empty starter preset to saved 237-LED lightning_bug_float_2.json if needed
+    if (fleetRunners[1] && (fleetRunners[1].preset === 'server:lightning_bug.json' || !fleetRunners[1].preset)) {
+        fleetRunners[1].preset = 'server:lightning_bug_float_2.json';
         saveFleetLineupToStorage();
     }
 

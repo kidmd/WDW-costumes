@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 5, 2026 - Add 4 Lightning Bug Signature Animations (`bug_firefly_glow`, `bug_propeller_flutter`, `bug_march`, `bug_alive`)
+- **Lightning Bug 4-Effect Suite (IDs `55..58`) in Simulator & Firmware (`simulator/app.js`, `simulator/index.html`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - **`bug_firefly_glow` (ID 55):** Bioluminescent asymmetric firefly lantern pulse on the glowing tail/abdomen (`row 5–14, col 0–2`) with soft body dim and organic drifting firefly swarm across the 50 fairy lights.
+  - **`bug_propeller_flutter` (ID 56):** Rapid ping-pong whirling beanie propeller (`row 0, col 6–11`) paired with a brisk iridescent royal-blue wing flutter (`row 0–9, col 1–5`) and upward lift-off fairy breeze.
+  - **`bug_march` (ID 57):** 10K stride alternating the 4 green legs (`row 11–15`, Legs 1 & 3 ↔ Legs 2 & 4) with a periodic warm-white gleam sweeping across the red smile (`row 8–10, col 11–15`).
+  - **`bug_alive` (ID 58):** All-in-one "Living Lightning Bug" combining propeller spin, buzzing wing, pulsing firefly tail, marching green legs, and drifting fairy fireflies.
+  - Updated `DEFAULT_FLEET_ROSTER` Float 2 default preset to `server:lightning_bug_float_2.json` (237 active LEDs synced into `fleet_palettes.h`), expanded firmware catalog dispatch bounds to `<= 58`, bumped `simulator/index.html` to `app.js?v=170`, and verified clean PlatformIO ESP32 build.
+
 ### December 5, 2026 - Dual-Panel Float 1 (Title Drum Front / Casey Jr. Back), Lightning Bug Slot 2, Fleet Front/Back View & Dual Leaders (Floats 1 & 7)
 - **Updated 7-Runner Parade Roster (`presets/fleet_lineup.json`, `presets/lightning_bug.json`, `simulator/app.js`, `simulator/index.html`, `build_fleet_binaries.py`):**
   - Combined **Title Drum (Front)** and **Casey Jr. Locomotive (Back)** onto **Float 1 (👑 Fleet Leader)** for the lead brother's dual-panel costume.
