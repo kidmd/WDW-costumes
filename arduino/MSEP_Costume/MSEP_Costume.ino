@@ -2340,11 +2340,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t bb = (uint8_t)min(255.0f, (140.0f * maxFlashCore) * inten);
                 leds[i] = CRGB(rr, gg, bb);
             } else if (maxSmoke > 0.10f && !isOceanCell) {
-                float inten = min(1.0f, 0.25f + 0.75f * maxSmoke);
-                uint8_t rr = (uint8_t)min(255.0f, (212.0f + 43.0f * smokeWarmth) * inten);
-                uint8_t gg = (uint8_t)min(255.0f, (218.0f - 42.0f * smokeWarmth) * inten);
-                uint8_t bb = (uint8_t)min(255.0f, (228.0f - 140.0f * smokeWarmth) * inten);
-                leds[i] = CRGB(rr, gg, bb);
+                if (isWindowed) {
+                    float inten = min(1.0f, 0.28f + 0.72f * maxSmoke);
+                    leds[i] = CRGB((uint8_t)(235.0f * inten), (uint8_t)(240.0f * inten), (uint8_t)(248.0f * inten));
+                } else {
+                    CRGB c = baseColor;
+                    c.nscale8_video((uint8_t)(210.0f * (1.0f - 0.65f * maxSmoke)));
+                    leds[i] = c;
+                }
             } else if (isOceanCell) {
                 if (waterGlow > 0.06f) {
                     float inten = min(1.0f, 0.26f + 0.74f * waterGlow);

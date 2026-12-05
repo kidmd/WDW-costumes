@@ -3675,12 +3675,14 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r, g, b, intensity: Math.min(1.0, 0.35 + 0.65 * maxFlash) };
             }
 
-            // Priority 2: Rising Billowing Gunpowder Smoke (warm backlit gray-orange -> cool silver-white cloud)
+            // Priority 2: Pure Crisp White Gunpowder Smoke strictly on WINDOWED LEDs (dimming backlit sails behind the cloud)
             if (maxSmoke > 0.10 && !isOceanCell) {
-                const r = Math.round(212 + 43 * smokeWarmth);
-                const g = Math.round(218 - 42 * smokeWarmth);
-                const b = Math.round(228 - 140 * smokeWarmth);
-                return { r, g, b, intensity: Math.min(1.0, 0.25 + 0.75 * maxSmoke) };
+                if (cellRole === 'window') {
+                    return { r: 235, g: 240, b: 248, intensity: Math.min(1.0, 0.28 + 0.72 * maxSmoke) };
+                } else {
+                    // Backlit sail/hull LEDs dim gently as the white smoke cloud drifts in front of them (zero red bleed)
+                    return { r: baseR, g: baseG, b: baseB, intensity: 0.82 * (1.0 - 0.65 * maxSmoke) };
+                }
             }
 
             // Priority 3: Calm midnight ocean water + fiery cannon reflections
