@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 5, 2026 - Add Spinning Snail Signature Animations (`snail_flash`, `snail_spiral`, `snail_pinwheel`, `snail_glide`)
+- **Spinning Snail 4-Effect Suite (IDs `49..52`) in Simulator & Firmware (`simulator/app.js`, `simulator/index.html`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - **`snail_flash` (ID 49):** Vintage 1972 MSEP incandescent Blue ↔ Green shell toggle (windowed + backlit) with playfully twinkling Yellow antennae (`row <= 3, col <= 4`), steady Magenta body, and synced Blue/Green/Magenta fairy triplets.
+  - **`snail_spiral` (ID 50 — Version A):** True 2D polar Archimedean spiral centered at the shell hub (`row 7.0, col 10.2`) winding smoothly outward across all 39 Blue & Green shell LEDs in authentic artwork colors, framed by a soft pulsing fairy-light halo.
+  - **`snail_pinwheel` (ID 51 — Version B):** Classic MSEP rotating 4-color jewel pinwheel (Electric Blue, Emerald Green, Hot Magenta, Golden Yellow) with graceful spiral twist around `(7.0, 10.2)`, framed by a soft pulsing fairy-light halo.
+  - **`snail_glide` (ID 52):** Playful character animation with a peristaltic gliding wave along the Magenta foot (`row >= 9`), alternating winking Yellow antennae, concentric expanding shell ripples, and a soft pulsing fairy-light halo.
+  - Expanded firmware catalog dispatch bounds to `<= 52`, bumped `simulator/index.html` to `app.js?v=156`, and verified clean PlatformIO ESP32 build.
+
 ### December 5, 2026 - Add Spinning Turtle Signature Animations (`turtle_flash` & `turtle_spin`)
 - **Spinning Turtle Vintage Blue ↔ Green Flash (`turtle_flash`, ID 47) & Optical Spin + Opposite-Direction Torque Arcs (`turtle_spin`, ID 48):**
   - Added `turtle_flash` (`COSTUME_PATTERN_TURTLE_FLASH = 47`) to `EFFECT_CATALOG`, `evalGlobalPattern()`, `simulator.py`, `src/main.cpp`, and `arduino/MSEP_Costume/MSEP_Costume.ino`: slow rhythmic vintage 1972 MSEP incandescent toggle (~160ms cosine filament ramp, ~13% warm ember floor) alternating all Blue LEDs (windowed + backlit) vs. all Green LEDs (windowed + backlit) while yellow head/legs/tail and red details remain steadily lit, with synced alternating Blue/Green fairy-strand triplets.

@@ -60,6 +60,8 @@ const EFFECT_CATALOG = [
     { id: 'spotlight_swap', cat: 'chases',   icon: '💥', short: 'Spotlight Swap', label: '💥 Spotlight Swap (Artwork ↔ Fairy)', desc: 'Fairy strands counter-chase while artwork breathes, then snap on the beat: fairy frames solid while artwork surges!' },
     { id: 'drum_spin',      cat: 'chases',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
     { id: 'turtle_spin',    cat: 'chases',   icon: '🐢', short: 'Turtle Spin',    label: '🐢🌀 Spinning Turtle Optical Spin & Torque Arcs', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with opposite-direction comic-book torque arcs sweeping the 5 side fairy bulbs.' },
+    { id: 'snail_spiral',   cat: 'chases',   icon: '🐌', short: 'Snail Spiral',   label: '🐌🌀 Spinning Snail Hypnotic Shell Spiral', desc: 'True 2D Archimedean spiral arm winding smoothly outward across the Blue & Green shell in artwork colors, framed by a soft pulsing fairy-light halo.' },
+    { id: 'snail_pinwheel', cat: 'chases',   icon: '🐌', short: 'Snail Pinwheel', label: '🐌🎡 Spinning Snail Jewel Pinwheel', desc: 'Classic MSEP rotating 4-color jewel pinwheel (Blue, Green, Magenta, Gold) spinning around the snail shell, framed by a soft pulsing fairy-light halo.' },
 
     // --- Wipes & Fills ---
     { id: 'color_wipe',      cat: 'wipes',   icon: '🖌️', short: 'Color Wipe',     label: '🖌️ Color Wipe / Progressive Fill',   desc: 'Paints LEDs on progressively, then sweeps them clear.' },
@@ -80,6 +82,7 @@ const EFFECT_CATALOG = [
     { id: 'paparazzi',     cat: 'flashes',  icon: '📸', short: 'Paparazzi',      label: '📸 Paparazzi Camera Pops',           desc: 'Dim baseline with crisp random white/gold camera flashes.' },
     { id: 'double_blink',  cat: 'flashes',  icon: '⚡', short: 'Double-Blink',   label: '⚡ Syncopated Double-Blink',         desc: 'Two snappy strobe pulses followed by a brief rest.' },
     { id: 'turtle_flash',  cat: 'flashes',  icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) while head, feet & red accents stay steadily lit.' },
+    { id: 'snail_flash',   cat: 'flashes',  icon: '🐌', short: 'Snail B↔G Flash',  label: '🐌💡 Spinning Snail Blue ↔ Green Flash',  desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue & Green shell LEDs (windowed + backlit) with twinkling yellow antennae and synced Blue/Green/Magenta fairy triplets.' },
 
     // --- Glows & Pulses ---
     { id: 'color_match',    cat: 'glows',   icon: '🌬️', short: 'Slo-Glo',        label: '🌬️ Slo-Glo Breath (Color-Matched)',  desc: 'Smooth sine-wave breathing glow in artwork colors.' },
@@ -92,6 +95,7 @@ const EFFECT_CATALOG = [
     { id: 'two_tone_fade',  cat: 'glows',   icon: '🎨', short: 'Two-Tone Fade',  label: '🎨 Two-Tone Crossfade',              desc: 'Smoothly morphs between artwork colors and float theme.' },
     { id: 'flag_ripple',    cat: 'glows',   icon: '🇺🇸', short: 'Flag Ripple',    label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
     { id: 'pirate_waves',   cat: 'glows',   icon: '🏴‍☠️', short: 'Pirate Waves',   label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
+    { id: 'snail_glide',    cat: 'glows',   icon: '🐌', short: 'Snail Glide',    label: '🐌✨ Scooting Snail & Winking Antennae', desc: 'Peristaltic gliding wave along the magenta foot, alternating winking yellow antennae, and concentric ripples expanding outward across the shell.' },
 
     // --- Sparkles & Magic ---
     { id: 'steady_sparkle',     cat: 'sparkles', icon: '✨', short: 'Steady+Sparkle', label: '✨ Steady Colors + Sparkle',        desc: 'Full artwork colors with occasional starlight twinkles.' },
@@ -3122,6 +3126,293 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const g = Math.min(255, Math.round(baseG + (255 - baseG) * spec * 0.35));
             const b = Math.min(255, Math.round(baseB + (245 - baseB) * spec * 0.40));
             return { r, g, b, intensity: 0.24 + 0.76 * crest };
+        }
+        case 'snail_flash': {
+            // Spinning Snail Vintage 1972 MSEP Incandescent Blue <-> Green Toggle + Twinkling Antennae
+            const cycleMs = Math.max(1200, beatMs * 4);
+            const halfMs = cycleMs * 0.5;
+            const tInCycle = ((timeMs % cycleMs) + cycleMs) % cycleMs;
+            const rampMs = Math.min(160, halfMs * 0.25);
+
+            const evalFilament = (inActiveHalf, localMs) => {
+                if (!inActiveHalf) return 0.13;
+                let env = 1.0;
+                if (localMs < rampMs) {
+                    env = 0.5 - 0.5 * Math.cos(Math.PI * (localMs / rampMs));
+                } else if (localMs > (halfMs - rampMs)) {
+                    env = 0.5 - 0.5 * Math.cos(Math.PI * ((halfMs - localMs) / rampMs));
+                }
+                const warmth = 0.97 + 0.03 * Math.sin(timeMs * 0.008 + index * 0.37);
+                return 0.13 + 0.87 * env * warmth;
+            };
+
+            const bluePhaseActive = (dir >= 0) ? (tInCycle < halfMs) : (tInCycle >= halfMs);
+            const localHalfMs = (tInCycle < halfMs) ? tInCycle : (tInCycle - halfMs);
+            const blueAmt = evalFilament(bluePhaseActive, localHalfMs);
+            const greenAmt = evalFilament(!bluePhaseActive, localHalfMs);
+
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const trip = Math.floor(step / 3) % 3;
+                if (trip === 0) {
+                    const intensity = 0.18 + 0.80 * ((blueAmt - 0.13) / 0.87);
+                    return { r: 46, g: 128, b: 242, intensity };
+                } else if (trip === 1) {
+                    const intensity = 0.18 + 0.80 * ((greenAmt - 0.13) / 0.87);
+                    return { r: 28, g: 242, b: 74, intensity };
+                } else {
+                    const magBreath = 0.58 + 0.24 * (0.5 + 0.5 * Math.sin(timeMs * 0.004 + step * 0.3));
+                    return { r: 245, g: 42, b: 175, intensity: magBreath };
+                }
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (isBlueLed) return { r: baseR, g: baseG, b: baseB, intensity: blueAmt };
+            if (isGreenLed) return { r: baseR, g: baseG, b: baseB, intensity: greenAmt };
+
+            // Check if this pixel is in the Yellow Antennae zone (row <= 3, col <= 4) for playful feeler twinkle
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+            const isYellowLed = (baseR > 180 && baseG > 150 && baseB < 110);
+            if (isMatrix && isYellowLed && row <= 3 && col <= 4) {
+                const antPhase = (timeMs / Math.max(300, beatMs * 1.2)) * Math.PI * 2.0 + (col <= 2 ? 0 : Math.PI);
+                const antGlow = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(antPhase));
+                return { r: baseR, g: baseG, b: baseB, intensity: antGlow };
+            }
+
+            const steadyGlow = 0.94 + 0.06 * Math.sin(timeMs * 0.005 + index * 0.29);
+            return { r: baseR, g: baseG, b: baseB, intensity: steadyGlow };
+        }
+        case 'snail_spiral': {
+            // Spinning Snail Version A: True 2D Archimedean Spiral in Artwork Colors + Soft Pulsing Fairy Halo
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const haloCycleMs = Math.max(1600, beatMs * 4);
+                const haloPhase = ((timeMs % haloCycleMs) / haloCycleMs) * Math.PI * 2.0;
+                const halo = 0.38 + 0.34 * (0.5 + 0.5 * Math.sin(haloPhase - step * 0.14));
+                return { r: baseR, g: baseG, b: baseB, intensity: halo };
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (!isBlueLed && !isGreenLed) {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.94 };
+            }
+
+            let row = 7, col = 10;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            } else {
+                const ang = normPos * Math.PI * 2.0;
+                row = 7.0 + Math.sin(ang) * 4.0;
+                col = 10.2 + Math.cos(ang) * 4.0;
+            }
+
+            const spinMs = Math.max(750, beatMs * 2.2);
+            const rawP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+            const spinP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const dr = row - 7.0;
+            const dc = col - 10.2;
+            const rad = Math.hypot(dr, dc);
+            const theta = Math.atan2(dr, dc);
+            // Archimedean spiral arm winding outward as it rotates clockwise
+            const sp = theta - rad * 0.72 - spinP * Math.PI * 2.0;
+            const crest = Math.pow(0.5 + 0.5 * Math.cos(sp), 2.0);
+            const spec = Math.max(0, (crest - 0.72) / 0.28);
+            const r = Math.min(255, Math.round(baseR + (225 - baseR) * spec * 0.45));
+            const g = Math.min(255, Math.round(baseG + (255 - baseG) * spec * 0.35));
+            const b = Math.min(255, Math.round(baseB + (245 - baseB) * spec * 0.40));
+            return { r, g, b, intensity: 0.18 + 0.82 * crest };
+        }
+        case 'snail_pinwheel': {
+            // Spinning Snail Version B: Rotating 4-Color MSEP Jewel Pinwheel + Soft Pulsing Fairy Halo
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const haloCycleMs = Math.max(1600, beatMs * 4);
+                const haloPhase = ((timeMs % haloCycleMs) / haloCycleMs) * Math.PI * 2.0;
+                const halo = 0.38 + 0.34 * (0.5 + 0.5 * Math.sin(haloPhase - step * 0.14));
+                return { r: baseR, g: baseG, b: baseB, intensity: halo };
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (!isBlueLed && !isGreenLed) {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.94 };
+            }
+
+            let row = 7, col = 10;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            } else {
+                const ang = normPos * Math.PI * 2.0;
+                row = 7.0 + Math.sin(ang) * 4.0;
+                col = 10.2 + Math.cos(ang) * 4.0;
+            }
+
+            const spinMs = Math.max(900, beatMs * 2.8);
+            const rawP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+            const spinP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const dr = row - 7.0;
+            const dc = col - 10.2;
+            const rad = Math.hypot(dr, dc);
+            const ang = ((Math.atan2(dr, dc) / (Math.PI * 2.0)) % 1 + 1) % 1;
+            const twist = rad * 0.045;
+            const wheelPos = (((ang - twist - spinP) % 1) + 1) % 1;
+            const scaled = wheelPos * 4.0;
+            const cIdx = Math.floor(scaled) % 4;
+            const frac = scaled - Math.floor(scaled);
+            const jewelPalette = [
+                [30, 125, 255],  // Electric Blue
+                [24, 242, 72],   // Emerald Green
+                [255, 32, 165],  // Hot Magenta
+                [255, 208, 12]   // Golden Yellow
+            ];
+            const c0 = jewelPalette[cIdx];
+            const c1 = jewelPalette[(cIdx + 1) % 4];
+            // Hold each blade vivid across most of its wedge, then smoothly blend at the seam
+            const blend = (frac > 0.72) ? ((frac - 0.72) / 0.28) : 0.0;
+            const r = Math.round(c0[0] + (c1[0] - c0[0]) * blend);
+            const g = Math.round(c0[1] + (c1[1] - c0[1]) * blend);
+            const b = Math.round(c0[2] + (c1[2] - c0[2]) * blend);
+            const bladePeak = 0.74 + 0.26 * Math.sin(frac * Math.PI);
+            return { r, g, b, intensity: bladePeak };
+        }
+        case 'snail_glide': {
+            // Spinning Snail Effect 3: Scooting Magenta Foot + Winking Yellow Antennae + Expanding Shell Ripples
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const haloCycleMs = Math.max(1600, beatMs * 4);
+                const haloPhase = ((timeMs % haloCycleMs) / haloCycleMs) * Math.PI * 2.0;
+                const halo = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(haloPhase - step * 0.18));
+                return { r: baseR, g: baseG, b: baseB, intensity: halo };
+            }
+
+            let row = 7, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            } else {
+                col = Math.round(normPos * 15.0);
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            const isMagentaLed = (baseR > 150 && baseB > 110 && baseG < 130);
+            const isYellowLed = (baseR > 180 && baseG > 150 && baseB < 110);
+
+            // 1. Yellow Antennae (row <= 3, col <= 4): playful alternating neon feeler wink!
+            if (isMatrix && isYellowLed && row <= 3 && col <= 4) {
+                const winkMs = Math.max(600, beatMs * 2.2);
+                const wPhase = ((timeMs % winkMs) / winkMs) * Math.PI * 2.0 + (col <= 2 ? 0 : Math.PI);
+                const wAmt = Math.pow(0.5 + 0.5 * Math.sin(wPhase), 1.4);
+                const r = Math.min(255, Math.round(baseR + (255 - baseR) * wAmt * 0.35));
+                const g = Math.min(255, Math.round(baseG + (255 - baseG) * wAmt * 0.25));
+                const b = Math.min(255, Math.round(baseB + 90 * wAmt));
+                return { r, g, b, intensity: 0.22 + 0.78 * wAmt };
+            }
+
+            // 2. Magenta Foot (row >= 9): smooth peristaltic inchworm gliding wave (front -> back)!
+            if (isMagentaLed) {
+                if (!isMatrix || row >= 9) {
+                    const glideMs = Math.max(900, beatMs * 2.6);
+                    const gP = (((timeMs % glideMs) + glideMs) % glideMs) / glideMs;
+                    const wave = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * ((col / 9.0) - gP * (dir >= 0 ? 1 : -1)));
+                    const inch = Math.pow(wave, 1.6);
+                    return { r: baseR, g: baseG, b: baseB, intensity: 0.28 + 0.72 * inch };
+                }
+                // Snail head/face stays warmly lit
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.95 };
+            }
+
+            // 3. Blue & Green Shell: concentric expanding ripples pulsing outward from shell hub (7.0, 10.2)
+            if (isBlueLed || isGreenLed) {
+                const ripMs = Math.max(950, beatMs * 3.0);
+                const rP = (((timeMs % ripMs) + ripMs) % ripMs) / ripMs;
+                const rad = Math.hypot(row - 7.0, col - 10.2);
+                const ripCos = 0.5 + 0.5 * Math.cos(rad * 1.15 - rP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1));
+                const rip = Math.pow(ripCos, 1.8);
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.22 + 0.78 * rip };
+            }
+
+            // 4. Yellow Shell Trim: gentle warm glow
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.90 };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };

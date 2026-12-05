@@ -1418,7 +1418,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 48) return false;
+    if (effId < 20 || effId > 52) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2038,6 +2038,156 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + (245.0f - baseColor.b) * spec * 0.40f) * inten);
                 leds[i] = CRGB(rr, gg, bb);
             }
+        } else if (effId == 49) { // snail_flash (Vintage 1972 MSEP Blue <-> Green toggle + twinkling yellow antennae)
+            uint32_t cycleMs = max((uint32_t)1200, (uint32_t)(beatMs * 4UL));
+            uint32_t halfMs = cycleMs / 2;
+            uint32_t tInCycle = elapsed % cycleMs;
+            uint32_t rampMs = min((uint32_t)160, (uint32_t)(halfMs / 4));
+            bool bluePhaseActive = (dir >= 0) ? (tInCycle < halfMs) : (tInCycle >= halfMs);
+            uint32_t localHalfMs = (tInCycle < halfMs) ? tInCycle : (tInCycle - halfMs);
+            uint8_t activeEnv = 255;
+            if (rampMs > 0) {
+                if (localHalfMs < rampMs) {
+                    activeEnv = (uint8_t)(255 - cos8((uint8_t)((localHalfMs * 128UL) / rampMs)));
+                } else if (localHalfMs > (halfMs - rampMs)) {
+                    activeEnv = (uint8_t)(255 - cos8((uint8_t)(((halfMs - localHalfMs) * 128UL) / rampMs)));
+                }
+            }
+            uint8_t activeBri = (uint8_t)(33 + scale8(activeEnv, 222));
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            bool isYellowLed = (baseColor.r > 180 && baseColor.g > 150 && baseColor.b < 110);
+            CRGB c = baseColor;
+            if (isBlueLed) {
+                c.nscale8_video(bluePhaseActive ? activeBri : 33);
+            } else if (isGreenLed) {
+                c.nscale8_video(bluePhaseActive ? 33 : activeBri);
+            } else if (isYellowLed && isCurrentFloatMatrix16x16()) {
+                uint8_t physIdx = getMatrixPhysicalIndex(i);
+                uint8_t row = physIdx / 16;
+                uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                if (row <= 3 && col <= 4) {
+                    uint32_t antMs = max((uint32_t)300, (uint32_t)((beatMs * 12UL) / 10UL));
+                    uint8_t antAng = (uint8_t)(((elapsed % antMs) * 255UL) / antMs + (col <= 2 ? 0 : 128));
+                    uint8_t antBri = (uint8_t)(122 + scale8(sin8(antAng), 133));
+                    c.nscale8_video(antBri);
+                } else {
+                    c.nscale8_video((uint8_t)(240 + scale8(sin8((uint8_t)((elapsed / 120) + i * 19)), 15)));
+                }
+            } else {
+                c.nscale8_video((uint8_t)(240 + scale8(sin8((uint8_t)((elapsed / 120) + i * 19)), 15)));
+            }
+            leds[i] = c;
+        } else if (effId == 50) { // snail_spiral (Version A: True 2D Archimedean Spiral in Artwork Colors)
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            if (!isBlueLed && !isGreenLed) {
+                CRGB c = baseColor;
+                c.nscale8_video(240);
+                leds[i] = c;
+            } else {
+                uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+                uint8_t row = physIdx / 16;
+                uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                float dr = (float)row - 7.0f;
+                float dc = (float)col - 10.2f;
+                float rad = sqrtf(dr * dr + dc * dc);
+                float theta = atan2f(dr, dc);
+                uint32_t spinMs = max((uint32_t)750, (uint32_t)((beatMs * 22UL) / 10UL));
+                float rawP = (float)(elapsed % spinMs) / (float)spinMs;
+                float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
+                float sp = theta - rad * 0.72f - spinP * 6.2831853f;
+                float w = 0.5f + 0.5f * cosf(sp);
+                float crest = w * w;
+                float spec = (crest > 0.72f) ? ((crest - 0.72f) / 0.28f) : 0.0f;
+                float inten = 0.18f + 0.82f * crest;
+                uint8_t rr = (uint8_t)min(255.0f, (baseColor.r + (225.0f - baseColor.r) * spec * 0.45f) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (baseColor.g + (255.0f - baseColor.g) * spec * 0.35f) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + (245.0f - baseColor.b) * spec * 0.40f) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            }
+        } else if (effId == 51) { // snail_pinwheel (Version B: Rotating 4-Color MSEP Jewel Pinwheel)
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            if (!isBlueLed && !isGreenLed) {
+                CRGB c = baseColor;
+                c.nscale8_video(240);
+                leds[i] = c;
+            } else {
+                uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+                uint8_t row = physIdx / 16;
+                uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                float dr = (float)row - 7.0f;
+                float dc = (float)col - 10.2f;
+                float rad = sqrtf(dr * dr + dc * dc);
+                float ang = fmodf(atan2f(dr, dc) / 6.2831853f + 2.0f, 1.0f);
+                uint32_t spinMs = max((uint32_t)900, (uint32_t)((beatMs * 28UL) / 10UL));
+                float rawP = (float)(elapsed % spinMs) / (float)spinMs;
+                float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
+                float wheelPos = fmodf(ang - rad * 0.045f - spinP + 4.0f, 1.0f);
+                float scaled = wheelPos * 4.0f;
+                int cIdx = ((int)scaled) % 4;
+                float frac = scaled - floorf(scaled);
+                static const CRGB JEWELS[4] = {
+                    CRGB(30, 125, 255),
+                    CRGB(24, 242, 72),
+                    CRGB(255, 32, 165),
+                    CRGB(255, 208, 12)
+                };
+                CRGB c0 = JEWELS[cIdx];
+                CRGB c1 = JEWELS[(cIdx + 1) % 4];
+                float blend = (frac > 0.72f) ? ((frac - 0.72f) / 0.28f) : 0.0f;
+                float peak = 0.74f + 0.26f * sinf(frac * 3.14159265f);
+                uint8_t rr = (uint8_t)min(255.0f, (c0.r + (c1.r - c0.r) * blend) * peak);
+                uint8_t gg = (uint8_t)min(255.0f, (c0.g + (c1.g - c0.g) * blend) * peak);
+                uint8_t bb = (uint8_t)min(255.0f, (c0.b + (c1.b - c0.b) * blend) * peak);
+                leds[i] = CRGB(rr, gg, bb);
+            }
+        } else if (effId == 52) { // snail_glide (Scooting Magenta Foot + Winking Antennae + Expanding Shell Ripples)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            bool isMagentaLed = (baseColor.r > 150 && baseColor.b > 110 && baseColor.g < 130);
+            bool isYellowLed = (baseColor.r > 180 && baseColor.g > 150 && baseColor.b < 110);
+            if (isCurrentFloatMatrix16x16() && isYellowLed && row <= 3 && col <= 4) {
+                uint32_t winkMs = max((uint32_t)600, (uint32_t)((beatMs * 22UL) / 10UL));
+                float wPhase = ((float)(elapsed % winkMs) / (float)winkMs) * 6.2831853f + (col <= 2 ? 0.0f : 3.14159265f);
+                float wAmt = powf(0.5f + 0.5f * sinf(wPhase), 1.4f);
+                float inten = 0.22f + 0.78f * wAmt;
+                uint8_t rr = (uint8_t)min(255.0f, (baseColor.r + (255.0f - baseColor.r) * wAmt * 0.35f) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (baseColor.g + (255.0f - baseColor.g) * wAmt * 0.25f) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + 90.0f * wAmt) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            } else if (isMagentaLed) {
+                CRGB c = baseColor;
+                if (!isCurrentFloatMatrix16x16() || row >= 9) {
+                    uint32_t glideMs = max((uint32_t)900, (uint32_t)((beatMs * 26UL) / 10UL));
+                    float gP = (float)(elapsed % glideMs) / (float)glideMs;
+                    float wave = 0.5f + 0.5f * cosf(6.2831853f * (((float)col / 9.0f) - gP * (dir >= 0 ? 1.0f : -1.0f)));
+                    float inten = 0.28f + 0.72f * powf(wave, 1.6f);
+                    c.nscale8_video((uint8_t)(inten * 255.0f));
+                } else {
+                    c.nscale8_video(242);
+                }
+                leds[i] = c;
+            } else if (isBlueLed || isGreenLed) {
+                uint32_t ripMs = max((uint32_t)950, (uint32_t)(beatMs * 3UL));
+                float rP = (float)(elapsed % ripMs) / (float)ripMs;
+                float dr = (float)row - 7.0f;
+                float dc = (float)col - 10.2f;
+                float rad = sqrtf(dr * dr + dc * dc);
+                float ripCos = 0.5f + 0.5f * cosf(rad * 1.15f - rP * 6.2831853f * (dir >= 0 ? 1.0f : -1.0f));
+                float inten = 0.22f + 0.78f * powf(ripCos, 1.8f);
+                CRGB c = baseColor;
+                c.nscale8_video((uint8_t)(inten * 255.0f));
+                leds[i] = c;
+            } else {
+                CRGB c = baseColor;
+                c.nscale8_video(230);
+                leds[i] = c;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -2301,13 +2451,74 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+    } else if (effId == 49 && NUM_LEDS >= 562) {
+        // Spinning Snail Blue <-> Green vintage incandescent flash + warm Magenta bridge on fairy triplets
+        uint32_t cycleMs = max((uint32_t)1200, (uint32_t)(beatMs * 4UL));
+        uint32_t halfMs = cycleMs / 2;
+        uint32_t tInCycle = elapsed % cycleMs;
+        uint32_t rampMs = min((uint32_t)160, (uint32_t)(halfMs / 4));
+        bool bluePhaseActive = (dir >= 0) ? (tInCycle < halfMs) : (tInCycle >= halfMs);
+        uint32_t localHalfMs = (tInCycle < halfMs) ? tInCycle : (tInCycle - halfMs);
+        uint8_t activeEnv = 255;
+        if (rampMs > 0) {
+            if (localHalfMs < rampMs) {
+                activeEnv = (uint8_t)(255 - cos8((uint8_t)((localHalfMs * 128UL) / rampMs)));
+            } else if (localHalfMs > (halfMs - rampMs)) {
+                activeEnv = (uint8_t)(255 - cos8((uint8_t)(((halfMs - localHalfMs) * 128UL) / rampMs)));
+            }
+        }
+        uint8_t blueFairyBri = (uint8_t)(46 + scale8(bluePhaseActive ? activeEnv : 0, 204));
+        uint8_t greenFairyBri = (uint8_t)(46 + scale8(bluePhaseActive ? 0 : activeEnv, 204));
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t st = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                uint8_t trip = (st / 3) % 3;
+                CRGB fc;
+                if (trip == 0) {
+                    fc = CRGB(46, 128, 242);
+                    fc.nscale8_video(blueFairyBri);
+                } else if (trip == 1) {
+                    fc = CRGB(28, 242, 74);
+                    fc.nscale8_video(greenFairyBri);
+                } else {
+                    fc = CRGB(245, 42, 175);
+                    uint8_t mBri = (uint8_t)(148 + scale8(sin8((uint8_t)((elapsed / 16) + st * 12)), 61));
+                    fc.nscale8_video(mBri);
+                }
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
+    } else if ((effId == 50 || effId == 51 || effId == 52) && NUM_LEDS >= 562) {
+        // Spinning Snail Soft Pulsing Halo on fairy strands
+        uint32_t haloCycleMs = max((uint32_t)1600, (uint32_t)(beatMs * 4UL));
+        uint8_t haloBase = (uint8_t)(((elapsed % haloCycleMs) * 255UL) / haloCycleMs);
+        uint8_t stepMult = (effId == 52) ? 7 : 6;
+        uint8_t minBri = (effId == 52) ? 89 : 97;
+        uint8_t spanBri = (effId == 52) ? 89 : 87;
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t st = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                CRGB fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                uint8_t hBri = (uint8_t)(minBri + scale8(sin8((uint8_t)(haloBase - st * stepMult)), spanBri));
+                fc.nscale8_video(hBri);
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
     }
 #endif
     return true;
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 48)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 52)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -3109,7 +3320,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 48) {
+            } else if (eff >= 20 && eff <= 52) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
