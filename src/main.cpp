@@ -2011,8 +2011,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(steadyBri);
             }
             leds[i] = c;
-        } else if (effId == 48) { // turtle_spin (Optical Shell Conveyor Wave + Opposite-Direction Comic-Book Torque Fairy Arcs)
-            uint32_t spinMs = max((uint32_t)480, (uint32_t)((beatMs * 16UL) / 10UL));
+        } else if (effId == 48) { // turtle_spin (Optical Shell Conveyor Wave + Counter-Rotating 3-Bulb Fairy Whirlpool Bars)
+            uint32_t spinMs = max((uint32_t)900, (uint32_t)((beatMs * 24UL) / 10UL));
             float rawP = (float)(elapsed % spinMs) / (float)spinMs;
             float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
 
@@ -2265,10 +2265,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             leds[537 + offset] = f2;
         }
     } else if (effId == 48 && NUM_LEDS >= 562) {
-        // Spinning Turtle Opposite-Direction Comic-Book Torque Arcs on the 5 center side-rib fairy bulbs
-        uint32_t spinMs = max((uint32_t)480, (uint32_t)((beatMs * 16UL) / 10UL));
+        // Spinning Turtle Counter-Rotating 3-Bulb Fairy Whirlpool Bars ([● ● ● · · ·]) wrapping full curved sides
+        uint32_t spinMs = max((uint32_t)900, (uint32_t)((beatMs * 24UL) / 10UL));
         float rawP = (float)(elapsed % spinMs) / (float)spinMs;
         float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
+        float phase6 = spinP * 6.0f;
         for (int offset = 0; offset < 25; offset++) {
             for (int s = 0; s < 2; s++) {
                 bool isStrand1 = (s == 0);
@@ -2276,37 +2277,28 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t step = isStrand1
                     ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
                     : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
-                bool isFrontSide = (step >= 4 && step <= 10);
-                bool isBackSide = (step >= 13 && step <= 19);
-                if (isFrontSide || isBackSide) {
-                    float u = isFrontSide ? ((float)(step - 4) / 6.0f) : ((float)(19 - step) / 6.0f);
-                    bool sweepsUp = (isFrontSide && isStrand1) || (isBackSide && !isStrand1);
-                    float p2 = u * 2.0f;
-                    float d = sweepsUp
-                        ? fmodf(spinP - p2 + 4.0f, 1.0f)
-                        : fmodf(p2 + spinP + 4.0f, 1.0f);
-                    float arcAmt = 0.0f;
-                    if (d > 0.88f) {
-                        arcAmt = (d - 0.88f) / 0.12f;
-                    } else if (d < 0.36f) {
-                        arcAmt = 1.0f;
-                    } else if (d < 0.68f) {
-                        arcAmt = powf(1.0f - (d - 0.36f) / 0.32f, 1.4f);
-                    }
-                    float hot = (arcAmt > 0.55f) ? ((arcAmt - 0.55f) / 0.45f) : 0.0f;
-                    float inten = 0.08f + 0.92f * arcAmt;
-                    uint8_t rr = (uint8_t)min(255.0f, (35.0f + 185.0f * hot) * inten);
-                    uint8_t gg = (uint8_t)min(255.0f, (235.0f + 20.0f * hot) * inten);
-                    uint8_t bb = (uint8_t)min(255.0f, (195.0f + 55.0f * hot) * inten);
-                    CRGB fc(rr, gg, bb);
-                    if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
-                    leds[idx] = fc;
-                } else {
-                    CRGB fc = getFloatFairyBulbColor(myFloatNumber, isStrand1 ? 1 : 2, offset);
-                    fc.nscale8_video(36);
-                    if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
-                    leds[idx] = fc;
+                bool isFront = (step <= 11);
+                float pos = isFront ? (float)step : (float)(24 - step);
+                bool sweepsUp = (isFront && isStrand1) || (!isFront && !isStrand1);
+                float d = sweepsUp
+                    ? fmodf(phase6 - pos + 24.0f, 6.0f)
+                    : fmodf(pos + phase6 + 24.0f, 6.0f);
+                float barAmt = 0.0f;
+                if (d >= 5.4f) {
+                    barAmt = (d - 5.4f) / 0.6f;
+                } else if (d <= 2.4f) {
+                    barAmt = 1.0f;
+                } else if (d < 3.2f) {
+                    barAmt = (3.2f - d) / 0.8f;
                 }
+                float leadHot = (d <= 1.2f || d >= 5.4f) ? 1.0f : max(0.0f, 1.0f - (d - 1.2f) / 1.4f);
+                float inten = 0.06f + 0.94f * barAmt;
+                uint8_t rr = (uint8_t)min(255.0f, (30.0f + 180.0f * leadHot * barAmt) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (235.0f + 20.0f * leadHot * barAmt) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (185.0f + 65.0f * leadHot * barAmt) * inten);
+                CRGB fc(rr, gg, bb);
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
             }
         }
     }

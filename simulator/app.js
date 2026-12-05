@@ -3038,49 +3038,41 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             return { r: baseR, g: baseG, b: baseB, intensity: steadyGlow };
         }
         case 'turtle_spin': {
-            // Spinning Turtle Optical Shell Conveyor + Opposite-Direction Comic-Book Torque Fairy Arcs
-            const spinMs = Math.max(480, beatMs * 1.6);
-            const rawP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+            // Spinning Turtle Optical Shell Conveyor + Counter-Rotating 3-Bulb Fairy Whirlpool Bars
+            const cycleMs = Math.max(900, beatMs * 2.4);
+            const rawP = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
             const spinP = (dir >= 0) ? rawP : (1.0 - rawP);
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
 
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
                 const isStrand1 = (index >= 256 && index <= 280);
-                // Full 7-bulb vertical side-rib columns flanking the 16x16 turtle panel (front 4..10, back 13..19)
-                const isFrontSide = (step >= 4 && step <= 10);
-                const isBackSide = (step >= 13 && step <= 19);
+                // Full curved side-arc tracks wrapping the turtle: front (0..11 bottom->shoulder), back (24..12 bottom->shoulder)
+                const isFront = (step <= 11);
+                const pos = isFront ? step : (24 - step); // 0 (bottom curve) -> 11/12 (shoulder)
+                // Clockwise visual whirlpool on BOTH front & back:
+                // Viewer's Left (front strand1 / back strand2) glides UP; Viewer's Right glides DOWN
+                const sweepsUp = (isFront && isStrand1) || (!isFront && !isStrand1);
+                // Solid 3-bulb glowing bars separated by 3-bulb dark gaps ([● ● ● · · ·]) sliding smoothly
+                const phase6 = spinP * 6.0;
+                const d = sweepsUp
+                    ? (((phase6 - pos) % 6 + 6) % 6)
+                    : (((pos + phase6) % 6 + 6) % 6);
 
-                if (isFrontSide || isBackSide) {
-                    // Normalized 0..1 bottom->top along the 7 side-rib bulbs
-                    const u = isFrontSide ? ((step - 4) / 6.0) : ((19 - step) / 6.0);
-                    // Clockwise visual torque on BOTH front & back:
-                    // Viewer's Left (front strand1 / back strand2) sweeps UP; Viewer's Right sweeps DOWN
-                    const sweepsUp = (isFrontSide && isStrand1) || (isBackSide && !isStrand1);
-                    // Dual-arc (2 waves across the 7 bulbs -> 3-4 bulbs lit & gliding together like a spinning conveyor!)
-                    const p2 = u * 2.0;
-                    const d = sweepsUp
-                        ? (((spinP - p2) % 1 + 1) % 1)
-                        : (((p2 + spinP) % 1 + 1) % 1);
-
-                    let arcAmt = 0;
-                    if (d > 0.88) {
-                        arcAmt = (d - 0.88) / 0.12;
-                    } else if (d < 0.36) {
-                        arcAmt = 1.0;
-                    } else if (d < 0.68) {
-                        arcAmt = Math.pow(1.0 - (d - 0.36) / 0.32, 1.4);
-                    }
-                    // Crisp comic-book speed-line sheen: aqua-lime trail flaring into bright cyan-white crest
-                    const hot = Math.max(0, (arcAmt - 0.55) / 0.45);
-                    const r = Math.round(35 + 185 * hot);
-                    const g = Math.round(235 + 20 * hot);
-                    const b = Math.round(195 + 55 * hot);
-                    return { r, g, b, intensity: 0.08 + 0.92 * arcAmt };
+                let barAmt = 0;
+                if (d >= 5.4) {
+                    barAmt = (d - 5.4) / 0.6;
+                } else if (d <= 2.4) {
+                    barAmt = 1.0;
+                } else if (d < 3.2) {
+                    barAmt = (3.2 - d) / 0.8;
                 }
-
-                // Dim lower curve & shoulder bulbs so the multi-bulb comic-book torque arcs pop cleanly
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+                // Crisp aqua-white leading edge gliding into vibrant turquoise-emerald 3-bulb bar
+                const leadHot = (d <= 1.2 || d >= 5.4) ? 1.0 : Math.max(0, 1.0 - (d - 1.2) / 1.4);
+                const r = Math.round(30 + 180 * leadHot * barAmt);
+                const g = Math.round(235 + 20 * leadHot * barAmt);
+                const b = Math.round(185 + 65 * leadHot * barAmt);
+                return { r, g, b, intensity: 0.06 + 0.94 * barAmt };
             }
 
             // Classify Blue/Green spinning shell vs Yellow/Red anchored body
