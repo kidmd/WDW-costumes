@@ -409,8 +409,8 @@ lightningBugTransparentImg.src = 'assets/lightningbug_transparent.png?v=20261105
 // Custom artwork image (if user uploads one or loads one from preset)
 let customArtworkImg = null;
 const defaultFloatGraphicMap = {
-    0: 'casey_jr_train',
-    1: 'title_drum',
+    0: 'title_drum',
+    1: 'lightningbug_transparent',
     2: 'spinning_turtle',
     3: 'spinning_snail',
     4: 'pirate_ship',
@@ -9274,8 +9274,8 @@ function updateActiveFloatUI(slot) {
     const graphicSelect = document.getElementById('graphicPresetSelect');
     if (graphicSelect && currentGraphicType !== 'custom_image') {
         const defaultMap = {
-            0: 'casey_jr_train',
-            1: 'title_drum',
+            0: (fleetViewSide === 'back' ? 'casey_jr_train' : 'title_drum'),
+            1: 'lightningbug_transparent',
             2: 'spinning_turtle',
             3: 'spinning_snail',
             4: 'pirate_ship',
@@ -9284,8 +9284,11 @@ function updateActiveFloatUI(slot) {
         };
         const targetVal = defaultMap[slot];
         if (targetVal) {
-            graphicSelect.value = targetVal;
-            currentGraphicType = targetVal;
+            const keepCurrent = (slot === 0 && (currentGraphicType === 'title_drum' || currentGraphicType === 'casey_jr_train'))
+                || (slot === 1 && (currentGraphicType === 'lightningbug_transparent' || currentGraphicType === 'lightning_bug'));
+            const finalVal = keepCurrent ? currentGraphicType : targetVal;
+            graphicSelect.value = finalVal;
+            currentGraphicType = finalVal;
         }
     }
 
@@ -24174,8 +24177,8 @@ const resetArtworkBtn = document.getElementById('resetArtworkBtn');
 if (resetArtworkBtn) {
     resetArtworkBtn.addEventListener('click', () => {
         const defaultMap = {
-            0: 'casey_jr_train',
-            1: 'title_drum',
+            0: (fleetViewSide === 'back' ? 'casey_jr_train' : 'title_drum'),
+            1: 'lightningbug_transparent',
             2: 'spinning_turtle',
             3: 'spinning_snail',
             4: 'pirate_ship',
