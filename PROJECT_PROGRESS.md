@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 5, 2026 - Add Spinning Turtle Signature Animations (`turtle_flash` & `turtle_spin`)
+- **Spinning Turtle Vintage Blue ↔ Green Flash (`turtle_flash`, ID 47) & Optical Spin + Opposite-Direction Torque Arcs (`turtle_spin`, ID 48):**
+  - Added `turtle_flash` (`COSTUME_PATTERN_TURTLE_FLASH = 47`) to `EFFECT_CATALOG`, `evalGlobalPattern()`, `simulator.py`, `src/main.cpp`, and `arduino/MSEP_Costume/MSEP_Costume.ino`: slow rhythmic vintage 1972 MSEP incandescent toggle (~160ms cosine filament ramp, ~13% warm ember floor) alternating all Blue LEDs (windowed + backlit) vs. all Green LEDs (windowed + backlit) while yellow head/legs/tail and red details remain steadily lit, with synced alternating Blue/Green fairy-strand triplets.
+  - Added `turtle_spin` (`COSTUME_PATTERN_TURTLE_SPIN = 48`) combining an optical left-to-right specular conveyor wave across the Blue/Green shell columns (anchored yellow/red body) with opposite-direction comic-book torque speed-line arcs sweeping UP on the viewer's left 5 side-rib fairy bulbs (`step 5–9` front, `14–18` back) and DOWN on the viewer's right 5 side-rib bulbs in crisp aqua-white while non-rib fairy bulbs dim to ~15%.
+  - Expanded firmware `renderCatalogEffect20to32()` and `renderAmbientFallback()` / cue dispatch bounds to `<= 48`, bumped `simulator/index.html` script version to `app.js?v=153`, and verified clean PlatformIO ESP32 build.
+
 ### December 4, 2026 - Fix `photo_mode` Pattern/Cue Case for Pirate Ship Balance & Hardware Brightness Parity
 - **Pattern & Cue Photo Mode Fix (`simulator/app.js`, `simulator/index.html`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Fixed `case 'photo_mode'` in `evalGlobalPattern()` (used when selecting Castle Photo Mode from the Effects dropdown or Cue Director) which previously forced `brightness = 1.0` and bypassed Pirate Ship's dimmed gold-compensated windows (`0.44`) and `3.8×` boosted backlights; now matches `steady_sparkle` baseline 1:1 at every brightness slider value.

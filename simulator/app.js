@@ -59,6 +59,7 @@ const EFFECT_CATALOG = [
     { id: 'triplet_chase',  cat: 'chases',   icon: '🎠', short: 'Triplet Chase',  label: '🎠 Classic 3-Bulb Triplet Chase',    desc: 'All LEDs lit in repeating 3-bulb float color blocks, slowly chasing in a continuous loop.' },
     { id: 'spotlight_swap', cat: 'chases',   icon: '💥', short: 'Spotlight Swap', label: '💥 Spotlight Swap (Artwork ↔ Fairy)', desc: 'Fairy strands counter-chase while artwork breathes, then snap on the beat: fairy frames solid while artwork surges!' },
     { id: 'drum_spin',      cat: 'chases',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
+    { id: 'turtle_spin',    cat: 'chases',   icon: '🐢', short: 'Turtle Spin',    label: '🐢🌀 Spinning Turtle Optical Spin & Torque Arcs', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with opposite-direction comic-book torque arcs sweeping the 5 side fairy bulbs.' },
 
     // --- Wipes & Fills ---
     { id: 'color_wipe',      cat: 'wipes',   icon: '🖌️', short: 'Color Wipe',     label: '🖌️ Color Wipe / Progressive Fill',   desc: 'Paints LEDs on progressively, then sweeps them clear.' },
@@ -78,6 +79,7 @@ const EFFECT_CATALOG = [
     { id: 'lightning_bug', cat: 'flashes',  icon: '🪲', short: 'Lightning Bug',  label: '🪲 Lightning Bug / Firefly Pulse',   desc: 'Organic firefly flash: quick warm-up, bright peak, slow fade.' },
     { id: 'paparazzi',     cat: 'flashes',  icon: '📸', short: 'Paparazzi',      label: '📸 Paparazzi Camera Pops',           desc: 'Dim baseline with crisp random white/gold camera flashes.' },
     { id: 'double_blink',  cat: 'flashes',  icon: '⚡', short: 'Double-Blink',   label: '⚡ Syncopated Double-Blink',         desc: 'Two snappy strobe pulses followed by a brief rest.' },
+    { id: 'turtle_flash',  cat: 'flashes',  icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) while head, feet & red accents stay steadily lit.' },
 
     // --- Glows & Pulses ---
     { id: 'color_match',    cat: 'glows',   icon: '🌬️', short: 'Slo-Glo',        label: '🌬️ Slo-Glo Breath (Color-Matched)',  desc: 'Smooth sine-wave breathing glow in artwork colors.' },
@@ -2982,6 +2984,150 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const d = ((headPos - normPos) % 1 + 1) % 1;
             const chaseAmt = d < 0.33 ? Math.pow(1.0 - d / 0.33, 1.4) : 0;
             return { r: 255, g: 196, b: 14, intensity: 0.30 + 0.70 * chaseAmt };
+        }
+        case 'turtle_flash': {
+            // Vintage 1972 MSEP incandescent toggle: slow alternation between ALL Blue & ALL Green LEDs (windowed + backlit)
+            const cycleMs = Math.max(1200, beatMs * 4);
+            const halfMs = cycleMs * 0.5;
+            const tInCycle = ((timeMs % cycleMs) + cycleMs) % cycleMs;
+            const rampMs = Math.min(160, halfMs * 0.25);
+
+            // Smooth cosine filament envelope for a given half-cycle local time [0..halfMs)
+            const evalFilament = (inActiveHalf, localMs) => {
+                if (!inActiveHalf) return 0.13;
+                let env = 1.0;
+                if (localMs < rampMs) {
+                    const u = localMs / rampMs;
+                    env = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                } else if (localMs > (halfMs - rampMs)) {
+                    const u = (halfMs - localMs) / rampMs;
+                    env = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                }
+                const warmth = 0.97 + 0.03 * Math.sin(timeMs * 0.008 + index * 0.37);
+                return 0.13 + 0.87 * env * warmth;
+            };
+
+            const bluePhaseActive = (dir >= 0) ? (tInCycle < halfMs) : (tInCycle >= halfMs);
+            const localHalfMs = (tInCycle < halfMs) ? tInCycle : (tInCycle - halfMs);
+            const blueAmt = evalFilament(bluePhaseActive, localHalfMs);
+            const greenAmt = evalFilament(!bluePhaseActive, localHalfMs);
+
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isBlueGroup = (Math.floor(step / 3) % 2 === 0);
+                const amt = isBlueGroup ? blueAmt : greenAmt;
+                const intensity = 0.18 + 0.80 * ((amt - 0.13) / 0.87);
+                return isBlueGroup
+                    ? { r: 46, g: 128, b: 242, intensity }
+                    : { r: 28, g: 242, b: 74, intensity };
+            }
+
+            // Classify Blue vs Green vs Steady (Yellow head/legs/tail & Red collar/details)
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+
+            if (isBlueLed) {
+                return { r: baseR, g: baseG, b: baseB, intensity: blueAmt };
+            }
+            if (isGreenLed) {
+                return { r: baseR, g: baseG, b: baseB, intensity: greenAmt };
+            }
+            // Yellow head/neck/feet/tail & Red collar/accents stay steadily lit with subtle vintage filament life
+            const steadyGlow = 0.94 + 0.06 * Math.sin(timeMs * 0.005 + index * 0.29);
+            return { r: baseR, g: baseG, b: baseB, intensity: steadyGlow };
+        }
+        case 'turtle_spin': {
+            // Spinning Turtle Optical Shell Conveyor + Opposite-Direction Comic-Book Torque Fairy Arcs
+            const spinMs = Math.max(480, beatMs * 1.6);
+            const rawP = (((timeMs % spinMs) + spinMs) % spinMs) / spinMs;
+            const spinP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isStrand1 = (index >= 256 && index <= 280);
+                const isFrontSide = (step >= 5 && step <= 9);
+                const isBackSide = (step >= 14 && step <= 18);
+
+                if (isFrontSide || isBackSide) {
+                    // Normalized 0..1 bottom->top along the 5 side-rib bulbs flanking the 16x16 turtle panel
+                    const u = isFrontSide ? ((step - 5) / 4.0) : ((18 - step) / 4.0);
+                    // Clockwise visual torque on BOTH front & back:
+                    // Viewer's Left (front strand1 / back strand2) sweeps UP; Viewer's Right sweeps DOWN
+                    const sweepsUp = (isFrontSide && isStrand1) || (isBackSide && !isStrand1);
+                    const headPos = sweepsUp ? spinP : (1.0 - spinP);
+                    const d = sweepsUp
+                        ? (((headPos - u) % 1 + 1) % 1)
+                        : (((u - headPos) % 1 + 1) % 1);
+
+                    let arcAmt = 0;
+                    if (d > 0.90) {
+                        arcAmt = (d - 0.90) / 0.10;
+                    } else if (d < 0.22) {
+                        arcAmt = 1.0;
+                    } else if (d < 0.56) {
+                        arcAmt = Math.pow(1.0 - (d - 0.22) / 0.34, 1.5);
+                    }
+                    // Crisp comic-book speed-line sheen: aqua-lime trail flaring into bright cyan-white crest
+                    const hot = Math.max(0, (arcAmt - 0.55) / 0.45);
+                    const r = Math.round(35 + 185 * hot);
+                    const g = Math.round(235 + 20 * hot);
+                    const b = Math.round(195 + 55 * hot);
+                    return { r, g, b, intensity: 0.10 + 0.90 * arcAmt };
+                }
+
+                // Dim lower curve & shoulder bulbs so the 5-bulb comic-book torque arcs pop cleanly
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.15 };
+            }
+
+            // Classify Blue/Green spinning shell vs Yellow/Red anchored body
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+
+            if (!isBlueLed && !isGreenLed) {
+                // Yellow head/neck/legs/tail & Red collar stay rock-steady while the shell spins
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.96 };
+            }
+
+            // Determine 16x16 matrix column for optical left->right shell conveyor wave
+            let col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                        const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                        const activeCells = [...winCells, ...glowCells];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                if (cell) {
+                    col = cell.col;
+                } else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    col = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+            } else {
+                col = Math.round(normPos * 15.0);
+            }
+
+            // Smooth optical conveyor wave sweeping left-to-right across the shell (cols 6..15 wrapped)
+            const colNorm = (((col - 6.0) / 10.0) % 1 + 1) % 1;
+            const waveCos = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * (colNorm - spinP));
+            const crest = Math.pow(waveCos, 1.8);
+            const spec = Math.max(0, (crest - 0.70) / 0.30);
+            const r = Math.min(255, Math.round(baseR + (210 - baseR) * spec * 0.45));
+            const g = Math.min(255, Math.round(baseG + (255 - baseG) * spec * 0.35));
+            const b = Math.min(255, Math.round(baseB + (245 - baseB) * spec * 0.40));
+            return { r, g, b, intensity: 0.24 + 0.76 * crest };
         }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
