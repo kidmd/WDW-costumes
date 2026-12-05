@@ -2276,25 +2276,25 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t step = isStrand1
                     ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
                     : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
-                bool isFrontSide = (step >= 5 && step <= 9);
-                bool isBackSide = (step >= 14 && step <= 18);
+                bool isFrontSide = (step >= 4 && step <= 10);
+                bool isBackSide = (step >= 13 && step <= 19);
                 if (isFrontSide || isBackSide) {
-                    float u = isFrontSide ? ((float)(step - 5) / 4.0f) : ((float)(18 - step) / 4.0f);
+                    float u = isFrontSide ? ((float)(step - 4) / 6.0f) : ((float)(19 - step) / 6.0f);
                     bool sweepsUp = (isFrontSide && isStrand1) || (isBackSide && !isStrand1);
-                    float headPos = sweepsUp ? spinP : (1.0f - spinP);
+                    float p2 = u * 2.0f;
                     float d = sweepsUp
-                        ? fmodf(headPos - u + 2.0f, 1.0f)
-                        : fmodf(u - headPos + 2.0f, 1.0f);
+                        ? fmodf(spinP - p2 + 4.0f, 1.0f)
+                        : fmodf(p2 + spinP + 4.0f, 1.0f);
                     float arcAmt = 0.0f;
-                    if (d > 0.90f) {
-                        arcAmt = (d - 0.90f) / 0.10f;
-                    } else if (d < 0.22f) {
+                    if (d > 0.88f) {
+                        arcAmt = (d - 0.88f) / 0.12f;
+                    } else if (d < 0.36f) {
                         arcAmt = 1.0f;
-                    } else if (d < 0.56f) {
-                        arcAmt = powf(1.0f - (d - 0.22f) / 0.34f, 1.5f);
+                    } else if (d < 0.68f) {
+                        arcAmt = powf(1.0f - (d - 0.36f) / 0.32f, 1.4f);
                     }
                     float hot = (arcAmt > 0.55f) ? ((arcAmt - 0.55f) / 0.45f) : 0.0f;
-                    float inten = 0.10f + 0.90f * arcAmt;
+                    float inten = 0.08f + 0.92f * arcAmt;
                     uint8_t rr = (uint8_t)min(255.0f, (35.0f + 185.0f * hot) * inten);
                     uint8_t gg = (uint8_t)min(255.0f, (235.0f + 20.0f * hot) * inten);
                     uint8_t bb = (uint8_t)min(255.0f, (195.0f + 55.0f * hot) * inten);
@@ -2303,7 +2303,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     leds[idx] = fc;
                 } else {
                     CRGB fc = getFloatFairyBulbColor(myFloatNumber, isStrand1 ? 1 : 2, offset);
-                    fc.nscale8_video(38);
+                    fc.nscale8_video(36);
                     if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                     leds[idx] = fc;
                 }

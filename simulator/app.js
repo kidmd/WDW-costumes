@@ -3047,38 +3047,40 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
                 const isStrand1 = (index >= 256 && index <= 280);
-                const isFrontSide = (step >= 5 && step <= 9);
-                const isBackSide = (step >= 14 && step <= 18);
+                // Full 7-bulb vertical side-rib columns flanking the 16x16 turtle panel (front 4..10, back 13..19)
+                const isFrontSide = (step >= 4 && step <= 10);
+                const isBackSide = (step >= 13 && step <= 19);
 
                 if (isFrontSide || isBackSide) {
-                    // Normalized 0..1 bottom->top along the 5 side-rib bulbs flanking the 16x16 turtle panel
-                    const u = isFrontSide ? ((step - 5) / 4.0) : ((18 - step) / 4.0);
+                    // Normalized 0..1 bottom->top along the 7 side-rib bulbs
+                    const u = isFrontSide ? ((step - 4) / 6.0) : ((19 - step) / 6.0);
                     // Clockwise visual torque on BOTH front & back:
                     // Viewer's Left (front strand1 / back strand2) sweeps UP; Viewer's Right sweeps DOWN
                     const sweepsUp = (isFrontSide && isStrand1) || (isBackSide && !isStrand1);
-                    const headPos = sweepsUp ? spinP : (1.0 - spinP);
+                    // Dual-arc (2 waves across the 7 bulbs -> 3-4 bulbs lit & gliding together like a spinning conveyor!)
+                    const p2 = u * 2.0;
                     const d = sweepsUp
-                        ? (((headPos - u) % 1 + 1) % 1)
-                        : (((u - headPos) % 1 + 1) % 1);
+                        ? (((spinP - p2) % 1 + 1) % 1)
+                        : (((p2 + spinP) % 1 + 1) % 1);
 
                     let arcAmt = 0;
-                    if (d > 0.90) {
-                        arcAmt = (d - 0.90) / 0.10;
-                    } else if (d < 0.22) {
+                    if (d > 0.88) {
+                        arcAmt = (d - 0.88) / 0.12;
+                    } else if (d < 0.36) {
                         arcAmt = 1.0;
-                    } else if (d < 0.56) {
-                        arcAmt = Math.pow(1.0 - (d - 0.22) / 0.34, 1.5);
+                    } else if (d < 0.68) {
+                        arcAmt = Math.pow(1.0 - (d - 0.36) / 0.32, 1.4);
                     }
                     // Crisp comic-book speed-line sheen: aqua-lime trail flaring into bright cyan-white crest
                     const hot = Math.max(0, (arcAmt - 0.55) / 0.45);
                     const r = Math.round(35 + 185 * hot);
                     const g = Math.round(235 + 20 * hot);
                     const b = Math.round(195 + 55 * hot);
-                    return { r, g, b, intensity: 0.10 + 0.90 * arcAmt };
+                    return { r, g, b, intensity: 0.08 + 0.92 * arcAmt };
                 }
 
-                // Dim lower curve & shoulder bulbs so the 5-bulb comic-book torque arcs pop cleanly
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.15 };
+                // Dim lower curve & shoulder bulbs so the multi-bulb comic-book torque arcs pop cleanly
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
             }
 
             // Classify Blue/Green spinning shell vs Yellow/Red anchored body
