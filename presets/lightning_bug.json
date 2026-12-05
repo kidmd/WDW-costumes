@@ -1,0 +1,46 @@
+{
+  "name": "Lightning Bug (Float 2)",
+  "floatId": 2,
+  "floatName": "Lightning Bug",
+  "bib": "02",
+  "role": "FOLLOWER",
+  "tag": "LIGHTNING BUG",
+  "accentColor": "#aaff00",
+  "ledCount": 100,
+  "graphicType": "lightningbug_transparent",
+  "leds": [],
+  "animationGroups": [],
+  "btfMatrix16x16Active": true,
+  "btfMatrix16x16Config": {
+    "windowCount": 0,
+    "backlightCount": 0,
+    "thicknessMm": 0.6,
+    "gapMm": 0,
+    "lipMm": 0,
+    "lensesActive": false,
+    "clearLayerMm": 0.4,
+    "frameActive": true,
+    "roundedCorners": true,
+    "cornerRadiusMm": 6,
+    "snapTabsActive": true,
+    "snapFloorMm": 0.8
+  },
+  "matrixWindowedLeds": [],
+  "matrixBacklightLeds": [],
+  "settings": {
+    "pattern": "steady_sparkle",
+    "direction": 1,
+    "speedBpm": 48,
+    "sparkleRate": 3,
+    "sparkleStyle": "incandescent",
+    "ambientColorMode": "artwork",
+    "ambientCustomColor": "#aaff00",
+    "greenHue": 110,
+    "brightness": 100,
+    "glowSize": 14
+  },
+  "sequence": {
+    "loopDuration": 90,
+    "cues": []
+  }
+}

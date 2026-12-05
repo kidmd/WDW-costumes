@@ -23,13 +23,13 @@ let isCorralStandbyActive = false;
 let isPhotoModeActive = false;
 
 const DEFAULT_FLEET_RADAR = [
-    { id: 1, name: "The Train", role: "LEADER", tag: "CASEY JR.", color: "#ff5e3a", icon: "🚂", status: "ONLINE", rssi: -44, voltage: 5.14, batteryPct: 99, lastSeenSec: 0.2 },
-    { id: 2, name: "Title Drum", role: "FOLLOWER", tag: "THE DRUM", color: "#ffeb3b", icon: "🥁", status: "ONLINE", rssi: -52, voltage: 5.10, batteryPct: 97, lastSeenSec: 0.5 },
+    { id: 1, name: "Drum / Train", role: "LEADER", tag: "DRUM + TRAIN", color: "#ffb703", icon: "🥁", status: "ONLINE", rssi: -44, voltage: 5.14, batteryPct: 99, lastSeenSec: 0.2 },
+    { id: 2, name: "Lightning Bug", role: "FOLLOWER", tag: "LIGHTNING BUG", color: "#aaff00", icon: "🪲", status: "ONLINE", rssi: -52, voltage: 5.10, batteryPct: 97, lastSeenSec: 0.5 },
     { id: 3, name: "The Turtle", role: "FOLLOWER", tag: "TURTLE", color: "#2ec4b6", icon: "🐢", status: "ONLINE", rssi: -58, voltage: 5.12, batteryPct: 98, lastSeenSec: 1.1 },
     { id: 4, name: "The Snail", role: "FOLLOWER", tag: "SNAIL", color: "#ff007f", icon: "🐌", status: "ONLINE", rssi: -61, voltage: 5.08, batteryPct: 95, lastSeenSec: 1.4 },
     { id: 5, name: "Pirate Ship", role: "FOLLOWER", tag: "PIRATE", color: "#e63946", icon: "🏴‍☠️", status: "ONLINE", rssi: -63, voltage: 5.11, batteryPct: 96, lastSeenSec: 0.8 },
     { id: 6, name: "Pete's Dragon", role: "FOLLOWER", tag: "ELLIOTT", color: "#39ff14", icon: "🐉", status: "ONLINE", rssi: -55, voltage: 5.15, batteryPct: 99, lastSeenSec: 0.4 },
-    { id: 7, name: "Flag & Eagle", role: "CO-LEADER", tag: "PATRIOTIC", color: "#388bfd", icon: "🦅", status: "ONLINE", rssi: -69, voltage: 5.09, batteryPct: 94, lastSeenSec: 2.1 }
+    { id: 7, name: "Flag & Eagle", role: "LEADER", tag: "HONOR AMERICA", color: "#388bfd", icon: "🦅", status: "ONLINE", rssi: -69, voltage: 5.09, batteryPct: 94, lastSeenSec: 2.1 }
 ];
 
 // ============================================================================
@@ -7434,16 +7434,17 @@ function renderSingleShirtView(timeMs) {
 // 7-SHIRT FLEET PARADE VIEW & PRESET MANAGER (NATURAL ATHLETIC PROPORTIONS)
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
-    { slot: 0, num: "01", icon: "🚂", fullName: "The Train (Casey Jr.)", name: "The Train", tag: "CASEY JR.", color: "#e63946", accent: "Red", role: "👑 Fleet Leader (Broadcast)", preset: "server:casey_jr_train.json", defaultGraphic: "casey_jr_train" },
-    { slot: 1, num: "02", icon: "🥁", fullName: "Electrical Parade Drum", name: "Title Drum", tag: "THE DRUM", color: "#ffeb3b", accent: "Yellow", role: "📡 Follower Float", preset: "server:title_drum.json", defaultGraphic: "title_drum" },
-    { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle.json", defaultGraphic: "spinning_turtle" },
-    { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail.json", defaultGraphic: "spinning_snail" },
-    { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship.json", defaultGraphic: "pirate_ship" },
-    { slot: 5, num: "06", icon: "🐉", fullName: "Pete's Dragon (Elliott)", name: "Pete's Dragon", tag: "ELLIOTT", color: "#00ff88", accent: "Green", role: "📡 Follower Float", preset: "server:petes_dragon.json", defaultGraphic: "builtin_dragon" },
-    { slot: 6, num: "07", icon: "🦅", fullName: "To Honor America", name: "Flag & Eagle", tag: "HONOR AMERICA", color: "#3a86ff", accent: "Patriotic", role: "📡 Follower Float", preset: "server:to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-15_22-30.json", defaultGraphic: "honor_america_eagle" }
+    { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
+    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug.json", defaultGraphic: "lightningbug_transparent" },
+    { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-04_12-58.json", defaultGraphic: "spinning_turtle" },
+    { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_13-27.json", defaultGraphic: "spinning_snail" },
+    { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-04_14-42.json", defaultGraphic: "pirate_ship" },
+    { slot: 5, num: "06", icon: "🐉", fullName: "Pete's Dragon (Elliott)", name: "Pete's Dragon", tag: "ELLIOTT", color: "#00ff88", accent: "Green", role: "📡 Follower Float", preset: "server:pete_s_dragon_nostril_smoke_16x16.json", defaultGraphic: "builtin_dragon" },
+    { slot: 6, num: "07", icon: "🦅", fullName: "To Honor America", name: "Flag & Eagle", tag: "HONOR AMERICA", color: "#3a86ff", accent: "Patriotic", role: "👑 Fleet Leader (Broadcast)", preset: "server:to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-15_22-30.json", defaultGraphic: "honor_america_eagle" }
 ];
 
 let fleetRunners = JSON.parse(JSON.stringify(DEFAULT_FLEET_ROSTER));
+let fleetViewSide = 'front'; // 'front' (Float 1 = Title Drum) or 'back' (Float 1 = Casey Jr. Train)
 let fleetSyncMode = 'parade_20s'; // 'parade_20s' (default), 'wave', 'free', or 'show'
 let fleetWaveCycleDurationMs = 7000; // 7.0s default
 let fleetHoveredRunner = -1;
@@ -8749,18 +8750,29 @@ function renderFleetView(timeMs) {
             const isHovered = (fleetHoveredRunner === i);
             const isSelected = (fleetSelectedRunner === i);
 
-            // Retrieve preset data (use live single-shirt editor data if this runner is currently active in editor)
-            const isLivePreview = (i === activeSingleShirtRunnerSlot) || (floatData.preset === 'current_editor');
-            const pData = isLivePreview ? getLiveSingleShirtPresetData() : (fleetPresetCache[floatData.preset] || null);
+            // Retrieve preset data (use backPreset when Fleet View is in Back mode for dual-panel Float 1!)
+            const useBackSide = (fleetViewSide === 'back' && floatData.backPreset);
+            if (useBackSide && !fleetPresetCache[floatData.backPreset] && !fleetPresetPromises[floatData.backPreset]) {
+                getPresetDataForRunner({ ...floatData, preset: floatData.backPreset, defaultGraphic: floatData.backDefaultGraphic });
+            }
+            const isLivePreview = !useBackSide && ((i === activeSingleShirtRunnerSlot) || (floatData.preset === 'current_editor'));
+            const pData = useBackSide
+                ? (fleetPresetCache[floatData.backPreset] || null)
+                : (isLivePreview ? getLiveSingleShirtPresetData() : (fleetPresetCache[floatData.preset] || null));
 
             // 1. Draw Runner Bib Number Badge & Preview Badge Above Shirt
             const activeBibCol = isRollCallReporting ? (isRollCallFinale ? '#00ff88' : floatData.color) : (fleetShowActive ? (waveColor.hex || '#ffc107') : '#ffc107');
             ctx.fillStyle = isCurrentWaveFloat ? activeBibCol : (isSelected ? '#58a6ff' : '#8b949e');
             ctx.font = 'bold 11px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(`BIB #${floatData.num}`, shirtCX, shirtY - 14);
+            ctx.fillText(fleetViewSide === 'back' ? `BACK #${floatData.num}` : `BIB #${floatData.num}`, shirtCX, shirtY - 14);
 
-            if (isLivePreview) {
+            if (useBackSide) {
+                ctx.fillStyle = '#ff5e3a';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🚂 BACK: CASEY JR.', shirtCX, shirtY - 26);
+            } else if (isLivePreview) {
                 ctx.fillStyle = isSingleShirtDirty ? '#f0883e' : '#58a6ff';
                 ctx.font = 'bold 9px sans-serif';
                 ctx.textAlign = 'center';
@@ -8779,7 +8791,9 @@ function renderFleetView(timeMs) {
             const chestTop = shirtY + shirtH * 0.168;
             const chestLeft = shirtX + (shirtW - chestW) * 0.5;
 
-            const graphicType = (pData && pData.graphicType) ? pData.graphicType : floatData.defaultGraphic;
+            const graphicType = useBackSide
+                ? ((pData && pData.graphicType) ? pData.graphicType : floatData.backDefaultGraphic)
+                : ((pData && pData.graphicType) ? pData.graphicType : floatData.defaultGraphic);
             const gImg = getGraphicImgForType(graphicType);
 
             if (gImg && gImg.complete && gImg.naturalWidth > 0) {
@@ -8790,12 +8804,14 @@ function renderFleetView(timeMs) {
                 drawPetesDragon(ctx, dummyBounds);
             }
 
-            // 5. Draw Mini runDisney Race Bib on lower torso
-            const bibW = shirtW * (8.0 / 18.0);
-            const bibH = bibW * (7.0 / 8.0);
-            const bibX = shirtX + (shirtW - bibW) * 0.5;
-            const bibY = shirtY + shirtH * 0.57;
-            drawMiniRaceBib(ctx, bibX, bibY, bibW, bibH, floatData.num);
+            // 5. Draw Mini runDisney Race Bib on lower torso (Front view only — back of shirts have no bib!)
+            if (fleetViewSide !== 'back') {
+                const bibW = shirtW * (8.0 / 18.0);
+                const bibH = bibW * (7.0 / 8.0);
+                const bibX = shirtX + (shirtW - bibW) * 0.5;
+                const bibY = shirtY + shirtH * 0.57;
+                drawMiniRaceBib(ctx, bibX, bibY, bibW, bibH, floatData.num);
+            }
 
             // 6. Draw Real 100-LED Configuration
             const ledsArr = (pData && Array.isArray(pData.leds) && pData.leds.length > 0) ? pData.leds : null;
@@ -9319,7 +9335,7 @@ function updateDeployFlasherUI(slot) {
     const icon = info.icon || (['🚂','🥁','🐢','🐌','🩵','🐉','🦅'][slot] || '👕');
     const color = info.color || '#38bdf8';
     const num = info.num || `0${slot + 1}`;
-    const isLeader = (slot === 0);
+    const isLeader = (slot === 0 || slot === 6);
 
     const activeIconEl = document.getElementById('deployActiveIcon');
     const activeTitleEl = document.getElementById('deployActiveTitle');
@@ -9427,6 +9443,23 @@ function initSingleShirtFloatSelector() {
     updateActiveFloatUI(activeSingleShirtRunnerSlot);
 }
 
+function setFleetViewSide(side) {
+    fleetViewSide = (side === 'back') ? 'back' : 'front';
+    const frontBtn = document.getElementById('fleetSideFrontBtn');
+    const backBtn = document.getElementById('fleetSideBackBtn');
+    if (frontBtn) frontBtn.classList.toggle('accent', fleetViewSide === 'front');
+    if (backBtn) backBtn.classList.toggle('accent', fleetViewSide === 'back');
+    if (fleetViewSide === 'back' && fleetRunners[0] && fleetRunners[0].backPreset) {
+        getPresetDataForRunner({ ...fleetRunners[0], preset: fleetRunners[0].backPreset, defaultGraphic: fleetRunners[0].backDefaultGraphic });
+    }
+    showToast(fleetViewSide === 'back'
+        ? '🔄 Fleet Back View: Float 1 now shows Casey Jr. Train!'
+        : '👕 Fleet Front View: Float 1 now shows Title Drum!');
+}
+
+document.getElementById('fleetSideFrontBtn')?.addEventListener('click', () => setFleetViewSide('front'));
+document.getElementById('fleetSideBackBtn')?.addEventListener('click', () => setFleetViewSide('back'));
+
 // 1-Click Load Runner Preset into Single Shirt Editor
 async function editRunnerInSingleView(slot) {
     try {
@@ -9479,9 +9512,16 @@ async function editRunnerInSingleView(slot) {
         }
         isSingleShirtDirty = false;
 
-        // Immediately update currentGraphicType to this runner's default float graphic
-        if (runner.defaultGraphic) {
-            currentGraphicType = runner.defaultGraphic;
+        // If Fleet View is currently in Back View and this runner has a distinct Back Panel (e.g., Float 1 Casey Jr. Train), edit that back preset!
+        const editingBack = (fleetViewSide === 'back' && !!runner.backPreset);
+        const targetGraphic = editingBack ? runner.backDefaultGraphic : runner.defaultGraphic;
+        const targetRunnerObj = editingBack
+            ? { ...runner, preset: runner.backPreset, defaultGraphic: runner.backDefaultGraphic, name: runner.backName || runner.name }
+            : runner;
+
+        // Immediately update currentGraphicType to this runner's target graphic
+        if (targetGraphic) {
+            currentGraphicType = targetGraphic;
         }
 
         // Switch view to Single Shirt FIRST before loading preset data
@@ -9492,7 +9532,7 @@ async function editRunnerInSingleView(slot) {
         if (zt) zt.style.display = 'flex';
         resetZoom();
 
-        let pData = await getPresetDataForRunner(runner);
+        let pData = await getPresetDataForRunner(targetRunnerObj);
         if (!pData) {
             // Fallback profile if server unavailable
             pData = {
@@ -10912,6 +10952,21 @@ async function loadFleetLineupFromStorage() {
     } else {
         // Ensure every slot has complete default properties (icon, name, role, color, etc.)
         fleetRunners = fleetRunners.map((item, idx) => ({ ...DEFAULT_FLEET_ROSTER[idx], ...item }));
+    }
+
+    // Ensure slot 0 (Float 1 Leader = Title Drum Front / Casey Jr. Back), slot 1 (Lightning Bug Follower), & slot 6 (To Honor America Leader)
+    if (!localStorage.getItem('msep_dual_drum_train_lightning_bug_v1_done')) {
+        if (fleetRunners[0]) {
+            fleetRunners[0] = { ...DEFAULT_FLEET_ROSTER[0] };
+        }
+        if (fleetRunners[1]) {
+            fleetRunners[1] = { ...DEFAULT_FLEET_ROSTER[1] };
+        }
+        if (fleetRunners[6]) {
+            fleetRunners[6].role = "👑 Fleet Leader (Broadcast)";
+        }
+        localStorage.setItem('msep_dual_drum_train_lightning_bug_v1_done', 'true');
+        saveFleetLineupToStorage();
     }
 
     // Ensure slot 4 (Pirate Ship) always defaults to pirate_ship.json

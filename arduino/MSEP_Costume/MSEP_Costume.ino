@@ -96,13 +96,13 @@ struct FloatMeta {
 };
 
 const FloatMeta FLEET_ROSTER_INFO[7] = {
-    { "The Train",      "LEADER",     CRGB(230, 40, 50)   }, // Float 1 (Red)
-    { "Title Drum",     "FOLLOWER",   CRGB(255, 235, 0)   }, // Float 2 (Parade Yellow)
-    { "The Turtle",     "FOLLOWER",   CRGB(40, 200, 180)  }, // Float 3 (Teal)
-    { "The Snail",      "FOLLOWER",   CRGB(255, 20, 140)  }, // Float 4 (Pink)
-    { "Pirate Ship",    "FOLLOWER",   CRGB(230, 25, 25)   }, // Float 5 (Pirate Red & Gold)
-    { "Pete's Dragon",  "FOLLOWER",   CRGB(0, 255, 100)   }, // Float 6 (Green)
-    { "Flag & Eagle",   "FOLLOWER",   CRGB(60, 120, 255)  }  // Float 7 (Patriotic Blue)
+    { "Drum / Train",   "LEADER",     CRGB(255, 210, 0)   }, // Float 1 (Title Drum Front / Casey Jr. Back - Leader)
+    { "Lightning Bug",  "FOLLOWER",   CRGB(170, 255, 0)   }, // Float 2 (Lightning Bug - Follower)
+    { "The Turtle",     "FOLLOWER",   CRGB(40, 200, 180)  }, // Float 3 (Teal - Follower)
+    { "The Snail",      "FOLLOWER",   CRGB(255, 20, 140)  }, // Float 4 (Pink - Follower)
+    { "Pirate Ship",    "FOLLOWER",   CRGB(230, 25, 25)   }, // Float 5 (Pirate Red & Gold - Follower)
+    { "Pete's Dragon",  "FOLLOWER",   CRGB(0, 255, 100)   }, // Float 6 (Green - Follower)
+    { "Flag & Eagle",   "LEADER",     CRGB(60, 120, 255)  }  // Float 7 (To Honor America - Co-Leader)
 };
 
 // ============================================================================
@@ -378,6 +378,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
             leds[physIdx] = c;
 #if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
             // 562-LED closed-loop costume: Front Matrix (0..255), Right Fairy (256..280), Back Matrix (281..536), Left Fairy (537..561)
+#if defined(HAS_FLOAT1_BACK_MATRIX) && HAS_FLOAT1_BACK_MATRIX
+            if (myFloatNumber != 1)
+#endif
             if ((281 + (int)physIdx) < MAX_LEDS_CAPACITY) {
                 if (useCustomBackActive && preserveRenderedFairy) {
                     CRGB cb = customBackActive[i];
@@ -398,6 +401,41 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
             }
 #endif
         }
+
+#if ((defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)) && defined(HAS_FLOAT1_BACK_MATRIX) && HAS_FLOAT1_BACK_MATRIX
+        // Float 1 Dual-Panel Support: Title Drum on Front (0..255), Casey Jr. Locomotive on Back (281..536)
+        if (myFloatNumber == 1) {
+            bool isArtworkBackMode = (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC || currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE);
+            for (int j = 0; j < FLOAT1_BACK_MATRIX_ACTIVE_COUNT; j++) {
+                uint8_t bPhys = pgm_read_byte(&FLOAT1_BACK_MATRIX_INDICES[j]);
+                if ((281 + (int)bPhys) >= MAX_LEDS_CAPACITY) continue;
+                CRGB cb;
+                if (isArtworkBackMode) {
+                    cb.r = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r);
+                    cb.g = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].g);
+                    cb.b = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].b);
+                    if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
+                        cb = CRGB(255, 250, 235);
+                    }
+                } else {
+                    int mappedFront = (activeCount > 0) ? ((j * activeCount) / FLOAT1_BACK_MATRIX_ACTIVE_COUNT) : 0;
+                    cb = tempActive[mappedFront];
+                }
+                uint8_t bScale = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT) ? 128 : activeBacklightScale;
+                if (currentStandaloneMode == SHOW_MODE_WARM_WHITE_SPARKLE) {
+                    bool isSparkle = (cb.r > 240 && cb.g > 240 && cb.b > 240);
+                    bScale = isSparkle ? 192 : 64;
+                }
+                cb.nscale8_video(bScale);
+#if !COMPILED_COLOR_ORDER_IS_GRB
+                uint8_t tmpBR = cb.r;
+                cb.r = cb.g;
+                cb.g = tmpBR;
+#endif
+                leds[281 + (int)bPhys] = cb;
+            }
+        }
+#endif
 
 #if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
         // Ensure fairy strands (256..280 on Right, 537..561 on Left) are illuminated across all modes.

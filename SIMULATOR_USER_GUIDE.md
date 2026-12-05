@@ -1050,6 +1050,8 @@ Click **"💻 Export FastLED C++ Code"** (Section 5) to open the code modal:
 
 ## 13. 7-Shirt Fleet Show Creator & Preset Manager
 
+> 🔄 **Front / Back Fleet View Toggle (`👕 Front View (Drum)` ↔ `🔄 Back View (Casey Jr.)`):** Located at the top of the **Fleet** tab (`tabFleet`), lets you flip the entire 7-runner lineup between **Front View** (showing **Title Drum** on Float 1 + runDisney race bibs) and **Back View** (showing **Casey Jr. Locomotive** on Float 1's back panel with bibs hidden). Clicking Float 1 in Back View opens Casey Jr. in the Solo Editor; **Float 2** is dedicated to **Lightning Bug** for full solo editing, and **Floats 1 & 7 (To Honor America)** are configured as the two **👑 Fleet Leaders** (with Floats 2–6 strictly as **📡 Followers**).
+
 The simulator includes a dedicated **7-Shirt Fleet Show Creator & Preset Manager** (Tab 5 in the sidebar navigation or via the top header's **"7-Shirt Fleet Lineup"** view toggle).
 
 This feature coordinates costume profiles, LED mapping, and real-time animation synchronization across all 7 runners in the Main Street Electrical Parade fleet, while providing a powerful block-based choreography studio for authoring synchronized fleet routines.

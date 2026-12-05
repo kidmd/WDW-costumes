@@ -2014,6 +2014,12 @@
                             The 7 shirts run individual float programs at baseline. Press below to activate the 30-second synchronized routine once across all 7 shirts, or press again to stop early.
                         </p>
 
+                        <!-- Front / Back Fleet View Toggle (Shows Float 1 Title Drum Front vs Casey Jr. Train Back) -->
+                        <div style="display: flex; gap: 6px; margin-bottom: 8px; background: #0d1117; padding: 4px; border-radius: 6px; border: 1px solid #30363d;">
+                            <button type="button" id="fleetSideFrontBtn" class="action-btn accent" style="flex: 1; font-size: 10.5px; padding: 5px 6px; font-weight: 600;" title="View the Front of all 7 shirts (Float 1 shows Title Drum)">👕 Front View (Drum)</button>
+                            <button type="button" id="fleetSideBackBtn" class="action-btn" style="flex: 1; font-size: 10.5px; padding: 5px 6px; font-weight: 600;" title="View the Back of all 7 shirts (Float 1 shows Casey Jr. Train)">🔄 Back View (Casey Jr.)</button>
+                        </div>
+
                         <!-- Activation & Early Stop Button -->
                         <div style="margin-bottom: 8px;">
                             <button type="button" id="fleetShowActivateBtn" class="fleet-activate-btn">
@@ -3417,6 +3423,6 @@
     </div>
 
     <script src="led_clearance.js?v=2"></script>
-    <script src="app.js?v=165"></script>
+    <script src="app.js?v=166"></script>
 </body>
 </html>

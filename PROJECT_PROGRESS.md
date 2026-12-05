@@ -18,13 +18,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 | Float # | Unit / Float Name | Visual Concept & Accent Lights |
 | :---: | :--- | :--- |
-| **1** | **The Train (Casey Jr.)** | Warm white chugging headlight, locomotive steam pulses (parade leader pulling the Title Drum) |
-| **2** | **The Title Drum** | Golden chasing marquee border, "Disney" electric text accent |
-| **3** | **The Turtle** | Whimsical spinning shell spirals, blinking amber eyes, teal/green glow |
-| **4** | **The Snail** | Rotating rainbow spiral wheels, neon antennae, vibrant spinning motion |
-| **5** | **The Pirate Ship** | Crimson billowing sails, antique gold decks & rigging, emerald ocean waves |
-| **6** | **Pete's Dragon (Elliott)** | Chartreuse/green scales with orange/red fire breathing effect |
-| **7** | **To Honor America (Flag & Eagle)** | Cascading patriotic red/white/blue starbursts & majestic illuminated eagle |
+| **1** | **Title Drum (Front) / Casey Jr. (Back)** | 👑 **Leader:** Golden chasing marquee drum on front chest + Casey Jr. Locomotive on back panel (dual-panel ESP32) |
+| **2** | **Lightning Bug** | 📡 **Follower:** Vibrant chartreuse/lime firefly glow & playful lightning-bug flashes |
+| **3** | **The Spinning Turtle** | 📡 **Follower:** Vintage Blue ↔ Green shell flash, optical shell spin & counter-rotating fairy whirlpool |
+| **4** | **The Spinning Snail** | 📡 **Follower:** Archimedean spiral shell, jewel pinwheel, spiral fill/unwind & winking antennae |
+| **5** | **The Pirate Ship** | 📡 **Follower:** Crimson billowing sails, antique gold decks, rolling deep-blue ocean waves |
+| **6** | **Pete's Dragon (Elliott)** | 📡 **Follower:** Chartreuse/green scales with orange/red fire breathing & rising nostril smoke |
+| **7** | **To Honor America (Flag & Eagle)** | 👑 **Leader:** Cascading patriotic red/white/blue starbursts & majestic illuminated eagle (Co-Leader) |
 
 ---
 
@@ -92,6 +92,17 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 ---
 
 ## Progress Log
+
+### December 5, 2026 - Dual-Panel Float 1 (Title Drum Front / Casey Jr. Back), Lightning Bug Slot 2, Fleet Front/Back View & Dual Leaders (Floats 1 & 7)
+- **Updated 7-Runner Parade Roster (`presets/fleet_lineup.json`, `presets/lightning_bug.json`, `simulator/app.js`, `simulator/index.html`, `build_fleet_binaries.py`):**
+  - Combined **Title Drum (Front)** and **Casey Jr. Locomotive (Back)** onto **Float 1 (👑 Fleet Leader)** for the lead brother's dual-panel costume.
+  - Opened **Float 2 (📡 Follower)** with a dedicated **Lightning Bug** slot and starter preset (`presets/lightning_bug.json`, `lightningbug_transparent` graphic) for full solo-effect and 16×16 matrix editing.
+  - Set **Float 1** and **Float 7 (To Honor America)** as the two **👑 Fleet Leaders** (`isLeader = (myFloatNumber == 1 || myFloatNumber == 7)`), with **Floats 2–6** strictly in **📡 Follower** mode.
+  - Added a **`👕 Front View (Drum)` ↔ `🔄 Back View (Casey Jr.)`** toggle in the Fleet View (`tabFleet`) that flips Float 1 between Title Drum and Casey Jr. Train (and hides front race bibs in Back View) and opens the active side's preset when clicking Float 1 to edit.
+- **Dual-Panel ESP32 Firmware Support (`build_fleet_binaries.py`, `include/fleet_palettes.h`, `arduino/MSEP_Costume/fleet_palettes.h`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Extended `sync_fleet_palettes()` to export Float 1's `backPreset` (Casey Jr.: 50 Windowed + 128 Backlit = 178 active LEDs) into `FLOAT1_BACK_MATRIX_INDICES` and `FLOAT1_BACK_PALETTE`.
+  - Updated `duplicateFrontToBack()` so Float 1 renders Casey Jr.'s authentic 16×16 matrix on the back panel (`leds[281..536]`) during Photo Mode & Autonomous Baseline while staying 100% locked in step during Fleet Shows, Roll Call, and Corral Standby.
+  - Bumped `simulator/index.html` to `app.js?v=166` and verified clean PlatformIO ESP32 build.
 
 ### December 5, 2026 - Add Pirate Ship Broadside Cannon & Rising Smoke Effect (`pirate_cannon`, ID 54)
 - **Pirate Ship Broadside Cannon & Smoke (`pirate_cannon`, ID 54) in Simulator & Firmware (`simulator/app.js`, `simulator/index.html`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**

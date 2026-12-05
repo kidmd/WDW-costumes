@@ -14,13 +14,13 @@ An **ESP32** microcontroller on each runner coordinates lighting patterns wirele
 
 ### The 7 Floats Roster
 
-1. **The Train (Casey Jr.):** Warm white chugging locomotive headlight & steam pulses (parade leader pulling the Title Drum).
-2. **The Title Drum:** Golden chasing marquee border, "Disney" electric text accent.
-3. **The Turtle:** Whimsical spinning shell spirals, blinking amber eyes, and teal/green shell pattern.
-4. **The Snail:** Multi-color rotating rainbow spiral shell wheels and neon antennae glow.
-5. **The Pirate Ship:** Billowing crimson sails, antique gold masts & decks, and emerald ocean waves.
-6. **Pete's Dragon (Elliott):** Chartreuse/green body scales with orange/red fire breathing effect.
-7. **To Honor America (Flag & Eagle):** Patriotic red, white, and blue finale fireworks shimmer with majestic illuminated eagle.
+1. **Title Drum (Front) / Casey Jr. Train (Back) — 👑 Fleet Leader:** Golden chasing marquee drum on the front chest paired with Casey Jr. Locomotive on the back panel (dual-panel ESP32 Leader).
+2. **Lightning Bug — 📡 Follower:** Vibrant chartreuse/lime firefly shimmer & playful neon flashes.
+3. **The Spinning Turtle — 📡 Follower:** Whimsical spinning shell spirals, vintage Blue ↔ Green flash, and teal/green shell pattern.
+4. **The Spinning Snail — 📡 Follower:** Multi-color rotating rainbow/Archimedean spiral shell wheels and winking neon antennae glow.
+5. **The Pirate Ship — 📡 Follower:** Billowing crimson sails, antique gold masts & decks, and rolling ocean waves.
+6. **Pete's Dragon (Elliott) — 📡 Follower:** Chartreuse/green body scales with orange/red fire breathing & nostril smoke.
+7. **To Honor America (Flag & Eagle) — 👑 Fleet Leader:** Patriotic red, white, and blue finale fireworks shimmer with majestic illuminated eagle (dual Co-Leader).
 
 ---
 

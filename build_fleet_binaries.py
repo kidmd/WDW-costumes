@@ -10,13 +10,13 @@ FIRMWARE_DIR = os.path.join(BASE_DIR, "firmware")
 PIO_BUILD_DIR = os.path.join(BASE_DIR, ".pio", "build", "esp32dev")
 
 FLOATS = [
-    {"id": 1, "name": "The Train", "role": "LEADER", "tag": "CASEY JR."},
-    {"id": 2, "name": "The Title Drum", "role": "FOLLOWER", "tag": "THE DRUM"},
+    {"id": 1, "name": "Title Drum / Casey Jr.", "role": "LEADER", "tag": "DRUM + TRAIN"},
+    {"id": 2, "name": "Lightning Bug", "role": "FOLLOWER", "tag": "LIGHTNING BUG"},
     {"id": 3, "name": "The Spinning Turtle", "role": "FOLLOWER", "tag": "TURTLE"},
     {"id": 4, "name": "The Spinning Snail", "role": "FOLLOWER", "tag": "SNAIL"},
     {"id": 5, "name": "Pirate Ship", "role": "FOLLOWER", "tag": "PIRATE"},
     {"id": 6, "name": "Pete's Dragon", "role": "FOLLOWER", "tag": "ELLIOTT"},
-    {"id": 7, "name": "To Honor America", "role": "FOLLOWER", "tag": "FLAG & EAGLE"},
+    {"id": 7, "name": "To Honor America", "role": "LEADER", "tag": "FLAG & EAGLE"},
 ]
 
 def sync_fleet_palettes():
@@ -43,10 +43,44 @@ def sync_fleet_palettes():
     active_count_by_float = {}
     window_count_by_float = {}
     matrix_indices_by_float = {}
+    f1_back_active = 0
+    f1_back_win = 0
+    f1_back_indices = [255] * 256
+    f1_back_colors = [(0, 0, 0)] * 256
 
     for flt in lineup:
         slot = flt.get("slot", 0)
         float_id = slot + 1
+        # If Float 1 has a distinct backPreset (Casey Jr. Locomotive on back of Title Drum Leader), parse it too!
+        if float_id == 1 and flt.get("backPreset"):
+            bp_rel = flt.get("backPreset", "").replace("server:", "").replace("local:", "")
+            if bp_rel and not bp_rel.endswith(".json"):
+                bp_rel += ".json"
+            bp_path = os.path.join(BASE_DIR, "presets", bp_rel)
+            if os.path.exists(bp_path):
+                try:
+                    with open(bp_path, "r", encoding="utf-8") as bpf:
+                        bp_data = json.load(bpf)
+                    bp_win = bp_data.get("matrixWindowedLeds", bp_data.get("matrix_windowed_leds", []))
+                    bp_glow = bp_data.get("matrixBacklightLeds", bp_data.get("matrix_backlight_leds", []))
+                    if len(bp_win) > 0 or len(bp_glow) > 0:
+                        bp_comb = list(bp_win) + list(bp_glow)
+                        f1_back_active = min(256, len(bp_comb))
+                        f1_back_win = min(f1_back_active, len(bp_win))
+                        f1_back_indices = []
+                        f1_back_colors = []
+                        for i in range(256):
+                            if i < len(bp_comb):
+                                entry = bp_comb[i]
+                                c = entry.get("color", {})
+                                f1_back_colors.append((int(c.get("r", 255)), int(c.get("g", 183)), int(c.get("b", 3))))
+                                f1_back_indices.append(max(0, min(255, int(entry.get("id", i)))))
+                            else:
+                                f1_back_colors.append((0, 0, 0))
+                                f1_back_indices.append(255)
+                        print(f"[DUAL BACK MATRIX] Float 1 Back (Casey Jr.): {len(bp_win)} Windowed + {len(bp_glow)} Backlit = {f1_back_active} active LEDs.")
+                except Exception as e:
+                    print(f"[WARN] Failed parsing Float 1 backPreset {bp_path}: {e}")
         preset_rel = flt.get("preset", "").replace("server:", "").replace("local:", "")
         if preset_rel and not preset_rel.endswith(".json"):
             preset_rel += ".json"
@@ -165,6 +199,20 @@ def sync_fleet_palettes():
 
     lines.append("};")
     lines.append("")
+    if f1_back_active > 0:
+        lines.extend([
+            "// Float 1 Dual-Panel Back Matrix (Casey Jr. Locomotive on Back of Title Drum Leader)",
+            "#define HAS_FLOAT1_BACK_MATRIX 1",
+            f"#define FLOAT1_BACK_MATRIX_ACTIVE_COUNT {f1_back_active}",
+            f"#define FLOAT1_BACK_MATRIX_WINDOW_COUNT {f1_back_win}",
+            "const uint8_t PROGMEM FLOAT1_BACK_MATRIX_INDICES[256] = { " + ", ".join(str(v) for v in f1_back_indices[:256]) + " };",
+            "const CRGB PROGMEM FLOAT1_BACK_PALETTE[256] = {"
+        ])
+        for i, (r, g, b) in enumerate(f1_back_colors[:256]):
+            comma = "," if i < 255 else ""
+            lines.append(f"    CRGB({r}, {g}, {b}){comma}")
+        lines.append("};")
+        lines.append("")
     lines.append("#endif // FLEET_PALETTES_H")
     lines.append("")
 
