@@ -2333,7 +2333,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
 
             matrixBacklightScaleOverride = 220;
-            if (maxFlash > 0.12f) {
+            if (maxFlash > 0.12f && !isOceanCell) {
                 float inten = min(1.0f, 0.35f + 0.65f * maxFlash);
                 uint8_t rr = (uint8_t)min(255.0f, 255.0f * inten);
                 uint8_t gg = (uint8_t)min(255.0f, (28.0f + 135.0f * maxFlash + 95.0f * maxFlashCore) * inten);
@@ -2358,26 +2358,33 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 float w2 = sinf(wavePhase * 4.2411501f - (float)col * 0.37f + 1.4f);
                 float surfRow = 13.45f - (0.55f * w1 + 0.28f * w2);
                 float depth = (float)row - surfRow;
-                if (waterGlow > 0.05f) {
-                    float shimmer = 0.78f + 0.22f * sinf((float)elapsed * 0.032f + (float)col * 1.9f + (float)row * 2.3f);
-                    float wg = min(1.0f, waterGlow * shimmer * 1.25f);
-                    float surfMask = (row >= 14) ? 1.0f : max(0.28f, min(1.0f, (depth + 0.65f) / 1.1f));
-                    float inten = min(1.0f, (0.35f + 0.65f * wg) * surfMask);
-                    uint8_t rr = (uint8_t)min(255.0f, (255.0f * wg) * inten);
-                    uint8_t gg = (uint8_t)min(255.0f, (55.0f + 140.0f * wg) * inten);
-                    uint8_t bb = (uint8_t)min(255.0f, (145.0f * max(0.0f, 1.0f - wg * 1.1f)) * inten);
-                    leds[i] = CRGB(rr, gg, bb);
-                } else if (depth < -0.30f) {
-                    leds[i] = CRGB(0, 0, 0);
-                } else if (depth < 0.48f) {
+                float oR = 0.0f, oG = 0.0f, oB = 0.0f, oInten = 0.0f;
+                if (depth >= -0.30f && depth < 0.48f) {
                     float crestFill = max(0.0f, min(1.0f, (depth + 0.30f) / 0.78f));
                     float crestPeak = max(0.0f, 1.0f - fabsf(depth - 0.08f) / 0.45f);
-                    float inten = 0.30f + 0.52f * crestFill;
-                    leds[i] = CRGB((uint8_t)((12.0f + crestPeak * 48.0f) * inten), (uint8_t)((115.0f + crestPeak * 95.0f) * inten), (uint8_t)(255.0f * inten));
-                } else {
+                    oR = 12.0f + crestPeak * 48.0f;
+                    oG = 115.0f + crestPeak * 95.0f;
+                    oB = 255.0f;
+                    oInten = 0.34f + 0.52f * crestFill;
+                } else if (depth >= 0.48f) {
                     float deepT = max(0.0f, min(1.0f, (depth - 0.48f) / 2.0f));
-                    float inten = 0.68f - deepT * 0.16f;
-                    leds[i] = CRGB(0, (uint8_t)((108.0f - deepT * 52.0f) * inten), (uint8_t)((240.0f - deepT * 55.0f) * inten));
+                    oG = 108.0f - deepT * 52.0f;
+                    oB = 240.0f - deepT * 55.0f;
+                    oInten = 0.68f - deepT * 0.16f;
+                }
+                if (waterGlow > 0.02f && (oInten > 0.02f || row >= 13)) {
+                    float shimmer = 0.80f + 0.20f * sinf((float)elapsed * 0.032f + (float)col * 1.9f + (float)row * 2.3f);
+                    float wg = min(1.0f, waterGlow * shimmer * 1.35f);
+                    float sb = (oInten > 0.02f) ? wg : (wg * 0.75f);
+                    float inten = min(1.0f, max(oInten, 0.42f + 0.58f * sb));
+                    uint8_t rr = (uint8_t)min(255.0f, (oR * (1.0f - sb) + 255.0f * sb) * inten);
+                    uint8_t gg = (uint8_t)min(255.0f, (oG * (1.0f - sb) + (70.0f + 85.0f * wg) * sb) * inten);
+                    uint8_t bb = (uint8_t)min(255.0f, (oB * (1.0f - sb * 0.90f)) * inten);
+                    leds[i] = CRGB(rr, gg, bb);
+                } else if (oInten <= 0.005f) {
+                    leds[i] = CRGB(0, 0, 0);
+                } else {
+                    leds[i] = CRGB((uint8_t)(oR * oInten), (uint8_t)(oG * oInten), (uint8_t)(oB * oInten));
                 }
             } else if (!isWindowed) {
                 CRGB c = baseColor;

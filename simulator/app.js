@@ -3668,8 +3668,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
             }
 
-            // Priority 1: Blazing Muzzle Flash (Hot Yellow-White core -> Fiery Orange -> Crimson Red edge)
-            if (maxFlash > 0.12) {
+            // Priority 1: Blazing Muzzle Flash on the ship hull/porthole (never steals ocean cells)
+            if (maxFlash > 0.12 && !isOceanCell) {
                 const r = 255;
                 const g = Math.min(255, Math.round(28 + 135 * maxFlash + 95 * maxFlashCore));
                 const b = Math.min(255, Math.round(140 * maxFlashCore));
@@ -3690,45 +3690,47 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
             }
 
-            // Priority 3: 3-Row Rolling Ocean Water (Rows 13..15) with Irregular Wave Surface + Blazing Cannon Reflections
+            // Priority 3: 3-Row Rolling Ocean Water (Rows 13..15) with Irregular Wave Surface + Seamless Fiery Reflection
             if (isOceanCell) {
                 // Irregular undulating water surface height on Row 13 so the top edge reads as waves, not a rectangle
                 const wavePhase = normTime * 0.24 * dir;
                 const w1 = Math.sin(wavePhase * Math.PI * 2.0 + col * 0.62);
                 const w2 = Math.sin(wavePhase * Math.PI * 1.35 - col * 0.37 + 1.4);
-                const surfRow = 13.45 - (0.55 * w1 + 0.28 * w2); // dips ~14.28 (Row 13 dark trough) to ~12.62 (Row 13 bright crest)
+                const surfRow = 13.45 - (0.55 * w1 + 0.28 * w2);
                 const depth = row - surfRow;
 
-                if (waterGlow > 0.05) {
-                    // Shimmering fiery-orange/gold reflection dancing on the water waves right below the firing cannon!
-                    const shimmer = 0.78 + 0.22 * Math.sin(timeMs * 0.032 + col * 1.9 + row * 2.3);
-                    const wg = Math.min(1.0, waterGlow * shimmer * 1.25);
-                    // Even on Row 13 troughs, a strong muzzle flash reflects on the water surface
-                    const surfMask = (row >= 14) ? 1.0 : Math.max(0.28, Math.min(1.0, (depth + 0.65) / 1.1));
-                    const r = Math.min(255, Math.round(255 * wg));
-                    const g = Math.min(255, Math.round(55 + 140 * wg));
-                    const b = Math.round(145 * Math.max(0, 1.0 - wg * 1.1));
-                    return { r, g, b, intensity: Math.min(1.0, (0.35 + 0.65 * wg) * surfMask) };
-                }
-
-                // Above the undulating wave crest (Row 11..13 dark troughs) -> pitch dark so the top edge is organically jagged!
-                if (depth < -0.30) {
-                    return { r: 0, g: 0, b: 0, intensity: 0 };
-                }
-                if (depth < 0.48) {
-                    // Irregular shimmering turquoise-blue wave crest along Row 13
+                // Compute base ocean water color & intensity first so reflections NEVER darken or push water down
+                let oR = 0, oG = 0, oB = 0, oInten = 0;
+                if (depth >= -0.30 && depth < 0.48) {
                     const crestFill = Math.max(0.0, Math.min(1.0, (depth + 0.30) / 0.78));
                     const crestPeak = Math.max(0.0, 1.0 - Math.abs(depth - 0.08) / 0.45);
-                    const r = Math.round(12 + crestPeak * 48);
-                    const g = Math.round(115 + crestPeak * 95);
-                    const b = 255;
-                    return { r, g, b, intensity: 0.30 + 0.52 * crestFill };
+                    oR = Math.round(12 + crestPeak * 48);
+                    oG = Math.round(115 + crestPeak * 95);
+                    oB = 255;
+                    oInten = 0.34 + 0.52 * crestFill;
+                } else if (depth >= 0.48) {
+                    const deepT = Math.max(0.0, Math.min(1.0, (depth - 0.48) / 2.0));
+                    oR = 0;
+                    oG = Math.round(108 - deepT * 52);
+                    oB = Math.round(240 - deepT * 55);
+                    oInten = 0.68 - deepT * 0.16;
                 }
-                // Rows 14 & 15: rich sapphire -> deep royal blue ocean body
-                const deepT = Math.max(0.0, Math.min(1.0, (depth - 0.48) / 2.0));
-                const g = Math.round(108 - deepT * 52);
-                const b = Math.round(240 - deepT * 55);
-                return { r: 0, g, b, intensity: 0.68 - deepT * 0.16 };
+
+                // Seamlessly blend fiery orange-red cannon reflection ON TOP OF the blue water (zero black gap!)
+                if (waterGlow > 0.02 && (oInten > 0.02 || row >= 13)) {
+                    const shimmer = 0.80 + 0.20 * Math.sin(timeMs * 0.032 + col * 1.9 + row * 2.3);
+                    const wg = Math.min(1.0, waterGlow * shimmer * 1.35);
+                    // Only reflect onto lit water cells (plus bright Row 13 surface right under the barrel)
+                    const surfaceBlend = (oInten > 0.02) ? wg : (wg * 0.75);
+                    const r = Math.min(255, Math.round(oR * (1.0 - surfaceBlend) + 255 * surfaceBlend));
+                    const g = Math.min(255, Math.round(oG * (1.0 - surfaceBlend) + (70 + 85 * wg) * surfaceBlend));
+                    const b = Math.round(oB * (1.0 - surfaceBlend * 0.90));
+                    const inten = Math.min(1.0, Math.max(oInten, 0.42 + 0.58 * surfaceBlend));
+                    return { r, g, b, intensity: inten };
+                }
+
+                if (oInten <= 0.005) return { r: 0, g: 0, b: 0, intensity: 0 };
+                return { r: oR, g: oG, b: oB, intensity: oInten };
             }
 
             // Priority 4: Balanced Pirate Ship Silhouette (boosted backlights, softly dimmed windows so blasts & smoke pop)
