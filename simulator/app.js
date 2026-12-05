@@ -14075,6 +14075,12 @@ function renderCuesList() {
                 </div>
             </div>
 
+            <!-- Optional Pirate Ship Cannon Water & Reflections Toggle -->
+            <div class="cue-card-row cue-cannon-water-row" style="margin-top: 6px; display: ${cue.effect === 'pirate_cannon' ? 'flex' : 'none'}; align-items: center; gap: 6px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 5px; padding: 5px 8px;">
+                <input type="checkbox" class="cue-cannon-water-toggle" ${(params.pirateCannonWater !== false) ? 'checked' : ''} style="accent-color: #38bdf8; cursor: pointer; width: 14px; height: 14px;">
+                <label style="font-size: 10.5px; font-weight: 600; color: #e6edf3; cursor: pointer; user-select: none;">🌊 Show Ocean Water &amp; Cannon Reflections (Rows 13–15)</label>
+            </div>
+
             <!-- Wave Progression (Spatial Flow Direction & Trajectory) Selector -->
             <div class="cue-card-row cue-progression-row" style="margin-top: 4px;">
                 <div style="flex: 1;">
@@ -14413,9 +14419,21 @@ function renderCuesList() {
             markSingleShirtDirty();
         });
 
+        const cueWaterRow = card.querySelector('.cue-cannon-water-row');
+        const cueWaterChk = card.querySelector('.cue-cannon-water-toggle');
+        if (cueWaterChk) {
+            cueWaterChk.addEventListener('change', (e) => {
+                params.pirateCannonWater = !!e.target.checked;
+                if (typeof syncPirateCannonWaterUI === 'function') syncPirateCannonWaterUI();
+                document.querySelectorAll('.cue-cannon-water-toggle').forEach(el => { el.checked = params.pirateCannonWater; });
+                markSingleShirtDirty();
+            });
+        }
+
         card.querySelector('.cue-effect-select').addEventListener('change', (e) => {
             const wasDefault = isCueUsingDefaultName(cue);
             cue.effect = e.target.value;
+            if (cueWaterRow) cueWaterRow.style.display = (cue.effect === 'pirate_cannon') ? 'flex' : 'none';
             if (wasDefault) {
                 cue.name = getDefaultCueName(cue);
                 cue.isCustomName = false;
