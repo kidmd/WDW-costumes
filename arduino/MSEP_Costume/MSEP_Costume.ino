@@ -2339,10 +2339,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t gg = (uint8_t)min(255.0f, (28.0f + 135.0f * maxFlash + 95.0f * maxFlashCore) * inten);
                 uint8_t bb = (uint8_t)min(255.0f, (140.0f * maxFlashCore) * inten);
                 leds[i] = CRGB(rr, gg, bb);
-            } else if (maxSmoke > 0.10f && !isOceanCell) {
+            } else if (maxSmoke > 0.14f && !isOceanCell) {
                 if (isWindowed) {
-                    float inten = min(1.0f, 0.28f + 0.72f * maxSmoke);
-                    leds[i] = CRGB((uint8_t)(235.0f * inten), (uint8_t)(240.0f * inten), (uint8_t)(248.0f * inten));
+                    float coolMix = 1.0f - maxSmoke;
+                    float inten = min(1.0f, 0.22f + 0.78f * maxSmoke);
+                    uint8_t sr = (uint8_t)((230.0f - 68.0f * coolMix) * inten);
+                    uint8_t sg = (uint8_t)((248.0f - 18.0f * coolMix) * inten);
+                    uint8_t sb = (uint8_t)(255.0f * inten);
+                    leds[i] = CRGB(sr, sg, sb);
                 } else {
                     CRGB c = baseColor;
                     c.nscale8_video((uint8_t)(210.0f * (1.0f - 0.65f * maxSmoke)));
@@ -2721,9 +2725,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 if ((st <= 4 || st >= 20) && flashAmt > 0.05f) {
                     float inten = min(1.0f, 0.28f + 0.72f * flashAmt);
                     fc = CRGB((uint8_t)(255.0f * inten), (uint8_t)((75.0f + 115.0f * flashAmt) * inten), (uint8_t)(12.0f * flashAmt * inten));
-                } else if ((st >= 9 && st <= 15) && smokeWisp > 0.05f) {
-                    float inten = 0.22f + 0.58f * smokeWisp;
-                    fc = CRGB((uint8_t)(215.0f * inten), (uint8_t)(222.0f * inten), (uint8_t)(230.0f * inten));
+                } else if ((st >= 9 && st <= 15) && smokeWisp > 0.08f) {
+                    float coolMix = 1.0f - min(1.0f, smokeWisp / 0.65f);
+                    float inten = 0.20f + 0.60f * smokeWisp;
+                    fc = CRGB((uint8_t)((220.0f - 55.0f * coolMix) * inten), (uint8_t)((242.0f - 14.0f * coolMix) * inten), (uint8_t)(255.0f * inten));
                 } else {
                     fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
                     fc.nscale8_video(66);

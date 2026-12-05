@@ -3556,12 +3556,13 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                         intensity: Math.min(1.0, 0.28 + 0.72 * flashAmt)
                     };
                 }
-                if ((step >= 9 && step <= 15) && smokeWisp > 0.05) {
+                if ((step >= 9 && step <= 15) && smokeWisp > 0.08) {
+                    const coolMix = 1.0 - Math.min(1.0, smokeWisp / 0.65);
                     return {
-                        r: 215,
-                        g: 222,
-                        b: 230,
-                        intensity: 0.22 + 0.58 * smokeWisp
+                        r: Math.round(220 - 55 * coolMix),
+                        g: Math.round(242 - 14 * coolMix),
+                        b: 255,
+                        intensity: 0.20 + 0.60 * smokeWisp
                     };
                 }
                 // Calm dimly glowing pirate ship border
@@ -3675,10 +3676,14 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r, g, b, intensity: Math.min(1.0, 0.35 + 0.65 * maxFlash) };
             }
 
-            // Priority 2: Pure Crisp White Gunpowder Smoke strictly on WINDOWED LEDs (dimming backlit sails behind the cloud)
-            if (maxSmoke > 0.10 && !isOceanCell) {
+            // Priority 2: Pure Crisp Cool-White Gunpowder Smoke strictly on WINDOWED LEDs
+            // Pulls red down as it fades (anti-pink compensation for both red-sail backdrop & low-PWM WS2812B red-shift)
+            if (maxSmoke > 0.14 && !isOceanCell) {
                 if (cellRole === 'window') {
-                    return { r: 235, g: 240, b: 248, intensity: Math.min(1.0, 0.28 + 0.72 * maxSmoke) };
+                    const coolMix = 1.0 - maxSmoke;
+                    const sr = Math.round(230 - 68 * coolMix);
+                    const sg = Math.round(248 - 18 * coolMix);
+                    return { r: sr, g: sg, b: 255, intensity: Math.min(1.0, 0.22 + 0.78 * maxSmoke) };
                 } else {
                     // Backlit sail/hull LEDs dim gently as the white smoke cloud drifts in front of them (zero red bleed)
                     return { r: baseR, g: baseG, b: baseB, intensity: 0.82 * (1.0 - 0.65 * maxSmoke) };
