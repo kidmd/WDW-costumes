@@ -9515,8 +9515,8 @@ async function editRunnerInSingleView(slot) {
         }
         isSingleShirtDirty = false;
 
-        // If Fleet View is currently in Back View and this runner has a distinct Back Panel (e.g., Float 1 Casey Jr. Train), edit that back preset!
-        const editingBack = (fleetViewSide === 'back' && !!runner.backPreset);
+        // If in Back View (Single or Fleet) and this runner has a distinct Back Panel (e.g., Float 1 Casey Jr. Train), edit that back preset!
+        const editingBack = ((isBackShirtView || fleetViewSide === 'back') && !!runner.backPreset);
         const targetGraphic = editingBack ? runner.backDefaultGraphic : runner.defaultGraphic;
         const targetRunnerObj = editingBack
             ? { ...runner, preset: runner.backPreset, defaultGraphic: runner.backDefaultGraphic, name: runner.backName || runner.name }
@@ -17376,7 +17376,11 @@ async function saveCurrentProfile(name, overwrite = false) {
     // Cache local profile data and assign to active runner card slot (isolated deep clone)
     fleetPresetCache['local:' + cleanName] = JSON.parse(JSON.stringify(profileData));
     if (activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
-        fleetRunners[activeSingleShirtRunnerSlot].preset = 'local:' + cleanName;
+        if (activeSingleShirtRunnerSlot === 0 && isBackShirtView && fleetRunners[0].backPreset !== undefined) {
+            fleetRunners[0].backPreset = 'local:' + cleanName;
+        } else {
+            fleetRunners[activeSingleShirtRunnerSlot].preset = 'local:' + cleanName;
+        }
         saveFleetLineupToStorage();
     }
     isSingleShirtDirty = false;
@@ -17401,7 +17405,11 @@ async function saveCurrentProfile(name, overwrite = false) {
             const serverKey = 'server:' + savedFilename;
             fleetPresetCache[serverKey] = JSON.parse(JSON.stringify(profileData));
             if (activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
-                fleetRunners[activeSingleShirtRunnerSlot].preset = serverKey;
+                if (activeSingleShirtRunnerSlot === 0 && isBackShirtView && fleetRunners[0].backPreset !== undefined) {
+                    fleetRunners[0].backPreset = serverKey;
+                } else {
+                    fleetRunners[activeSingleShirtRunnerSlot].preset = serverKey;
+                }
                 saveFleetLineupToStorage();
             }
             isSingleShirtDirty = false;
@@ -30692,7 +30700,7 @@ function computeFullCostumeFairyLayout() {
     return nodes;
 }
 
-function toggleFrontBackShirtView() {
+async function toggleFrontBackShirtView() {
     isBackShirtView = !isBackShirtView;
     const btn = document.getElementById('viewFlipBtn');
     if (btn) {
@@ -30700,7 +30708,37 @@ function toggleFrontBackShirtView() {
         btn.style.color = isBackShirtView ? "#a855f7" : "#38bdf8";
         btn.style.borderColor = isBackShirtView ? "rgba(168, 85, 247, 0.6)" : "rgba(56, 189, 248, 0.4)";
     }
-    
+
+    // Float 1 Dual-Panel Switching: Front = Title Drum, Back = Casey Jr. Train!
+    const activeRunner = (activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0) ? fleetRunners[activeSingleShirtRunnerSlot] : null;
+    if (activeSingleShirtRunnerSlot === 0 && activeRunner && activeRunner.backPreset) {
+        fleetViewSide = isBackShirtView ? 'back' : 'front';
+        const frontBtn = document.getElementById('fleetSideFrontBtn');
+        const backBtn = document.getElementById('fleetSideBackBtn');
+        if (frontBtn) frontBtn.classList.toggle('accent', fleetViewSide === 'front');
+        if (backBtn) backBtn.classList.toggle('accent', fleetViewSide === 'back');
+
+        const targetRunnerObj = isBackShirtView
+            ? { ...activeRunner, preset: activeRunner.backPreset, defaultGraphic: activeRunner.backDefaultGraphic, name: activeRunner.backName || 'Casey Jr. Train' }
+            : activeRunner;
+        currentGraphicType = targetRunnerObj.defaultGraphic || (isBackShirtView ? 'casey_jr_train' : 'title_drum');
+        const pData = await getPresetDataForRunner(targetRunnerObj);
+        if (pData) {
+            applyProfileData(pData);
+            if (typeof computeBtfMatrix16x16Layout === 'function') computeBtfMatrix16x16Layout();
+            const hasRoles = (Array.isArray(pData.matrixWindowedLeds) && pData.matrixWindowedLeds.length > 0) ||
+                (Array.isArray(pData.matrixBacklightLeds) && pData.matrixBacklightLeds.length > 0);
+            if (typeof restoreSavedMatrix16x16Roles === 'function' && hasRoles) {
+                restoreSavedMatrix16x16Roles(pData);
+            }
+            if (typeof handleRecompileTpuStl === 'function' && (btfMatrix16x16Active || currentHardwareMode === 'matrix16')) {
+                handleRecompileTpuStl({ skipOpen: true });
+            }
+            isSingleShirtDirty = false;
+        }
+        updateActiveFloatUI(0);
+    }
+
     // Update watermark text
     const watermark = document.getElementById('canvasWatermarkText');
     if (watermark) {
@@ -30708,9 +30746,14 @@ function toggleFrontBackShirtView() {
         watermark.textContent = `${currentTitle} [${isBackShirtView ? 'BACK' : 'FRONT'}]`;
     }
 
-    if (typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
     if (typeof draw === 'function') draw();
-    showToast(isBackShirtView ? "🔄 Flipped to Back Shirt View" : "🔄 Flipped to Front Shirt View");
+    if (activeSingleShirtRunnerSlot === 0 && activeRunner && activeRunner.backPreset) {
+        showToast(isBackShirtView
+            ? "🚂 Flipped to Back View — Loaded Casey Jr. Train (Float 1 Back)"
+            : "🥁 Flipped to Front View — Loaded Title Drum (Float 1 Front)");
+    } else {
+        showToast(isBackShirtView ? "🔄 Flipped to Back Shirt View" : "🔄 Flipped to Front Shirt View");
+    }
 }
 window.toggleFrontBackShirtView = toggleFrontBackShirtView;
 
