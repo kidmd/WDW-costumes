@@ -36,21 +36,66 @@ const DEFAULT_FLEET_RADAR = [
 // UNIFIED SOLO MODE EFFECT CATALOG (Single Source of Truth)
 // ============================================================================
 const EFFECT_CATEGORIES = [
-    { id: 'chases',   label: '🏃 Chases & Sweeps' },
-    { id: 'wipes',    label: '🖌️ Wipes & Fills' },
-    { id: 'flashes',  label: '⚡ Flashes & Strobes' },
-    { id: 'glows',    label: '🌬️ Glows & Pulses' },
-    { id: 'sparkles', label: '✨ Sparkles & Magic' },
-    { id: 'utility',  label: '🌈 Color & Utility' }
+    // Float-Specific Signature Effects (Floats 1–7)
+    { id: 'float1',   label: '🥁🚂 Float 1: Title Drum & Casey Jr.' },
+    { id: 'float2',   label: '🪲 Float 2: Lightning Bug' },
+    { id: 'float3',   label: '🐢 Float 3: The Spinning Turtle' },
+    { id: 'float4',   label: '🐌 Float 4: The Spinning Snail' },
+    { id: 'float5',   label: '🏴‍☠️ Float 5: The Pirate Ship' },
+    { id: 'float6',   label: '🐉 Float 6: Pete\'s Dragon (Elliott)' },
+    { id: 'float7',   label: '🦅 Float 7: To Honor America' },
+
+    // Universal / Non-Specific Categories
+    { id: 'chases',   label: '🏃 Universal: Chases & Sweeps' },
+    { id: 'wipes',    label: '🖌️ Universal: Wipes & Fills' },
+    { id: 'flashes',  label: '⚡ Universal: Flashes & Strobes' },
+    { id: 'glows',    label: '🌬️ Universal: Glows & Pulses' },
+    { id: 'sparkles', label: '✨ Universal: Sparkles & Magic' },
+    { id: 'utility',  label: '🌈 Universal: Color & Utility' }
 ];
 
 const EFFECT_CATALOG = [
-    // --- Chases & Sweeps ---
+    // --- Float 1: Title Drum & Casey Jr. ---
+    { id: 'drum_spin',      cat: 'float1',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
+    { id: 'train_smoke',    cat: 'float1',   icon: '🚂', short: 'Train Smoke',    label: '🚂💨 Casey Jr. Smokestack Smoke',    desc: 'Dims Casey Jr.\'s body while billowing rising, expanding white steam puffs out of the smokestack & up into the shoulder fairy lights.' },
+    { id: 'piston_chug',    cat: 'float1',   icon: '🚂', short: 'Piston Chug',    label: '🚂 Locomotive Piston Chug',          desc: '4-beat steam-engine chug surging along the costume.' },
+
+    // --- Float 2: Lightning Bug ---
+    { id: 'bug_alive',             cat: 'float2', icon: '🪲', short: 'Living Bug',     label: '🪲✨ Living Lightning Bug (All-In-One)', desc: 'Full character showcase: whirling beanie propeller, buzzing blue wing shimmer, pulsing firefly tail, marching green legs & drifting fairy fireflies.' },
+    { id: 'bug_firefly_glow',      cat: 'float2', icon: '🪲', short: 'Firefly Tail',   label: '🪲💡 Lightning Bug Firefly Tail & Swarm', desc: 'Bioluminescent firefly lantern pulse on the glowing tail/abdomen while the body softly dims and warm fireflies drift across the fairy lights.' },
+    { id: 'bug_propeller_flutter', cat: 'float2', icon: '🪲', short: 'Bug Propeller',  label: '🪲🧢 Lightning Bug Beanie-Copter & Buzzing Wing', desc: 'Spins the yellow beanie propeller back & forth while shimmering a brisk iridescent wing-flutter ripple across the royal-blue wing.' },
+    { id: 'bug_march',             cat: 'float2', icon: '🪲', short: 'Bug March',      label: '🪲👟 Lightning Bug Marching Legs & Smile', desc: 'Alternates the 4 green legs in a playful 10K marching stride (Legs 1&3 ↔ 2&4) with a periodic cheerful gleam across the red smile.' },
+    { id: 'lightning_bug',         cat: 'float2', icon: '🪲', short: 'Firefly Pulse',  label: '🪲 Classic Firefly Pulse',           desc: 'Organic firefly flash: quick warm-up, bright peak, slow fade across the whole costume.' },
+
+    // --- Float 3: The Spinning Turtle ---
+    { id: 'turtle_flash',   cat: 'float3',   icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) while head, feet & red accents stay steadily lit.' },
+    { id: 'turtle_spin',    cat: 'float3',   icon: '🐢', short: 'Turtle Spin',      label: '🐢🌀 Spinning Turtle Optical Spin & Whirlpool', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with counter-rotating 3-bulb whirlpool bars wrapping the fairy strands.' },
+
+    // --- Float 4: The Spinning Snail ---
+    { id: 'snail_flash',       cat: 'float4', icon: '🐌', short: 'Snail B↔G Flash',  label: '🐌💡 Spinning Snail Blue ↔ Green Flash',   desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue & Green shell LEDs (windowed + backlit) with twinkling yellow antennae and synced Blue/Green/Magenta fairy triplets.' },
+    { id: 'snail_spiral',      cat: 'float4', icon: '🐌', short: 'Snail Spiral',     label: '🐌🌀 Spinning Snail Hypnotic Shell Spiral', desc: 'True 2D Archimedean spiral arm winding smoothly outward across the Blue & Green shell in artwork colors, framed by a soft pulsing fairy-light halo.' },
+    { id: 'snail_pinwheel',    cat: 'float4', icon: '🐌', short: 'Snail Pinwheel',   label: '🐌🎡 Spinning Snail Jewel Pinwheel',       desc: 'Classic MSEP rotating 4-color jewel pinwheel (Blue, Green, Magenta, Gold) spinning around the snail shell, framed by a soft pulsing fairy-light halo.' },
+    { id: 'snail_spiral_wipe', cat: 'float4', icon: '🐌', short: 'Snail Spiral Fill', label: '🐌🌀 Spinning Snail Spiral Fill & Unwind', desc: 'Traces outward in a true Archimedean spiral from the center of the snail shell to light up every shell LED, then spirals off from the center outward.' },
+    { id: 'snail_glide',       cat: 'float4', icon: '🐌', short: 'Snail Glide',      label: '🐌✨ Scooting Snail & Winking Antennae',   desc: 'Peristaltic gliding wave along the magenta foot, alternating winking yellow antennae, and concentric ripples expanding outward across the shell.' },
+
+    // --- Float 5: The Pirate Ship ---
+    { id: 'pirate_waves',   cat: 'float5',   icon: '🏴‍☠️', short: 'Pirate Waves',  label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
+    { id: 'pirate_cannon',  cat: 'float5',   icon: '💥', short: 'Cannon Fire',   label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, optional water reflections, and rising white smoke.' },
+
+    // --- Float 6: Pete's Dragon (Elliott) ---
+    { id: 'dragon_smoke',   cat: 'float6',   icon: '💨', short: 'Nostril Smoke',  label: '🐉💨 Elliott Nostril Smoke',         desc: 'Dims body lights while billowing rising, fading smoke puffs up & out from Elliott\'s nostrils.' },
+    { id: 'fire_breath',    cat: 'float6',   icon: '🔥', short: 'Fire Breath',    label: '🔥 Snout Fire Breath',               desc: 'Blazing amber/crimson flame surge with ember flickers.' },
+    { id: 'dragon_sparkle', cat: 'float6',   icon: '🐉', short: 'Dragon Sparkle', label: '🐉 Dragon Emerald Sparkle',          desc: 'Vibrant emerald shimmer with golden-white dragon sparks.' },
+
+    // --- Float 7: To Honor America ---
+    { id: 'flag_ripple',    cat: 'float7',   icon: '🇺🇸', short: 'Flag Ripple',   label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
+    { id: 'tri_color_wipe', cat: 'float7',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
+
+    // --- Universal: Chases & Sweeps ---
     { id: 'chase',          cat: 'chases',   icon: '🎡', short: 'Chase',          label: '🎡 Chase / Wheel Spin',              desc: 'Rotating bright dot & short trail—great for wheels & rings.' },
     { id: 'comet',          cat: 'chases',   icon: '☄️', short: 'Comet',          label: '☄️ Meteor / Comet Trail',          desc: 'Fast bright head with a long fading tail.' },
     { id: 'scanner',        cat: 'chases',   icon: '🛸', short: 'Scanner',        label: '🛸 Larson Scanner (Ping-Pong)',      desc: 'Cylon-style glowing eye sweeping back and forth.' },
     { id: 'marquee',        cat: 'chases',   icon: '🎪', short: 'Marquee',        label: '🎪 Classic Marquee Chase',           desc: 'Vintage 1972 theater-bulb 3-step marching chase.' },
-    { id: 'piston_chug',    cat: 'chases',   icon: '🚂', short: 'Piston Chug',    label: '🚂 Locomotive Piston Chug',          desc: '4-beat steam-engine chug surging along the costume.' },
     { id: 'mouse_scamper',  cat: 'chases',   icon: '🐭', short: 'Mouse Scamper',  label: '🐭 Scurrying Mouse (Dot + Trail)',   desc: 'Playful single dot darting around 2D costume space.' },
     { id: 'flashlight',     cat: 'chases',   icon: '🔦', short: 'Searchlight',    label: '🔦 Flashlight / Searchlight Roam',   desc: 'Soft glowing spotlight beam roaming across the chest.' },
     { id: 'traveling_wave', cat: 'chases',   icon: '🌊', short: 'Parade Wave',    label: '🌊 Traveling Parade Wave',           desc: 'Smooth sine wave crest rolling continuously across pixels.' },
@@ -58,14 +103,8 @@ const EFFECT_CATALOG = [
     { id: 'barber_pole',    cat: 'chases',   icon: '💈', short: 'Barber Pole',    label: '💈 Barber Pole Stripes',             desc: 'Crisp alternating colored & warm-white bands marching.' },
     { id: 'triplet_chase',  cat: 'chases',   icon: '🎠', short: 'Triplet Chase',  label: '🎠 Classic 3-Bulb Triplet Chase',    desc: 'All LEDs lit in repeating 3-bulb float color blocks, slowly chasing in a continuous loop.' },
     { id: 'spotlight_swap', cat: 'chases',   icon: '💥', short: 'Spotlight Swap', label: '💥 Spotlight Swap (Artwork ↔ Fairy)', desc: 'Fairy strands counter-chase while artwork breathes, then snap on the beat: fairy frames solid while artwork surges!' },
-    { id: 'drum_spin',      cat: 'chases',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
-    { id: 'turtle_spin',    cat: 'chases',   icon: '🐢', short: 'Turtle Spin',    label: '🐢🌀 Spinning Turtle Optical Spin & Torque Arcs', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with opposite-direction comic-book torque arcs sweeping the 5 side fairy bulbs.' },
-    { id: 'snail_spiral',   cat: 'chases',   icon: '🐌', short: 'Snail Spiral',   label: '🐌🌀 Spinning Snail Hypnotic Shell Spiral', desc: 'True 2D Archimedean spiral arm winding smoothly outward across the Blue & Green shell in artwork colors, framed by a soft pulsing fairy-light halo.' },
-    { id: 'snail_pinwheel', cat: 'chases',   icon: '🐌', short: 'Snail Pinwheel', label: '🐌🎡 Spinning Snail Jewel Pinwheel', desc: 'Classic MSEP rotating 4-color jewel pinwheel (Blue, Green, Magenta, Gold) spinning around the snail shell, framed by a soft pulsing fairy-light halo.' },
-    { id: 'bug_propeller_flutter', cat: 'chases', icon: '🪲', short: 'Bug Propeller', label: '🪲🧢 Lightning Bug Beanie-Copter & Buzzing Wing', desc: 'Spins the yellow beanie propeller back & forth while shimmering a brisk iridescent wing-flutter ripple across the royal-blue wing.' },
-    { id: 'bug_march',      cat: 'chases',   icon: '🪲', short: 'Bug March',      label: '🪲👟 Lightning Bug Marching Legs & Smile', desc: 'Alternates the 4 green legs in a playful 10K marching stride (Legs 1&3 ↔ 2&4) with a periodic cheerful gleam across the red smile.' },
 
-    // --- Wipes & Fills ---
+    // --- Universal: Wipes & Fills ---
     { id: 'color_wipe',      cat: 'wipes',   icon: '🖌️', short: 'Color Wipe',     label: '🖌️ Color Wipe / Progressive Fill',   desc: 'Paints LEDs on progressively, then sweeps them clear.' },
     { id: 'wipe_bottom_up',  cat: 'wipes',   icon: '⬆️', short: 'Wipe Bottom→Top', label: '⬆️ Synced Wipe: Bottom → Top',       desc: 'True-height full-costume wipe: starts on lower fairy lights, fills the panel & ribs in sync, and finishes at the shoulders.' },
     { id: 'wipe_top_down',   cat: 'wipes',   icon: '⬇️', short: 'Wipe Top→Bottom', label: '⬇️ Synced Wipe: Top → Bottom',       desc: 'True-height full-costume wipe: starts at the shoulders, cascades down the panel & ribs in sync, and finishes under the panel.' },
@@ -75,19 +114,14 @@ const EFFECT_CATALOG = [
     { id: 'wipe_center_out', cat: 'wipes',   icon: '✴️', short: 'Wipe Center→Out', label: '✴️ Synced Wipe: Center → Out',       desc: 'True 2D radial wipe expanding from the center of the panel outward into the surrounding fairy lights and shoulders.' },
     { id: 'curtain_wipe',    cat: 'wipes',   icon: '🎭', short: 'Curtain Wipe',   label: '🎭 Center-Out Curtain Wipe',         desc: 'Symmetrical reveal expanding from center to edges and back.' },
     { id: 'random_dissolve', cat: 'wipes',   icon: '🎲', short: 'Dissolve',       label: '🎲 Random Dissolve Fill',            desc: 'Pixels pop on in shuffled order until full, then dissolve off.' },
-    { id: 'tri_color_wipe',  cat: 'wipes',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
-    { id: 'snail_spiral_wipe', cat: 'wipes', icon: '🐌', short: 'Snail Spiral Fill', label: '🐌🌀 Spinning Snail Spiral Fill & Unwind', desc: 'Traces outward in a true Archimedean spiral from the center of the snail shell to light up every shell LED, then spirals off from the center outward.' },
 
-    // --- Flashes & Strobes ---
+    // --- Universal: Flashes & Strobes ---
     { id: 'flash_slow',    cat: 'flashes',  icon: '💡', short: 'Slow Blink',     label: '💡 Slow Flashing / Blink',           desc: 'Clean 50/50 rhythmic on-off blink synced to BPM.' },
     { id: 'fireworks',     cat: 'flashes',  icon: '🎆', short: 'Fireworks',      label: '🎆 Fireworks (Radiating Starburst)', desc: 'Explosive radial shockwaves bursting from center.' },
-    { id: 'lightning_bug', cat: 'flashes',  icon: '🪲', short: 'Lightning Bug',  label: '🪲 Lightning Bug / Firefly Pulse',   desc: 'Organic firefly flash: quick warm-up, bright peak, slow fade.' },
     { id: 'paparazzi',     cat: 'flashes',  icon: '📸', short: 'Paparazzi',      label: '📸 Paparazzi Camera Pops',           desc: 'Dim baseline with crisp random white/gold camera flashes.' },
     { id: 'double_blink',  cat: 'flashes',  icon: '⚡', short: 'Double-Blink',   label: '⚡ Syncopated Double-Blink',         desc: 'Two snappy strobe pulses followed by a brief rest.' },
-    { id: 'turtle_flash',  cat: 'flashes',  icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) while head, feet & red accents stay steadily lit.' },
-    { id: 'snail_flash',   cat: 'flashes',  icon: '🐌', short: 'Snail B↔G Flash',  label: '🐌💡 Spinning Snail Blue ↔ Green Flash',  desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue & Green shell LEDs (windowed + backlit) with twinkling yellow antennae and synced Blue/Green/Magenta fairy triplets.' },
 
-    // --- Glows & Pulses ---
+    // --- Universal: Glows & Pulses ---
     { id: 'color_match',    cat: 'glows',   icon: '🌬️', short: 'Slo-Glo',        label: '🌬️ Slo-Glo Breath (Color-Matched)',  desc: 'Smooth sine-wave breathing glow in artwork colors.' },
     { id: 'pulse',          cat: 'glows',   icon: '💓', short: 'Pulse',          label: '💓 Breathing Glow Pulse',            desc: 'Gentle rhythmic pulse—ideal for accents and hearts.' },
     { id: 'filament_glow',  cat: 'glows',   icon: '⚡', short: '1972 Filament',  label: '⚡ Vintage 1972 Filament',           desc: 'Warm incandescent bulb shimmer with subtle thermal drift.' },
@@ -96,25 +130,15 @@ const EFFECT_CATALOG = [
     { id: 'dim_glow',       cat: 'glows',   icon: '🌙', short: 'Dim Glow',       label: '🌙 Subtle Ambient Glow',             desc: 'Low-power steady ember glow—great for resting baselines.' },
     { id: 'heartbeat',      cat: 'glows',   icon: '💗', short: 'Heartbeat',      label: '💗 Heartbeat (10K Cadence)',         desc: 'Double lub-dub pulse synced to your running cadence.' },
     { id: 'two_tone_fade',  cat: 'glows',   icon: '🎨', short: 'Two-Tone Fade',  label: '🎨 Two-Tone Crossfade',              desc: 'Smoothly morphs between artwork colors and float theme.' },
-    { id: 'flag_ripple',    cat: 'glows',   icon: '🇺🇸', short: 'Flag Ripple',    label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
-    { id: 'pirate_waves',   cat: 'glows',   icon: '🏴‍☠️', short: 'Pirate Waves',   label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
-    { id: 'snail_glide',    cat: 'glows',   icon: '🐌', short: 'Snail Glide',    label: '🐌✨ Scooting Snail & Winking Antennae', desc: 'Peristaltic gliding wave along the magenta foot, alternating winking yellow antennae, and concentric ripples expanding outward across the shell.' },
-    { id: 'bug_firefly_glow', cat: 'glows', icon: '🪲', short: 'Firefly Tail',   label: '🪲💡 Lightning Bug Firefly Tail & Swarm', desc: 'Bioluminescent firefly lantern pulse on the glowing tail/abdomen while the body softly dims and warm fireflies drift across the fairy lights.' },
 
-    // --- Sparkles & Magic ---
+    // --- Universal: Sparkles & Magic ---
     { id: 'steady_sparkle',     cat: 'sparkles', icon: '✨', short: 'Steady+Sparkle', label: '✨ Steady Colors + Sparkle',        desc: 'Full artwork colors with occasional starlight twinkles.' },
     { id: 'sparkle_storm',      cat: 'sparkles', icon: '✨', short: 'Sparkle Storm',  label: '✨ Sparkle Storm (Glitter)',        desc: 'High-energy glittering bursts over a dim base.' },
     { id: 'pixie_dust',         cat: 'sparkles', icon: '💫', short: 'Pixie Dust',     label: '💫 Pixie Dust Drift',               desc: 'Floating golden-white fairy dust drifting across pixels.' },
-    { id: 'dragon_sparkle',     cat: 'sparkles', icon: '🐉', short: 'Dragon Sparkle', label: '🐉 Dragon Emerald Sparkle',         desc: 'Vibrant emerald shimmer with golden-white dragon sparks.' },
-    { id: 'fire_breath',        cat: 'sparkles', icon: '🔥', short: 'Fire Breath',    label: '🔥 Snout Fire Breath',              desc: 'Blazing amber/crimson flame surge with ember flickers.' },
-    { id: 'dragon_smoke',       cat: 'sparkles', icon: '💨', short: 'Nostril Smoke',  label: '🐉💨 Elliott Nostril Smoke',        desc: 'Dims body lights while billowing rising, fading smoke puffs up & out from Elliott\'s nostrils.' },
-    { id: 'train_smoke',        cat: 'sparkles', icon: '🚂', short: 'Train Smoke',    label: '🚂💨 Casey Jr. Smokestack Smoke',   desc: 'Dims Casey Jr.\'s body while billowing rising, expanding white steam puffs out of the smokestack & up into the shoulder fairy lights.' },
-    { id: 'pirate_cannon',      cat: 'sparkles', icon: '💥', short: 'Cannon Fire',    label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, water reflections, and billowing rising gunpowder smoke.' },
-    { id: 'bug_alive',          cat: 'sparkles', icon: '🪲', short: 'Living Bug',     label: '🪲✨ Living Lightning Bug (All-In-One)', desc: 'Full character showcase: whirling beanie propeller, buzzing blue wing shimmer, pulsing firefly tail, marching green legs & drifting fairy fireflies.' },
     { id: 'confetti',           cat: 'sparkles', icon: '🎉', short: 'Confetti',       label: '🎉 Confetti Shimmer',               desc: 'Playful multi-color celebratory pops fading softly.' },
     { id: 'cinderella_twinkle', cat: 'sparkles', icon: '💎', short: 'Glass Slipper',  label: '💎 Cinderella Crystalline Twinkle', desc: 'Icy cyan, diamond white, and royal gold twinkles.' },
 
-    // --- Color & Utility ---
+    // --- Universal: Color & Utility ---
     { id: 'rainbow_cycle', cat: 'utility', icon: '🌈', short: 'Rainbow',    label: '🌈 Rainbow Wave',              desc: 'Full-spectrum Main Street color wave.' },
     { id: 'photo_mode',    cat: 'utility', icon: '📸', short: 'Photo Mode', label: '📸 Castle Photo Mode (Solid)', desc: '100% steady zero-flicker colors for crisp race photos.' },
     { id: 'off',           cat: 'utility', icon: '🌑', short: 'Blackout',   label: '🌑 All Off / Completely Dark', desc: 'All LEDs turned off (pitch black).' }
