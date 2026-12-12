@@ -117,7 +117,10 @@ const EFFECT_CATALOG = [
     { id: 'wipe_top_down',   cat: 'wipes',   icon: '⬇️', short: 'Wipe Top→Bottom', label: '⬇️ Synced Wipe: Top → Bottom',       desc: 'True-height full-costume wipe: starts at the shoulders, cascades down the panel & ribs in sync, and finishes under the panel.' },
     { id: 'wipe_left_right', cat: 'wipes',   icon: '➡️', short: 'Wipe Left→Right', label: '➡️ Synced Wipe: Left → Right',       desc: 'True-width full-costume sweep: starts on the left fairy strand, crosses the panel & lower fairy lights in sync, and finishes on the right.' },
     { id: 'wipe_right_left', cat: 'wipes',   icon: '⬅️', short: 'Wipe Right→Left', label: '⬅️ Synced Wipe: Right → Left',       desc: 'True-width full-costume sweep: starts on the right fairy strand, crosses the panel & lower fairy lights in sync, and finishes on the left.' },
-    { id: 'wipe_diag_bl_tr', cat: 'wipes',   icon: '↗️', short: 'Wipe Diagonal',   label: '↗️ Synced Wipe: Diagonal Sweep',     desc: 'Diagonal full-costume sweep from lower-left fairy strand across the chest panel up to the upper-right shoulder.' },
+    { id: 'wipe_diag_bl_tr', cat: 'wipes',   icon: '↗️', short: 'Wipe Diag (BL→TR)', label: '↗️ Synced Wipe: Diagonal (BL → TR)', desc: 'Diagonal full-costume sweep from lower-left fairy strand across the chest panel up to the upper-right shoulder.' },
+    { id: 'wipe_diag_br_tl', cat: 'wipes',   icon: '↖️', short: 'Wipe Diag (BR→TL)', label: '↖️ Synced Wipe: Diagonal (BR → TL)', desc: 'Diagonal full-costume sweep from lower-right fairy strand across the chest panel up to the upper-left shoulder.' },
+    { id: 'wipe_diag_tl_br', cat: 'wipes',   icon: '↘️', short: 'Wipe Diag (TL→BR)', label: '↘️ Synced Wipe: Diagonal (TL → BR)', desc: 'Diagonal full-costume sweep from upper-left shoulder across the chest panel down to the lower-right fairy strand.' },
+    { id: 'wipe_diag_tr_bl', cat: 'wipes',   icon: '↙️', short: 'Wipe Diag (TR→BL)', label: '↙️ Synced Wipe: Diagonal (TR → BL)', desc: 'Diagonal full-costume sweep from upper-right shoulder across the chest panel down to the lower-left fairy strand.' },
     { id: 'wipe_center_out', cat: 'wipes',   icon: '✴️', short: 'Wipe Center→Out', label: '✴️ Synced Wipe: Center → Out',       desc: 'True 2D radial wipe expanding from the center of the panel outward into the surrounding fairy lights and shoulders.' },
     { id: 'curtain_wipe',    cat: 'wipes',   icon: '🎭', short: 'Curtain Wipe',   label: '🎭 Center-Out Curtain Wipe',         desc: 'Symmetrical reveal expanding from center to edges and back.' },
     { id: 'random_dissolve', cat: 'wipes',   icon: '🎲', short: 'Dissolve',       label: '🎲 Random Dissolve Fill',            desc: 'Pixels pop on in shuffled order until full, then dissolve off.' },
@@ -2334,6 +2337,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
         case 'wipe_left_right':
         case 'wipe_right_left':
         case 'wipe_diag_bl_tr':
+        case 'wipe_diag_br_tl':
+        case 'wipe_diag_tl_br':
+        case 'wipe_diag_tr_bl':
         case 'wipe_center_out': {
             const xy = getCostumePhysicalXY(index);
             let u = 0.0;
@@ -2347,6 +2353,12 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 u = 1.0 - xy.x;
             } else if (effect === 'wipe_diag_bl_tr') {
                 u = (xy.x + (1.0 - xy.y)) * 0.5;
+            } else if (effect === 'wipe_diag_br_tl') {
+                u = ((1.0 - xy.x) + (1.0 - xy.y)) * 0.5;
+            } else if (effect === 'wipe_diag_tl_br') {
+                u = (xy.x + xy.y) * 0.5;
+            } else if (effect === 'wipe_diag_tr_bl') {
+                u = ((1.0 - xy.x) + xy.y) * 0.5;
             } else { // wipe_center_out
                 // Center of the 16x16 panel is (0.504, 0.488) in normalized costume space
                 const dx = (xy.x - 0.504) * 1.15;

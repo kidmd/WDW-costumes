@@ -98,6 +98,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
   - Switched all 7 floats back to the exact presets in use yesterday before UI work began: Float 1 Front (`2026-12-03_14-07`, 38 windows), Float 1 Back (`2026-12-03_20-43`, 50 windows), Float 2 (`2026-12-05_19-23`, 20 windows), Float 3 (`2026-12-05_14-33`, 42 windows), Float 4 (`2026-12-05_15-33`, 31 windows), Float 5 (`2026-12-05_16-09`, 94 windows), Float 6 (`pete_s_dragon_nostril_smoke_16x16.json`, 56 windows), and Float 7 (`2026-11-13_00-04`, 41 windows — matching `include/fleet_palettes.h`).
   - Removed the legacy Float 7 override in `loadFleetConfigFromStorage()` that had been forcing `2026-11-15_22-30` over `2026-11-13_00-04`, bumped the one-time sync key to `msep_fleet_yesterday_sync_v1_done`, and kept all other presets archived in `presets/archive/`.
   - Added canonical preset-state signature comparison (`computeEditorStateSignature()` / `hasRealUnsavedSingleShirtEdits()`) so switching floats from any tab (including Deploy) never prompts to save unless actual preset data changed.
+  - Added the other 3 diagonal wipe directions (`wipe_diag_br_tl` ↖️, `wipe_diag_tl_br` ↘️, `wipe_diag_tr_bl` ↙️) alongside `wipe_diag_bl_tr` (↗️) in `EFFECT_CATALOG` and `evalNewCatalogEffect()`.
 
 ### December 12, 2026 - Pre-Session Float Defaults Restored (`d3ed8ce`) & Float 2 Front/Back Lock
 - **Restored Pre-Session Float Presets (`presets/`, `presets/archive/`, `presets/fleet_lineup.json`, `simulator/app.js`):**
