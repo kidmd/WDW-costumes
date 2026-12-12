@@ -25,7 +25,7 @@
     "color": "#aaff00",
     "accent": "Chartreuse",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json",
+    "preset": "server:lightning_bug_float_2.json",
     "defaultGraphic": "lightningbug_transparent"
   },
   {
@@ -38,7 +38,7 @@
     "color": "#2ec4b6",
     "accent": "Teal",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json",
+    "preset": "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-04_12-58.json",
     "defaultGraphic": "spinning_turtle"
   },
   {
@@ -51,7 +51,7 @@
     "color": "#ff007f",
     "accent": "Pink",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json",
+    "preset": "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_13-27.json",
     "defaultGraphic": "spinning_snail"
   },
   {
@@ -64,7 +64,7 @@
     "color": "#e63946",
     "accent": "Red",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json",
+    "preset": "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-04_14-42.json",
     "defaultGraphic": "pirate_ship"
   },
   {

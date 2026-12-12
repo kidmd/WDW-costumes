@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - Pre-Session Float Defaults Restored (`d3ed8ce`) & Float 2 Front/Back Lock
+- **Restored Pre-Session Float Presets (`presets/`, `presets/archive/`, `presets/fleet_lineup.json`, `simulator/app.js`):**
+  - Rolled all 7 floats back to the exact pre-session (`d3ed8ce`) defaults: Float 1 Front (`2026-12-03_14-07`), Float 1 Back (`2026-12-03_20-43`), Float 2 (`lightning_bug_float_2.json`), Float 3 (`2026-12-04_12-58`), Float 4 (`2026-12-05_13-27`), Float 5 (`2026-12-04_14-42`), Float 6 (`pete_s_dragon_nostril_smoke_16x16.json`), and Float 7 (`2026-11-15_22-30`), archiving all other presets into `presets/archive/`.
+  - Fixed `presets/fleet_lineup.json` Slot 2 (`Lightning Bug`) where a stale Title Drum preset pointer had caused Float 2 to render the Title Drum in Fleet View, ensuring Float 2 displays **Lightning Bug** on both Front and Back views (`msep_fleet_d3ed8ce_sync_v1_done`).
+
 ### December 12, 2026 - Runner-Switch Reliability, Full-Costume Fairy Light Persistence, Zero False Save Prompts & Preset Archiving
 - **Fixed Runner Switching & Exact Matrix Window Restoration (`simulator/app.js`):**
   - Replaced 4 stray `!isMickeyFlash` checks across runner-switching handlers (`editRunnerInSingleView` and profile loaders) with `currentGraphicType !== 'mickey_camera'`, eliminating the `ReferenceError: isMickeyFlash is not defined` crash when switching between floats.
