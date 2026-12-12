@@ -8410,6 +8410,24 @@ const FLEET_BLOCK_DEFS = {
         defaultDuration: 3.0,
         defaultParams: { colorMode: "cycle_random" }
     },
+    'building_block': {
+        name: "🧱 Solo Effect Building Block",
+        icon: "🧱",
+        category: "sync",
+        defaultDuration: 4.0,
+        defaultParams: {
+            effect: "wipe_diag_bl_tr",
+            shirtMask: 255,
+            layerMask: 7,
+            paletteMode: 0,
+            colorA: "#ffc107",
+            colorB: "#28c8ff",
+            bpm: 120,
+            direction: 1,
+            staggerMode: 1,
+            staggerMs: 180
+        }
+    },
     'cross_dissolve_chase': {
         name: "Silky Cascade Dissolve",
         icon: "🌊✨",
@@ -8498,6 +8516,65 @@ function hslToRgb(h, s, l) {
 function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null) {
     const activeInfo = getActiveFleetBlock(elapsedSec);
     if (!activeInfo) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+
+    // Handle Fleet Building Block (43 Solo Effects + Shirt Mask / Stagger / Layer / Palette)
+    if (activeInfo.block && activeInfo.block.type === 'building_block') {
+        const bp = activeInfo.block.params || {};
+        const mask = (bp.shirtMask !== undefined) ? bp.shirtMask : 255;
+        const myBit = (1 << (runnerIndex & 7));
+        if (mask !== 255 && (mask & myBit) === 0) {
+            return { r: 0, g: 0, b: 0, alpha: 0.0 };
+        }
+        const layerMask = (bp.layerMask !== undefined) ? bp.layerMask : 7;
+        const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(ledIndex);
+        if (isFairy && !(layerMask & 4)) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+        if (!isFairy) {
+            const isBackPanel = (typeof fleetViewSide !== 'undefined' && fleetViewSide === 'back') || ledIndex >= 281;
+            if (isBackPanel && !(layerMask & 2)) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+            if (!isBackPanel && !(layerMask & 1)) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+        }
+        const effName = bp.effect || 'steady_sparkle';
+        if (effName === 'play_own_signature' || effName === 'run_solo_show') {
+            return computeLedColor(ledIndex, totalLeds, timeMs, null);
+        }
+        if (effName === 'off') return { r: 0, g: 0, b: 0, alpha: 0.0 };
+
+        const stMode = parseInt(bp.staggerMode || 0, 10);
+        const stMs = parseInt(bp.staggerMs || 0, 10);
+        let offsetMs = 0;
+        const fIdx = Math.min(6, Math.max(0, runnerIndex));
+        if (stMode === 1) offsetMs = fIdx * stMs;
+        else if (stMode === 2) offsetMs = (6 - fIdx) * stMs;
+        else if (stMode === 3) offsetMs = Math.abs(fIdx - 3) * stMs;
+        else if (stMode === 4) {
+            const cyc = Math.max(1200, (60000 / Math.max(20, bp.bpm || 120)) * 4);
+            const rev = (Math.floor((elapsedSec * 1000) / cyc) % 2) === 1;
+            offsetMs = rev ? (6 - fIdx) * stMs : fIdx * stMs;
+        }
+        const effTimeMs = Math.max(0, (activeInfo.localT * 1000) - offsetMs);
+
+        const pMode = parseInt(bp.paletteMode || 0, 10);
+        const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
+        const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
+        const themeCol = (runner && runner.color && typeof hexToRgb === 'function') ? hexToRgb(runner.color) : cA;
+        let useCol = themeCol;
+        let pal = null;
+        if (pMode === 1) { useCol = cA; }
+        else if (pMode === 2) { useCol = ((ledIndex % 2 === 0) ? cA : cB); pal = [cA, cB]; }
+        else if (pMode === 3) { useCol = hslToRgb((fIdx * 51) % 360, 100, 50); }
+        else if (pMode === 4) { useCol = { r: 255, g: 232, b: 185 }; }
+
+        const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal);
+        let env = 1.0;
+        if (activeInfo.localT < 0.20) env = activeInfo.localT / 0.20;
+        else if ((activeInfo.dur - activeInfo.localT) < 0.20) env = Math.max(0, (activeInfo.dur - activeInfo.localT) / 0.20);
+        return {
+            r: Math.round((res.r || 0) * env),
+            g: Math.round((res.g || 0) * env),
+            b: Math.round((res.b || 0) * env),
+            alpha: (res.alpha !== undefined ? res.alpha : 1.0) * env
+        };
+    }
 
     const block = activeInfo.block;
     const bType = block.type || 'wave_forward';
@@ -11724,6 +11801,17 @@ void render30sFleetRoutine(uint32_t elapsedMs) {
                 cpp += `\n${prefix} (elapsedMs < ${endMs}) {
         // Block ${idx + 1}: ${block.name || 'Blackout'} (${(startMs/1000).toFixed(1)}s - ${(endMs/1000).toFixed(1)}s)
         fill_solid(leds, FRONT_LEDS, CRGB::Black);
+    }`;
+            } else if (bType === 'building_block') {
+                const bp = block.params || {};
+                const effId = (typeof EFFECT_ID_MAP !== 'undefined' && EFFECT_ID_MAP[bp.effect] !== undefined) ? EFFECT_ID_MAP[bp.effect] : 3;
+                const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
+                const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
+                cpp += `\n${prefix} (elapsedMs < ${endMs}) {
+        // Block ${idx + 1}: Building Block [${bp.effect || 'steady_sparkle'}] (${(startMs/1000).toFixed(1)}s - ${(endMs/1000).toFixed(1)}s)
+        FleetCommandBlock blk = { ${bp.shirtMask ?? 255}, ${effId}, ${bp.layerMask ?? 7}, ${bp.paletteMode ?? 0}, CRGB(${cA.r},${cA.g},${cA.b}), CRGB(${cB.r},${cB.g},${cB.b}), ${bp.bpm || 120}, ${bp.direction || 1}, ${bp.staggerMode || 0}, ${bp.staggerMs || 0}, (uint32_t)(elapsedMs - ${startMs}), 255, 0x01 };
+        renderFleetBuildingBlock(blk, millis(), millis());
+        return;
     }`;
             } else if (bType === 'wave_forward') {
                 const trail = (block.params?.trailLengthShirts || 2.0).toFixed(1);
@@ -29250,57 +29338,253 @@ function buildFleetShirtStreamPixels(slot, timeMs) {
     }
 }
 
-const COMMAND_SYNC_EFFECT_MAP = {
-    'off': 0, 'blackout': 0,
-    'steady': 1,
-    'steady_sparkle': 2, 'sparkle_storm': 2, 'shimmer_drift': 2,
-    'pulse': 3, 'fleet_pulse': 3,
-    'chase': 4, 'wave_forward': 4, 'wave_reverse': 4, 'baton_chase': 4, 'color_wash_chase': 4,
-    'rainbow': 5, 'rainbow_sweep': 5,
-    'strobe': 6, 'strobe_all': 6, 'grand_finale': 6,
-    'wipe_bottom_up': 7, 'wipe_top_down': 8, 'wipe_left_right': 9, 'wipe_right_left': 10,
-    'wipe_diag_bl_tr': 11, 'wipe_diag_br_tl': 12, 'wipe_diag_tl_br': 13, 'wipe_diag_tr_bl': 14,
-    'wipe_center_out': 15, 'center_burst': 15, 'converge_center': 15
+// Canonical 43 Generic Solo Effect IDs + Special Directives (1:1 match with include/effect_ids.h)
+const EFFECT_ID_MAP = {
+    'off': 0, 'blackout': 0, 'photo_mode': 1, 'rainbow_cycle': 2, 'rainbow': 2, 'rainbow_sweep': 2,
+    'steady_sparkle': 3, 'sparkle_storm': 4, 'pixie_dust': 5, 'confetti': 6, 'cinderella_twinkle': 7, 'shimmer_drift': 3,
+    'color_match': 8, 'steady': 8, 'pulse': 9, 'fleet_pulse': 9, 'filament_glow': 10, 'candle_flicker': 11,
+    'tidal_ripple': 12, 'dim_glow': 13, 'heartbeat': 14, 'two_tone_fade': 15,
+    'flash_slow': 16, 'strobe': 16, 'strobe_all': 16, 'grand_finale': 17, 'fireworks': 17, 'paparazzi': 18, 'double_blink': 19,
+    'chase': 20, 'wave_forward': 20, 'wave_reverse': 20, 'baton_chase': 20, 'color_wash_chase': 20,
+    'comet': 21, 'scanner': 22, 'marquee': 23, 'mouse_scamper': 24, 'flashlight': 25,
+    'traveling_wave': 26, 'dual_chase': 27, 'barber_pole': 28, 'triplet_chase': 29, 'spotlight_swap': 30,
+    'color_wipe': 31, 'wipe_bottom_up': 32, 'wipe_top_down': 33, 'wipe_left_right': 34, 'wipe_right_left': 35,
+    'wipe_diag_bl_tr': 36, 'wipe_diag_br_tl': 37, 'wipe_diag_tl_br': 38, 'wipe_diag_tr_bl': 39,
+    'wipe_center_out': 40, 'center_burst': 40, 'converge_center': 40, 'curtain_wipe': 41, 'random_dissolve': 42,
+    'play_own_signature': 100, 'run_solo_show': 101, 'hold_frame': 102
 };
-let fleetCommandSyncMode = true; // Low-bandwidth (~18B) Fleet Command Sync by default
-window.setFleetCommandSyncMode = (enabled) => { fleetCommandSyncMode = !!enabled; };
+let fleetCommandSyncMode = true; // Low-bandwidth (28B Opcode 0x11) Fleet Command Sync by default
+let activeLiveTestBlock = null;
+window.setFleetCommandSyncMode = (enabled) => {
+    fleetCommandSyncMode = !!enabled;
+    const cb = document.getElementById('fleetCommandSyncToggle');
+    if (cb) cb.checked = fleetCommandSyncMode;
+};
+
+function populateFleetBuildingBlockEffectPicker() {
+    const sel = document.getElementById('fleetBbEffectSelect');
+    if (!sel || typeof EFFECT_CATALOG === 'undefined') return;
+    sel.innerHTML = '';
+    const specialGroup = document.createElement('optgroup');
+    specialGroup.label = '🌟 Fleet Directives';
+    [
+        { id: 'play_own_signature', label: "🌟 Play Each Float's Own Signature Effect" },
+        { id: 'run_solo_show', label: "🎬 Run Each Float's Own Solo Show" },
+        { id: 'hold_frame', label: '⏸️ Hold / Freeze Current Frame' }
+    ].forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label;
+        specialGroup.appendChild(opt);
+    });
+    sel.appendChild(specialGroup);
+
+    const genericCats = [
+        { key: 'wipes', label: '🧹 Wipes & Diagonals (12)' },
+        { key: 'chases', label: '🏃 Chases & Waves (11)' },
+        { key: 'glows', label: '🌟 Glows & Ambient (8)' },
+        { key: 'sparkles', label: '✨ Sparkles (5)' },
+        { key: 'flashes', label: '⚡ Flashes & Strobes (4)' },
+        { key: 'utility', label: '🛠️ Utility (3)' }
+    ];
+    genericCats.forEach(cat => {
+        const items = EFFECT_CATALOG.filter(e => e.cat === cat.key);
+        if (!items.length) return;
+        const og = document.createElement('optgroup');
+        og.label = cat.label;
+        items.forEach(e => {
+            const opt = document.createElement('option');
+            opt.value = e.id;
+            opt.textContent = e.label;
+            og.appendChild(opt);
+        });
+        sel.appendChild(og);
+    });
+    sel.value = 'wipe_diag_bl_tr';
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', populateFleetBuildingBlockEffectPicker);
+} else {
+    populateFleetBuildingBlockEffectPicker();
+}
+
+function getFleetBuildingBlockFormConfig() {
+    const eff = document.getElementById('fleetBbEffectSelect')?.value || 'wipe_diag_bl_tr';
+    const shirtMask = parseInt(document.getElementById('fleetBbShirtPreset')?.value || '255', 10);
+    const layerMask = parseInt(document.getElementById('fleetBbLayerMask')?.value || '7', 10);
+    const staggerMode = parseInt(document.getElementById('fleetBbStaggerMode')?.value || '0', 10);
+    const staggerMs = parseInt(document.getElementById('fleetBbStaggerMs')?.value || '180', 10);
+    const paletteMode = parseInt(document.getElementById('fleetBbPaletteMode')?.value || '0', 10);
+    const colorA = document.getElementById('fleetBbColorA')?.value || '#ffc107';
+    const colorB = document.getElementById('fleetBbColorB')?.value || '#28c8ff';
+    return {
+        effect: eff,
+        shirtMask,
+        layerMask,
+        staggerMode,
+        staggerMs,
+        paletteMode,
+        colorA,
+        colorB,
+        bpm: Math.round(params.speedBpm || 120),
+        direction: params.direction || 1
+    };
+}
+
+function setFleetCmdErrorBanner(msg) {
+    const el = document.getElementById('fleetCmdErrorBanner');
+    if (!el) return;
+    if (msg) {
+        el.textContent = `⚠️ Stream Command Error: ${msg}`;
+        el.style.display = 'block';
+    } else {
+        el.style.display = 'none';
+    }
+}
+
+async function sendFleetBuildingBlockLiveNow() {
+    const cfg = getFleetBuildingBlockFormConfig();
+    activeLiveTestBlock = { ...cfg, startedAt: performance.now() };
+    const cA = (typeof hexToRgb === 'function' ? hexToRgb(cfg.colorA) : null) || { r: 255, g: 193, b: 7 };
+    const cB = (typeof hexToRgb === 'function' ? hexToRgb(cfg.colorB) : null) || { r: 40, g: 200, b: 255 };
+    const effectId = (EFFECT_ID_MAP[cfg.effect] !== undefined) ? EFFECT_ID_MAP[cfg.effect] : 3;
+    try {
+        const res = await fetch('/api/stream_command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                targetIp: wifiTargetIp,
+                commands: [{
+                    version: 2,
+                    shirtMask: cfg.shirtMask,
+                    effectId,
+                    layerMask: cfg.layerMask,
+                    paletteMode: cfg.paletteMode,
+                    colorA: [cA.r, cA.g, cA.b],
+                    colorB: [cB.r, cB.g, cB.b],
+                    bpm: cfg.bpm,
+                    direction: cfg.direction,
+                    staggerMode: cfg.staggerMode,
+                    staggerMs: cfg.staggerMs,
+                    sharedClockMs: Math.floor(performance.now()),
+                    envelope: 255,
+                    active: true
+                }]
+            })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText})`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Unknown server error');
+        setFleetCmdErrorBanner(null);
+        showToast(`⚡ Sent 28B Command v2 (${cfg.effect}, ${data.bytes}B) to ${data.targetIp}!`);
+    } catch (err) {
+        setFleetCmdErrorBanner(err.message);
+        showToast(`⚠️ Stream Command failed: ${err.message}`);
+    }
+}
+window.sendFleetBuildingBlockLiveNow = sendFleetBuildingBlockLiveNow;
+
+function addFleetBuildingBlockToShow() {
+    if (!activeFleetShow || !Array.isArray(activeFleetShow.blocks)) return;
+    const cfg = getFleetBuildingBlockFormConfig();
+    const lastEnd = activeFleetShow.blocks.reduce((acc, b) => Math.max(acc, (b.startTime || 0) + (b.duration || 2)), 0);
+    const newBlock = {
+        id: 'bb_' + Date.now(),
+        type: 'building_block',
+        name: `🧱 ${cfg.effect.replace(/_/g, ' ')}`,
+        startTime: Number(lastEnd.toFixed(1)),
+        duration: 4.0,
+        params: cfg
+    };
+    activeFleetShow.blocks.push(newBlock);
+    activeFleetShow.totalDuration = Math.max(activeFleetShow.totalDuration || 30, newBlock.startTime + newBlock.duration);
+    isFleetShowDirty = true;
+    if (typeof renderFleetTimelineBlocks === 'function') renderFleetTimelineBlocks();
+    if (typeof renderFleetBlocksList === 'function') renderFleetBlocksList();
+    showToast(`➕ Added "${newBlock.name}" (${newBlock.duration}s) to Fleet Show!`);
+}
+window.addFleetBuildingBlockToShow = addFleetBuildingBlockToShow;
 
 async function sendLivePixelFrame(timeMs) {
     if (!isWifiStreaming || isSendingFrame) return;
     const isFleetMode = (currentView === 'fleet') || fleetShowActive;
 
-    // Low-Bandwidth Command Sync for Fleet Mode (~18 bytes every 250ms instead of 8KB/frame)
+    // Low-Bandwidth Command Sync v2 (Opcode 0x11 — 28 bytes every 250ms instead of 8KB/frame)
     if (isFleetMode && fleetCommandSyncMode) {
         if (timeMs - lastWifiStreamTime < 250) return;
         lastWifiStreamTime = timeMs;
         isSendingFrame = true;
         try {
-            let effName = activePattern || 'steady_sparkle';
-            let elapsedMs = Math.floor(timeMs);
-            if (fleetShowActive && typeof activeFleetShow !== 'undefined' && activeFleetShow && Array.isArray(activeFleetShow.blocks)) {
-                elapsedMs = Math.floor((fleetShowElapsedSec || 0) * 1000);
-                const activeBlk = activeFleetShow.blocks.find(b => fleetShowElapsedSec >= b.startTime && fleetShowElapsedSec < (b.startTime + b.duration));
-                if (activeBlk && activeBlk.effect) effName = activeBlk.effect;
+            let cmd = {
+                version: 2,
+                shirtMask: 255,
+                effectId: EFFECT_ID_MAP[activePattern] ?? 3,
+                layerMask: 7,
+                paletteMode: 0,
+                colorA: [255, 193, 7],
+                colorB: [40, 200, 255],
+                bpm: Math.round(params.speedBpm || 120),
+                direction: params.direction || 1,
+                staggerMode: 0,
+                staggerMs: 0,
+                sharedClockMs: Math.floor(timeMs),
+                envelope: 255,
+                active: true
+            };
+
+            if (fleetShowActive && typeof getActiveFleetBlock === 'function') {
+                const activeInfo = getActiveFleetBlock(fleetShowElapsedSec || 0);
+                if (activeInfo && activeInfo.block) {
+                    const b = activeInfo.block;
+                    cmd.sharedClockMs = Math.floor((activeInfo.localT || 0) * 1000);
+                    if (b.type === 'building_block' && b.params) {
+                        const bp = b.params;
+                        const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
+                        const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
+                        cmd.shirtMask = bp.shirtMask ?? 255;
+                        cmd.effectId = EFFECT_ID_MAP[bp.effect] ?? 3;
+                        cmd.layerMask = bp.layerMask ?? 7;
+                        cmd.paletteMode = bp.paletteMode ?? 0;
+                        cmd.colorA = [cA.r, cA.g, cA.b];
+                        cmd.colorB = [cB.r, cB.g, cB.b];
+                        cmd.bpm = bp.bpm || 120;
+                        cmd.direction = bp.direction || 1;
+                        cmd.staggerMode = bp.staggerMode || 0;
+                        cmd.staggerMs = bp.staggerMs || 0;
+                    } else {
+                        cmd.effectId = EFFECT_ID_MAP[b.type] ?? 3;
+                    }
+                }
+            } else if (activeLiveTestBlock) {
+                const bp = activeLiveTestBlock;
+                const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
+                const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
+                cmd.shirtMask = bp.shirtMask ?? 255;
+                cmd.effectId = EFFECT_ID_MAP[bp.effect] ?? 3;
+                cmd.layerMask = bp.layerMask ?? 7;
+                cmd.paletteMode = bp.paletteMode ?? 0;
+                cmd.colorA = [cA.r, cA.g, cA.b];
+                cmd.colorB = [cB.r, cB.g, cB.b];
+                cmd.bpm = bp.bpm || 120;
+                cmd.direction = bp.direction || 1;
+                cmd.staggerMode = bp.staggerMode || 0;
+                cmd.staggerMs = bp.staggerMs || 0;
             }
-            const effectId = (COMMAND_SYNC_EFFECT_MAP[effName] !== undefined) ? COMMAND_SYNC_EFFECT_MAP[effName] : 2;
-            await fetch('/api/stream_command', {
+
+            const res = await fetch('/api/stream_command', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    targetIp: wifiTargetIp,
-                    commands: [{
-                        floatId: 0,
-                        effectId: effectId,
-                        bpm: Math.round(params.speedBpm || 120),
-                        direction: params.direction || 1,
-                        elapsedMs: elapsedMs,
-                        active: true,
-                        useCustomColor: false
-                    }]
-                })
+                body: JSON.stringify({ targetIp: wifiTargetIp, commands: [cmd] })
             });
+            if (!res.ok) {
+                setFleetCmdErrorBanner(`HTTP ${res.status} — restart simulator.py to enable /api/stream_command`);
+            } else {
+                const data = await res.json();
+                if (!data.success) setFleetCmdErrorBanner(data.error || 'Command rejected');
+                else setFleetCmdErrorBanner(null);
+            }
         } catch (e) {
-            // Silently ignore transient network errors
+            setFleetCmdErrorBanner(e.message || 'Network error');
         } finally {
             isSendingFrame = false;
         }

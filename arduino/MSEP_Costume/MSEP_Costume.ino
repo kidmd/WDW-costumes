@@ -24,6 +24,7 @@
 #if __has_include("fleet_palettes.h")
 #include "fleet_palettes.h"
 #endif
+#include "shared_effects.h"
 
 // In dedicated multi-float fleet builds, disable single-costume custom palette override
 // so that each float cleanly compiles with its own authentic 100-LED array from fleet_palettes.h
@@ -4466,73 +4467,114 @@ void setup() {
 // ============================================================================
 // MAIN LOOP: AUTO-SWITCHES BETWEEN SIMULATOR STREAM & ESP-NOW PARADE FLEET
 // ============================================================================
-// Live Wi-Fi Command-Based Streaming State (Opcode 0x10 — ~18 bytes/packet, 60 FPS local render)
+// Live Wi-Fi Command-Based Streaming State (Opcode 0x10 & 0x11 — 28 bytes/packet, 60 FPS local render)
 static bool liveCommandActive = false;
 static uint32_t liveCommandLastRxMs = 0;
-static uint8_t liveCommandEffectId = 0;
-static CRGB liveCommandColor = CRGB(255, 214, 110);
-static uint16_t liveCommandBpm = 120;
-static int8_t liveCommandDir = 1;
-static uint32_t liveCommandElapsedMs = 0;
-static uint8_t liveCommandFlags = 0;
+static FleetCommandBlock liveCmdBlock = {
+    0xFF, EFF_STEADY_SPARKLE, LAYER_ALL, PALETTE_FLOAT_THEME,
+    CRGB(255, 214, 110), CRGB(40, 200, 255), 120, 1,
+    STAGGER_NONE, 0, 0, 255, 0x01
+};
 
-void renderLiveCommandFrame(uint32_t now) {
-    uint32_t tMs = liveCommandElapsedMs + (now - liveCommandLastRxMs);
-    float beatMs = 60000.0f / (float)max((uint16_t)20, liveCommandBpm);
-    float normTime = (float)tMs / beatMs;
-    CRGB baseCol = (liveCommandFlags & 0x02) ? liveCommandColor : STANDARD_FLEET_COLORS[(myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0];
-    uint16_t count = isCurrentFloatMatrix16x16() ? 256 : FRONT_LEDS;
+void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32_t rxMs) {
+    // Special directives (100..102)
+    if (blk.effectId == EFF_HOLD_FRAME) {
+        delay(15);
+        return;
+    }
+    if (blk.effectId == EFF_PLAY_OWN_SIGNATURE || blk.effectId == EFF_RUN_SOLO_SHOW) {
+        runAutonomousShowSequence(now);
+        return;
+    }
+
+    // Shirt targeting bitmask (bits 0..7 = Floats 1..8)
+    uint8_t myBit = (myFloatNumber >= 1 && myFloatNumber <= 8) ? (1U << (myFloatNumber - 1)) : 0xFF;
+    bool targeted = (blk.shirtMask == 0xFF) || ((blk.shirtMask & myBit) != 0);
+    if (!targeted) {
+        if (blk.flags & 0x02) {
+            runAutonomousShowSequence(now);
+            return;
+        }
+        fill_solid(leds, MAX_LEDS_CAPACITY, CRGB::Black);
+        FastLED.show();
+        delay(15);
+        return;
+    }
+
+    // Float index for stagger & theme (Mickey #8 mirrors Snail slot 3)
+    uint8_t floatIdx = (myFloatNumber == 8) ? 3 : ((myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0);
+    uint32_t clockMs = blk.sharedClockMs + (now - rxMs);
+    int32_t staggerOffset = computeShirtStaggerOffsetMs(floatIdx, blk.staggerMode, blk.staggerMs, clockMs, blk.bpm);
+    uint32_t effTimeMs = ((int32_t)clockMs > staggerOffset) ? (uint32_t)((int32_t)clockMs - staggerOffset) : 0;
+
+    // Resolve Palette Mode (0..4)
+    CRGB themeCol = STANDARD_FLEET_COLORS[floatIdx % 7];
+    CRGB colA = themeCol;
+    CRGB colB = blk.colorB;
+    if (blk.paletteMode == PALETTE_COLOR_A) {
+        colA = blk.colorA;
+        colB = blk.colorA;
+    } else if (blk.paletteMode == PALETTE_DUAL_AB) {
+        colA = blk.colorA;
+        colB = blk.colorB;
+    } else if (blk.paletteMode == PALETTE_RAINBOW_SHIRT) {
+        colA = CHSV((uint8_t)(floatIdx * 36), 255, 255);
+        colB = CHSV((uint8_t)(floatIdx * 36 + 128), 255, 255);
+    } else if (blk.paletteMode == PALETTE_STARLIGHT_WHT) {
+        colA = CRGB(255, 232, 185);
+        colB = CRGB(255, 200, 120);
+    }
+
+    bool doFront = (blk.layerMask & LAYER_FRONT_PANEL) != 0;
+    bool doBack  = (blk.layerMask & LAYER_BACK_PANEL) != 0;
+    bool doFairy = (blk.layerMask & LAYER_FAIRY_LIGHTS) != 0;
 
     fill_solid(leds, MAX_LEDS_CAPACITY, CRGB::Black);
-    for (uint16_t i = 0; i < count; i++) {
-        uint8_t row = i / 16;
-        uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
-        float nx = (float)col / 15.0f;
-        float ny = (float)row / 15.0f;
-        float u = 0.0f;
-        CRGB c = baseCol;
+    uint16_t count = isCurrentFloatMatrix16x16() ? 256 : FRONT_LEDS;
 
-        if (liveCommandEffectId == 0) {
-            c = CRGB::Black;
-        } else if (liveCommandEffectId == 1) {
-            c = baseCol;
-        } else if (liveCommandEffectId == 2) {
-            c = baseCol;
-            if (random8() < 14) c = CRGB::White;
-        } else if (liveCommandEffectId == 3) {
-            uint8_t br = 70 + (uint8_t)(185.0f * (0.5f + 0.5f * sinf(normTime * 3.14159f)));
-            c.nscale8_video(br);
-        } else if (liveCommandEffectId == 4) {
-            float pos = (float)i / (float)max((uint16_t)1, count);
-            float head = fmodf(normTime * 0.4f, 1.0f);
-            if (liveCommandDir < 0) head = 1.0f - head;
-            float d = fabsf(pos - head);
-            if (d > 0.5f) d = 1.0f - d;
-            uint8_t br = (d < 0.12f) ? (uint8_t)(255.0f * (1.0f - d / 0.12f)) : 35;
-            c.nscale8_video(br);
-        } else if (liveCommandEffectId == 5) {
-            c = CHSV((uint8_t)((tMs / 12) + (i * 255 / max((uint16_t)1, count))), 255, 255);
-        } else if (liveCommandEffectId == 6) {
-            bool on = ((int)(normTime * 2.0f) % 2) == 0;
-            c = on ? baseCol : CRGB::Black;
-        } else {
-            if (liveCommandEffectId == 7) u = 1.0f - ny;
-            else if (liveCommandEffectId == 8) u = ny;
-            else if (liveCommandEffectId == 9) u = nx;
-            else if (liveCommandEffectId == 10) u = 1.0f - nx;
-            else if (liveCommandEffectId == 11) u = (nx + (1.0f - ny)) * 0.5f;
-            else if (liveCommandEffectId == 12) u = ((1.0f - nx) + (1.0f - ny)) * 0.5f;
-            else if (liveCommandEffectId == 13) u = (nx + ny) * 0.5f;
-            else if (liveCommandEffectId == 14) u = ((1.0f - nx) + ny) * 0.5f;
-            else u = fminf(1.0f, hypotf(nx - 0.5f, ny - 0.5f) / 0.71f);
-            if (liveCommandDir < 0) u = 1.0f - u;
-            float p = fmodf(normTime * 0.25f, 1.0f);
-            bool lit = (p < 0.5f) ? (u <= (p / 0.5f)) : (u > ((p - 0.5f) / 0.5f));
-            c = lit ? baseCol : CRGB::Black;
+    // 1. Front Panel (0..count-1)
+    if (doFront) {
+        for (uint16_t i = 0; i < count && i < MAX_LEDS_CAPACITY; i++) {
+            uint8_t row = i / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
+            float nx = (float)col / 15.0f;
+            float ny = (float)row / 15.0f;
+            CRGB c = evalSharedEffectPixel(blk.effectId, i, count, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, false);
+            if (blk.envelope < 255) c.nscale8_video(blk.envelope);
+            leds[i] = c;
         }
-        leds[i] = c;
     }
-    duplicateFrontToBack(true);
+
+    // 2. Back Panel (281..536 in 562-LED mode, or mirrored when doBack && !doFront)
+#if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
+    if (doBack && MAX_LEDS_CAPACITY >= 537) {
+        for (uint16_t i = 0; i < 256; i++) {
+            uint8_t row = i / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
+            float nx = (float)col / 15.0f;
+            float ny = (float)row / 15.0f;
+            CRGB c = evalSharedEffectPixel(blk.effectId, i, 256, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, false);
+            if (blk.envelope < 255) c.nscale8_video(blk.envelope);
+            leds[281 + i] = c;
+        }
+    }
+    // 3. 50 Side Fairy Lights (256..280 Right, 537..561 Left)
+    if (doFairy && MAX_LEDS_CAPACITY >= 562) {
+        for (uint16_t k = 0; k < 25; k++) {
+            float fy = 1.0f - ((float)k / 24.0f);
+            CRGB cR = evalSharedEffectPixel(blk.effectId, 256 + k, 562, 0.12f, fy, effTimeMs, blk.bpm, blk.direction, colA, colB, true);
+            CRGB cL = evalSharedEffectPixel(blk.effectId, 537 + k, 562, 0.88f, fy, effTimeMs, blk.bpm, blk.direction, colA, colB, true);
+            if (blk.envelope < 255) { cR.nscale8_video(blk.envelope); cL.nscale8_video(blk.envelope); }
+            leds[256 + k] = cR;
+            leds[537 + k] = cL;
+        }
+    }
+#else
+    if (doBack) {
+        duplicateFrontToBack(true);
+    }
+#endif
+
     FastLED.show();
     delay(15);
 }
@@ -4942,23 +4984,51 @@ void loop() {
                     pIdx = 8;
                     frameAccepted = true;
                 }
+            } else if (buffer[4] == 0x11 && len >= 27) {
+                // Opcode 0x11: Fleet Building-Block Command v2 (28 bytes — 43 generic effects + stagger/layer/palette/envelope)
+                uint8_t flags = buffer[26];
+                if (flags & 0x01) {
+                    liveCommandActive = true;
+                    liveCommandLastRxMs = now;
+                    liveCmdBlock.shirtMask     = buffer[5];
+                    liveCmdBlock.effectId      = buffer[6];
+                    liveCmdBlock.layerMask     = buffer[7];
+                    liveCmdBlock.paletteMode   = buffer[8];
+                    liveCmdBlock.colorA        = CRGB(buffer[9], buffer[10], buffer[11]);
+                    liveCmdBlock.colorB        = CRGB(buffer[12], buffer[13], buffer[14]);
+                    liveCmdBlock.bpm           = ((uint16_t)buffer[15] << 8) | buffer[16];
+                    liveCmdBlock.direction     = (buffer[17] == 0xFF) ? -1 : 1;
+                    liveCmdBlock.staggerMode   = buffer[18];
+                    liveCmdBlock.staggerMs     = ((uint16_t)buffer[19] << 8) | buffer[20];
+                    liveCmdBlock.sharedClockMs = ((uint32_t)buffer[21] << 24) | ((uint32_t)buffer[22] << 16) | ((uint32_t)buffer[23] << 8) | (uint32_t)buffer[24];
+                    liveCmdBlock.envelope      = buffer[25];
+                    liveCmdBlock.flags         = flags;
+                } else {
+                    liveCommandActive = false;
+                }
+                continue;
             } else if (buffer[4] == 0x10 && len >= 18) {
-                // Opcode 0x10: Low-Bandwidth Command-Based Fleet Streaming (~18 bytes)
+                // Opcode 0x10: Backward-compatible v1 command packet (18 bytes)
                 uint8_t targetFloatId = buffer[5];
-                if (targetFloatId == 0 || targetFloatId == myFloatNumber) {
-                    uint8_t flags = buffer[17];
-                    if (flags & 0x01) {
-                        liveCommandActive = true;
-                        liveCommandLastRxMs = now;
-                        liveCommandEffectId = buffer[6];
-                        liveCommandColor = CRGB(buffer[7], buffer[8], buffer[9]);
-                        liveCommandBpm = ((uint16_t)buffer[10] << 8) | buffer[11];
-                        liveCommandDir = (buffer[12] == 0xFF) ? -1 : 1;
-                        liveCommandElapsedMs = ((uint32_t)buffer[13] << 24) | ((uint32_t)buffer[14] << 16) | ((uint32_t)buffer[15] << 8) | (uint32_t)buffer[16];
-                        liveCommandFlags = flags;
-                    } else {
-                        liveCommandActive = false;
-                    }
+                uint8_t flags = buffer[17];
+                if (flags & 0x01) {
+                    liveCommandActive = true;
+                    liveCommandLastRxMs = now;
+                    liveCmdBlock.shirtMask     = (targetFloatId == 0) ? 0xFF : (1U << (targetFloatId - 1));
+                    liveCmdBlock.effectId      = buffer[6];
+                    liveCmdBlock.layerMask     = LAYER_ALL;
+                    liveCmdBlock.paletteMode   = (flags & 0x02) ? PALETTE_COLOR_A : PALETTE_FLOAT_THEME;
+                    liveCmdBlock.colorA        = CRGB(buffer[7], buffer[8], buffer[9]);
+                    liveCmdBlock.colorB        = liveCmdBlock.colorA;
+                    liveCmdBlock.bpm           = ((uint16_t)buffer[10] << 8) | buffer[11];
+                    liveCmdBlock.direction     = (buffer[12] == 0xFF) ? -1 : 1;
+                    liveCmdBlock.staggerMode   = STAGGER_NONE;
+                    liveCmdBlock.staggerMs     = 0;
+                    liveCmdBlock.sharedClockMs = ((uint32_t)buffer[13] << 24) | ((uint32_t)buffer[14] << 16) | ((uint32_t)buffer[15] << 8) | (uint32_t)buffer[16];
+                    liveCmdBlock.envelope      = 255;
+                    liveCmdBlock.flags         = flags;
+                } else {
+                    liveCommandActive = false;
                 }
                 continue;
             } else if (buffer[4] == 0x03 && len >= 6) {
@@ -5099,8 +5169,8 @@ void loop() {
                 currentStandaloneMode = previousStandaloneMode;
                 Serial.printf("[FLEET] %u ms Fleet Routine finished -> auto-returned to individual program.\n", FLEET_ROUTINE_TOTAL_MS);
             }
-        } else if (liveCommandActive && (now - liveCommandLastRxMs) < 2000) {
-            renderLiveCommandFrame(now);
+        } else if (liveCommandActive && (now - liveCommandLastRxMs) < 2500) {
+            renderFleetBuildingBlock(liveCmdBlock, now, liveCommandLastRxMs);
         } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
             runAutonomousShowSequence(now);
         } else {

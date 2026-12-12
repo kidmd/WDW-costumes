@@ -93,6 +93,15 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - Fleet Building Blocks v2 (All 43 Generic Solo Effects + Opcode `0x11` 28-Byte Sync)
+- **Shared 43-Effect Firmware Engine (`include/effect_ids.h`, `include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
+  - Created a single canonical effect ID table (`include/effect_ids.h`, 43 generic solo effects + 3 Fleet directives: `PLAY_OWN_SIGNATURE`, `RUN_SOLO_SHOW`, `HOLD_FRAME`) and shared FastLED evaluator (`include/shared_effects.h`) mirrored to Arduino IDE (`arduino/MSEP_Costume/`).
+  - Upgraded command streaming to **Opcode `0x11` (28 bytes)** supporting **Shirt Targeting Bitmask** (1–8), **Per-Shirt Stagger** (Forward, Reverse, Center-Out, Ping-Pong), **Layer Targeting** (Front Panel, Back Panel, Fairy Lights), **5 Palette Modes** (Own Float Theme, Color A, Dual A/B, Rainbow/Shirt, Starlight White), **Intensity Envelope**, and **Shared Clock** phase-lock—while preserving backward-compatible `Opcode 0x10`.
+  - **Build & Memory Verification:** PlatformIO `esp32dev` build `SUCCESS` — RAM `16.3%` (`53,292 / 327,680 B`), Flash `65.7%` (`860,585 / 1,310,720 B`, only `+5.3 KB` for all 43 effects!).
+- **Simulator Fleet Building Blocks UI & ROM Export (`simulator.py`, `simulator/app.js`, `simulator/index.html`):**
+  - Replaced the stale port-8000 server process so `/api/stream_command` serves live 28-byte v2 (`0x11`) and 18-byte v1 (`0x10`) packets, and added a visible `#fleetCmdErrorBanner` if any command POST fails.
+  - Added the **🧱 Fleet Building Blocks** panel in the Fleet tab (`app.js?v=189`) with all 43 generic effects + directives, shirt/layer/stagger/palette controls, **⚡ Test Live Now**, **➕ Add to Show** (live Fleet canvas preview), and direct **C++ ROM Export** via `renderFleetBuildingBlock()`.
+
 ### December 12, 2026 - Low-Bandwidth Command-Based Fleet Live Streaming (Opcode `0x10`)
 - **18-Byte UDP Command Streaming (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator.py`, `simulator/app.js`):**
   - Added Opcode `0x10` (`renderLiveCommandFrame()`) to both ESP32 firmware targets so any shirt renders solo/universal building-block effects (off/blackout, steady, sparkle, pulse, chase, rainbow, strobe, and all 9 directional/diagonal/radial wipes) locally at **60+ FPS** from a single **18-byte** UDP command packet.

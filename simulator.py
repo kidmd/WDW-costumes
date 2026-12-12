@@ -1191,57 +1191,6 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                 "error": str(e)
             }).encode("utf-8"))
 
-    def handle_stream_command(self):
-        try:
-            content_length = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_length).decode("utf-8")
-            payload = json.loads(body)
-            target_ip = (payload.get("targetIp") or "255.255.255.255").strip() or "255.255.255.255"
-            commands = payload.get("commands")
-            if not isinstance(commands, list):
-                commands = [payload]
-
-            total_bytes = 0
-            for cmd in commands:
-                float_id = max(0, min(255, int(cmd.get("floatId", 0))))
-                effect_id = max(0, min(255, int(cmd.get("effectId", 1))))
-                r = max(0, min(255, int(cmd.get("r", 255))))
-                g = max(0, min(255, int(cmd.get("g", 214))))
-                b = max(0, min(255, int(cmd.get("b", 110))))
-                bpm = max(20, min(300, int(cmd.get("bpm", 120))))
-                direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
-                elapsed_ms = max(0, int(cmd.get("elapsedMs", 0))) & 0xFFFFFFFF
-                flags = 0x01 if cmd.get("active", True) else 0x00
-                if cmd.get("useCustomColor", False):
-                    flags |= 0x02
-
-                pkt = bytearray([
-                    ord("M"), ord("S"), ord("E"), ord("P"), 0x10,
-                    float_id, effect_id, r, g, b,
-                    (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
-                    (elapsed_ms >> 24) & 0xFF, (elapsed_ms >> 16) & 0xFF,
-                    (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
-                    flags
-                ])
-                udp_socket.sendto(bytes(pkt), (target_ip, UDP_STREAM_PORT))
-                total_bytes += len(pkt)
-
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({
-                "success": True,
-                "mode": "command",
-                "commandsSent": len(commands),
-                "bytes": total_bytes,
-                "targetIp": target_ip
-            }).encode("utf-8"))
-        except Exception as e:
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
-
     def _send_msep_udp_frame(self, pixels, target_ip, float_id=None):
         rgb_bytes = bytearray()
         if pixels and isinstance(pixels[0], int):
@@ -1354,26 +1303,57 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
 
             total_bytes = 0
             for cmd in commands:
-                float_id = max(0, min(255, int(cmd.get("floatId", 0))))
-                effect_id = max(0, min(255, int(cmd.get("effectId", 1))))
-                r = max(0, min(255, int(cmd.get("r", 255))))
-                g = max(0, min(255, int(cmd.get("g", 214))))
-                b = max(0, min(255, int(cmd.get("b", 110))))
-                bpm = max(20, min(300, int(cmd.get("bpm", 120))))
-                direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
-                elapsed_ms = max(0, int(cmd.get("elapsedMs", 0))) & 0xFFFFFFFF
-                flags = 0x01 if cmd.get("active", True) else 0x00
-                if cmd.get("useCustomColor", False):
-                    flags |= 0x02
+                use_v2 = (cmd.get("version") == 2) or ("shirtMask" in cmd) or ("staggerMode" in cmd) or ("layerMask" in cmd)
+                if use_v2:
+                    shirt_mask = max(0, min(255, int(cmd.get("shirtMask", 0xFF))))
+                    effect_id = max(0, min(255, int(cmd.get("effectId", 3))))
+                    layer_mask = max(0, min(7, int(cmd.get("layerMask", 0x07))))
+                    palette_mode = max(0, min(4, int(cmd.get("paletteMode", 0))))
+                    col_a = cmd.get("colorA") or [cmd.get("r", 255), cmd.get("g", 214), cmd.get("b", 110)]
+                    col_b = cmd.get("colorB") or [40, 200, 255]
+                    ra, ga, ba = [max(0, min(255, int(c))) for c in col_a[:3]]
+                    rb, gb, bb = [max(0, min(255, int(c))) for c in col_b[:3]]
+                    bpm = max(20, min(300, int(cmd.get("bpm", 120))))
+                    direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
+                    stagger_mode = max(0, min(4, int(cmd.get("staggerMode", 0))))
+                    stagger_ms = max(0, min(65535, int(cmd.get("staggerMs", 0))))
+                    clock_ms = max(0, int(cmd.get("sharedClockMs", cmd.get("elapsedMs", 0)))) & 0xFFFFFFFF
+                    envelope = max(0, min(255, int(cmd.get("envelope", 255))))
+                    flags = 0x01 if cmd.get("active", True) else 0x00
+                    if cmd.get("holdBaselineWhenUnmasked", False):
+                        flags |= 0x02
 
-                pkt = bytearray([
-                    ord("M"), ord("S"), ord("E"), ord("P"), 0x10,
-                    float_id, effect_id, r, g, b,
-                    (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
-                    (elapsed_ms >> 24) & 0xFF, (elapsed_ms >> 16) & 0xFF,
-                    (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
-                    flags
-                ])
+                    pkt = bytearray([
+                        ord("M"), ord("S"), ord("E"), ord("P"), 0x11,
+                        shirt_mask, effect_id, layer_mask, palette_mode,
+                        ra, ga, ba, rb, gb, bb,
+                        (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
+                        stagger_mode, (stagger_ms >> 8) & 0xFF, stagger_ms & 0xFF,
+                        (clock_ms >> 24) & 0xFF, (clock_ms >> 16) & 0xFF,
+                        (clock_ms >> 8) & 0xFF, clock_ms & 0xFF,
+                        envelope, flags, 0x00
+                    ])
+                else:
+                    float_id = max(0, min(255, int(cmd.get("floatId", 0))))
+                    effect_id = max(0, min(255, int(cmd.get("effectId", 1))))
+                    r = max(0, min(255, int(cmd.get("r", 255))))
+                    g = max(0, min(255, int(cmd.get("g", 214))))
+                    b = max(0, min(255, int(cmd.get("b", 110))))
+                    bpm = max(20, min(300, int(cmd.get("bpm", 120))))
+                    direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
+                    elapsed_ms = max(0, int(cmd.get("elapsedMs", 0))) & 0xFFFFFFFF
+                    flags = 0x01 if cmd.get("active", True) else 0x00
+                    if cmd.get("useCustomColor", False):
+                        flags |= 0x02
+
+                    pkt = bytearray([
+                        ord("M"), ord("S"), ord("E"), ord("P"), 0x10,
+                        float_id, effect_id, r, g, b,
+                        (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
+                        (elapsed_ms >> 24) & 0xFF, (elapsed_ms >> 16) & 0xFF,
+                        (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
+                        flags
+                    ])
                 udp_socket.sendto(bytes(pkt), (target_ip, UDP_STREAM_PORT))
                 total_bytes += len(pkt)
 
@@ -1532,57 +1512,6 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                 "error": str(e)
             }).encode("utf-8"))
 
-    def handle_stream_command(self):
-        try:
-            content_length = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_length).decode("utf-8")
-            payload = json.loads(body)
-            target_ip = (payload.get("targetIp") or "255.255.255.255").strip() or "255.255.255.255"
-            commands = payload.get("commands")
-            if not isinstance(commands, list):
-                commands = [payload]
-
-            total_bytes = 0
-            for cmd in commands:
-                float_id = max(0, min(255, int(cmd.get("floatId", 0))))
-                effect_id = max(0, min(255, int(cmd.get("effectId", 1))))
-                r = max(0, min(255, int(cmd.get("r", 255))))
-                g = max(0, min(255, int(cmd.get("g", 214))))
-                b = max(0, min(255, int(cmd.get("b", 110))))
-                bpm = max(20, min(300, int(cmd.get("bpm", 120))))
-                direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
-                elapsed_ms = max(0, int(cmd.get("elapsedMs", 0))) & 0xFFFFFFFF
-                flags = 0x01 if cmd.get("active", True) else 0x00
-                if cmd.get("useCustomColor", False):
-                    flags |= 0x02
-
-                pkt = bytearray([
-                    ord("M"), ord("S"), ord("E"), ord("P"), 0x10,
-                    float_id, effect_id, r, g, b,
-                    (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
-                    (elapsed_ms >> 24) & 0xFF, (elapsed_ms >> 16) & 0xFF,
-                    (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
-                    flags
-                ])
-                udp_socket.sendto(bytes(pkt), (target_ip, UDP_STREAM_PORT))
-                total_bytes += len(pkt)
-
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({
-                "success": True,
-                "mode": "command",
-                "commandsSent": len(commands),
-                "bytes": total_bytes,
-                "targetIp": target_ip
-            }).encode("utf-8"))
-        except Exception as e:
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
-
     def handle_flash_panel_test(self):
         try:
             port = get_connected_esp32_port()
@@ -1670,57 +1599,6 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                 "success": False,
                 "error": str(e)
             }).encode("utf-8"))
-
-    def handle_stream_command(self):
-        try:
-            content_length = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_length).decode("utf-8")
-            payload = json.loads(body)
-            target_ip = (payload.get("targetIp") or "255.255.255.255").strip() or "255.255.255.255"
-            commands = payload.get("commands")
-            if not isinstance(commands, list):
-                commands = [payload]
-
-            total_bytes = 0
-            for cmd in commands:
-                float_id = max(0, min(255, int(cmd.get("floatId", 0))))
-                effect_id = max(0, min(255, int(cmd.get("effectId", 1))))
-                r = max(0, min(255, int(cmd.get("r", 255))))
-                g = max(0, min(255, int(cmd.get("g", 214))))
-                b = max(0, min(255, int(cmd.get("b", 110))))
-                bpm = max(20, min(300, int(cmd.get("bpm", 120))))
-                direction = 0xFF if int(cmd.get("direction", 1)) < 0 else 0x01
-                elapsed_ms = max(0, int(cmd.get("elapsedMs", 0))) & 0xFFFFFFFF
-                flags = 0x01 if cmd.get("active", True) else 0x00
-                if cmd.get("useCustomColor", False):
-                    flags |= 0x02
-
-                pkt = bytearray([
-                    ord("M"), ord("S"), ord("E"), ord("P"), 0x10,
-                    float_id, effect_id, r, g, b,
-                    (bpm >> 8) & 0xFF, bpm & 0xFF, direction,
-                    (elapsed_ms >> 24) & 0xFF, (elapsed_ms >> 16) & 0xFF,
-                    (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
-                    flags
-                ])
-                udp_socket.sendto(bytes(pkt), (target_ip, UDP_STREAM_PORT))
-                total_bytes += len(pkt)
-
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({
-                "success": True,
-                "mode": "command",
-                "commandsSent": len(commands),
-                "bytes": total_bytes,
-                "targetIp": target_ip
-            }).encode("utf-8"))
-        except Exception as e:
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
 
     def handle_build_fleet_binaries(self):
         try:
