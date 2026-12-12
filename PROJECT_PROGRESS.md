@@ -93,6 +93,21 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - 8-Shirt Live Wi-Fi Streaming & Sideline Mickey Photographer (#8) Snail-Locked Fleet Sync
+- **Mickey Photographer (#8) on the Fleet Canvas (`simulator/app.js`, `simulator/index.html`):**
+  - Added Photographer Brother's smaller **📸 Mickey Photographer (#8)** shirt on a dedicated lower row directly beneath **Runner #04 (*The Spinning Snail*)** and cleanly above the Master Timeline, linked by a subtle vertical dashed sync tether.
+  - Renders Mickey's true-to-scale `176×176mm` front-only 16×16 matrix plate (no race bib, no side fairy lights; plain black back in Back View), running his 30s Camera Show (`mickey_photo_shoot` → `mickey_paparazzi` → `mickey_ambient_flash`) in Baseline mode and locking **1:1 onto Snail's exact slot (`slot 3` / Float 4)** during **30s Fleet Shows** and **4s Rapid Roll Call** (double-clicking Mickey jumps directly to Mickey in Single View).
+- **8-Shirt Multi-Float Live Wi-Fi Streaming at 20 FPS (`simulator/app.js`, `simulator.py`):**
+  - Upgraded `sendLivePixelFrame()` from legacy 100-LED arrays to hardware-calibrated **562 / 306 / 256-LED** multi-float frames across **all 8 shirts** simultaneously at a smooth **20 FPS** (`8,034 B/frame` across 9 sub-MTU UDP packets):
+    - **Float 1 (`floatId = 1`):** Full 562-LED dual-panel frame (Opcode `0x04` Casey Jr. back + Opcode `0x02` Title Drum front & 50 fairy lights).
+    - **Floats 2–7 (`floatId = 2..7`):** Compact 306-LED single-packet frames (256 front matrix mirrored by ESP32 + 50 side fairy lights).
+    - **Shirt 8 (`floatId = 8` — Mickey Photographer):** Compact 256-LED front-panel-only frame synced to Snail (`slot 3`) during Fleet Shows.
+  - Added Shirt `#8: Mickey Photographer` to `FLEET_FLASHER_ROSTER` so USB flashing Mickey from the simulator automatically assigns `COMPILED_FLOAT_ID = 8`, `DUPLICATE_FRONT_TO_BACK = 0`, and `COSTUME_FULL_562_MODE = 0`.
+- **ESP32 Firmware Snail-Locked Course Sync (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Expanded `FLEET_ROSTER_INFO[8]` and NVS / `COMPILED_FLOAT_ID` validation to support `myFloatNumber == 8` (`Mickey Photo / PHOTOGRAPHER`) across both PlatformIO and Arduino IDE sources.
+  - Mapped `myFloatNumber == 8` to **`floatIdx = 3` (Float 4: The Spinning Snail)** inside `render30sFleetRoutine()` and `activeFloat == 4` inside `renderRapidRollCall()` so Mickey syncs seamlessly with his wife's Snail float pre-race in the corral AND whenever the family jogs past him on the 10K course within ESP-NOW range, then automatically returns to his Camera Show when out of range.
+  - **Verification:** Confirmed `node --check simulator/app.js` exit `0`, PlatformIO `esp32dev` build `SUCCESS` (`RAM 16.3%`, `Flash 65.2%`), live browser visual verification of all 7 runners + Mickey #8 below Snail above the expanded timeline, 30s Fleet Show lockstep sync with Snail, and live `/api/stream_pixels` returning `framesSent: 8, totalBytes: 8034`.
+
 ### December 12, 2026 - 562-LED Full Costume 7-Shirt Fleet Simulation Upgrade (True-Scale 176×176mm Plates, Side Fairy Lights & Verified Float Presets)
 - **Authentic 562-LED Fleet Rendering Engine (`simulator/app.js`, `presets/fleet_lineup.json`, `simulator/style.css`, `simulator/index.html`):**
   - **Replaced Legacy 100-LED Scatter with Real 16×16 Matrix Simulation:** Upgraded `renderFleetView()` and `getLiveSingleShirtPresetData()` so all 7 runners animate their saved `matrixWindowedLeds` and `matrixBacklightLeds` cells (at exact `(row, col)` grid coordinates with 50% diffused subsurface backlight dimming + bright windowed aperture sparkles) instead of legacy 100-LED freeform scatter dots—resolving the old-layout animation mismatch on Float 7 (*To Honor America*) and Float 2 (*Lightning Bug*).

@@ -95,14 +95,15 @@ struct FloatMeta {
     CRGB color;
 };
 
-const FloatMeta FLEET_ROSTER_INFO[7] = {
-    { "Drum / Train",   "LEADER",     CRGB(255, 210, 0)   }, // Float 1 (Title Drum Front / Casey Jr. Back - Leader)
-    { "Lightning Bug",  "FOLLOWER",   CRGB(170, 255, 0)   }, // Float 2 (Lightning Bug - Follower)
-    { "The Turtle",     "FOLLOWER",   CRGB(40, 200, 180)  }, // Float 3 (Teal - Follower)
-    { "The Snail",      "FOLLOWER",   CRGB(255, 20, 140)  }, // Float 4 (Pink - Follower)
-    { "Pirate Ship",    "FOLLOWER",   CRGB(230, 25, 25)   }, // Float 5 (Pirate Red & Gold - Follower)
-    { "Pete's Dragon",  "FOLLOWER",   CRGB(0, 255, 100)   }, // Float 6 (Green - Follower)
-    { "Flag & Eagle",   "LEADER",     CRGB(60, 120, 255)  }  // Float 7 (To Honor America - Co-Leader)
+const FloatMeta FLEET_ROSTER_INFO[8] = {
+    { "Drum / Train",   "LEADER",       CRGB(255, 210, 0)   }, // Float 1 (Title Drum Front / Casey Jr. Back - Leader)
+    { "Lightning Bug",  "FOLLOWER",     CRGB(170, 255, 0)   }, // Float 2 (Lightning Bug - Follower)
+    { "The Turtle",     "FOLLOWER",     CRGB(40, 200, 180)  }, // Float 3 (Teal - Follower)
+    { "The Snail",      "FOLLOWER",     CRGB(255, 20, 140)  }, // Float 4 (Pink - Follower)
+    { "Pirate Ship",    "FOLLOWER",     CRGB(230, 25, 25)   }, // Float 5 (Pirate Red & Gold - Follower)
+    { "Pete's Dragon",  "FOLLOWER",     CRGB(0, 255, 100)   }, // Float 6 (Green - Follower)
+    { "Flag & Eagle",   "LEADER",       CRGB(60, 120, 255)  }, // Float 7 (To Honor America - Co-Leader)
+    { "Mickey Photo",   "PHOTOGRAPHER", CRGB(255, 213, 0)   }  // Shirt 8 (Sideline Photographer — Syncs w/ Float 4 Snail)
 };
 
 // ============================================================================
@@ -395,7 +396,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                     leds[281 + (int)physIdx] = c;
                 }
             }
-#else
+#elif !defined(DUPLICATE_FRONT_TO_BACK) || DUPLICATE_FRONT_TO_BACK
             if ((256 + (int)physIdx) < MAX_LEDS_CAPACITY) {
                 leds[256 + (int)physIdx] = c;
             }
@@ -790,9 +791,11 @@ void renderRapidRollCall(uint32_t elapsedMs) {
         uint8_t activeSlot = elapsedMs / 500; // 0..6
         uint8_t activeFloat = activeSlot + 1; // 1..7
 
-        if (myFloatNumber == activeFloat) {
+        // Float 8 (Mickey Photographer) reports alongside Float 4 (The Spinning Snail) in corral roll call!
+        uint8_t myRollCallFloat = (myFloatNumber == 8) ? 4 : myFloatNumber;
+        if (myRollCallFloat == activeFloat) {
             // It's our turn! Illuminate brightly in our float's signature color
-            CRGB color = FLEET_ROSTER_INFO[activeSlot].color;
+            CRGB color = (myFloatNumber == 8) ? FLEET_ROSTER_INFO[7].color : FLEET_ROSTER_INFO[activeSlot].color;
             fill_solid(leds, FRONT_LEDS, color);
         } else {
             // Other floats stay completely dark so active runner is spotlighted!
@@ -1145,9 +1148,13 @@ void configureEspNowRole() {
         Serial.printf("[ROLE] *** PRIMARY LEADER (Float 1 - %s) *** (ESP-NOW Tx/Rx ready)\n", FLEET_ROSTER_INFO[0].name);
     } else if (myFloatNumber == 7) {
         Serial.printf("[ROLE] *** CO-LEADER / REAR MARSHAL (Float 7 - %s) *** (ESP-NOW Tx/Rx ready)\n", FLEET_ROSTER_INFO[6].name);
+    } else if (myFloatNumber == 8) {
+        Serial.printf("[ROLE] >>> PHOTOGRAPHER (Shirt 8 - %s · Syncs w/ Float 4 Snail) <<< (ESP-NOW Rx ready)\n",
+                      FLEET_ROSTER_INFO[7].name);
     } else {
-        Serial.printf("[ROLE] >>> FOLLOWER (Float %d - %s) <<< (ESP-NOW Tx/Rx ready)\n", 
-                      myFloatNumber, FLEET_ROSTER_INFO[myFloatNumber - 1].name);
+        uint8_t safeIdx = (myFloatNumber >= 1 && myFloatNumber <= 8) ? (myFloatNumber - 1) : 0;
+        Serial.printf("[ROLE] >>> FOLLOWER (Float %d - %s) <<< (ESP-NOW Tx/Rx ready)\n",
+                      myFloatNumber, FLEET_ROSTER_INFO[safeIdx].name);
     }
 }
 
@@ -1456,7 +1463,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 58) return false;
+    if (effId < 20 || effId > 61) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2566,6 +2573,235 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(224);
                 leds[i] = c;
             }
+        } else if (effId == 59) { // mickey_photo_shoot (5-Act Classic Photo Shoot)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t cycleMs = max((uint32_t)3200, (uint32_t)(beatMs * 9UL));
+            float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+            bool isMat = isCurrentFloatMatrix16x16();
+            bool isFlash = isMat ? (row == 3 && col == 5) : (i == 0);
+            bool isLensCenter = isMat && (row == 4 && col == 4);
+            bool isLensRing = isMat && (row >= 3 && row <= 5 && col >= 3 && col <= 5 && !isFlash && !isLensCenter);
+            bool isCamRim = isMat && (row >= 2 && row <= 5 && col == 2);
+            bool isTopGlove = isMat && (row <= 2 && col >= 1 && col <= 6);
+            bool isButtons = isMat && (row >= 9 && row <= 10 && col >= 5 && col <= 6 && baseColor.r > 180 && baseColor.g > 140);
+            bool isLeftShoe = isMat && (row >= 13 && col <= 6);
+            bool isRightShoe = isMat && (row >= 12 && col >= 9);
+
+            if (isFlash) {
+                if (p < 0.28f) {
+                    leds[i] = CRGB(26, 22, 16);
+                } else if (p < 0.52f) {
+                    float cp = (p - 0.28f) / 0.24f;
+                    float inten = 0.14f + 0.30f * cp;
+                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((180.0f + 60.0f * cp) * inten), (uint8_t)((80.0f + 100.0f * cp) * inten));
+                } else if (p < 0.545f) {
+                    leds[i] = CRGB(217, 217, 217);
+                } else if (p < 0.56f) {
+                    leds[i] = CRGB(31, 29, 26);
+                } else if (p < 0.64f) {
+                    float bp = (p - 0.56f) / 0.08f;
+                    float decay = powf(max(0.0f, 1.0f - bp * 0.75f), 1.4f);
+                    uint8_t v = (uint8_t)(min(1.0f, 0.35f + 0.65f * decay) * 255.0f);
+                    leds[i] = CRGB(v, v, v);
+                } else if (p < 0.84f) {
+                    float cool = 1.0f - (p - 0.64f) / 0.20f;
+                    float inten = 0.10f + 0.50f * powf(cool, 1.6f);
+                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((145.0f + 100.0f * cool) * inten), (uint8_t)((30.0f + 180.0f * cool * cool) * inten));
+                } else {
+                    leds[i] = CRGB(26, 22, 16);
+                }
+            } else if (p >= 0.52f && p < 0.68f) {
+                if (isLensCenter && p < 0.57f) {
+                    leds[i] = CRGB(1, 2, 3);
+                } else if (p < 0.56f) {
+                    CRGB c = baseColor;
+                    c.nscale8_video(97);
+                    leds[i] = c;
+                } else {
+                    float waveP = (p - 0.56f) / 0.12f;
+                    float dist = hypotf((float)row - 3.0f, (float)col - 5.0f);
+                    float waveFront = waveP * 14.0f;
+                    float dWf = (dist - waveFront) / 2.6f;
+                    float waveGlow = expf(-(dWf * dWf));
+                    float blend = min(1.0f, max(0.0f, 1.0f - waveP * 0.85f) * 0.55f + waveGlow * 0.55f);
+                    float inten = min(1.0f, 0.75f + 0.25f * blend);
+                    leds[i] = CRGB(
+                        (uint8_t)(min(255.0f, baseColor.r + (255.0f - baseColor.r) * blend * 0.75f) * inten),
+                        (uint8_t)(min(255.0f, baseColor.g + (255.0f - baseColor.g) * blend * 0.75f) * inten),
+                        (uint8_t)(min(255.0f, baseColor.b + (255.0f - baseColor.b) * blend * 0.75f) * inten)
+                    );
+                }
+            } else if (p < 0.28f && (isLensRing || isLensCenter)) {
+                if (isLensRing) {
+                    float ang = atan2f((float)row - 4.0f, (float)col - 4.0f);
+                    float normAng = (ang + 3.14159265f) / 6.2831853f;
+                    float head = fmodf(((p / 0.28f) * 2.0f * (dir >= 0 ? 1.0f : -1.0f)) + 10.0f, 1.0f);
+                    float d = fabsf(normAng - head);
+                    if (d > 0.5f) d = 1.0f - d;
+                    float spark = max(0.0f, 1.0f - d * 4.5f);
+                    float inten = 0.35f + 0.65f * spark;
+                    leds[i] = CRGB(
+                        (uint8_t)(min(255.0f, baseColor.r + (255.0f - baseColor.r) * spark * 0.6f) * inten),
+                        (uint8_t)(min(255.0f, baseColor.g + (230.0f - baseColor.g) * spark * 0.5f) * inten),
+                        (uint8_t)(min(255.0f, baseColor.b + 90.0f * spark) * inten)
+                    );
+                } else {
+                    float glint = 0.5f + 0.5f * sinf(p * 31.4159265f);
+                    uint8_t v = (uint8_t)((0.65f + 0.35f * glint) * 255.0f);
+                    leds[i] = CRGB(v, v, v);
+                }
+            } else if (p >= 0.28f && p < 0.52f && (isCamRim || isLensRing || isTopGlove)) {
+                float cp = (p - 0.28f) / 0.24f;
+                if (isCamRim) {
+                    float level = 5.5f - cp * 4.0f;
+                    CRGB c = baseColor;
+                    c.nscale8_video(((float)row >= level) ? 255 : 41);
+                    leds[i] = c;
+                } else {
+                    float beepPhase = cp * cp * 3.2f + cp * 1.3f;
+                    float blink = (sinf(beepPhase * 6.2831853f) > 0.25f) ? 1.0f : 0.0f;
+                    if (isLensRing) {
+                        float inten = 0.40f + 0.60f * blink;
+                        leds[i] = CRGB(
+                            (uint8_t)(min(255.0f, baseColor.r + (255.0f - baseColor.r) * blink * 0.5f) * inten),
+                            (uint8_t)(baseColor.g * (1.0f - 0.35f * blink) * inten),
+                            (uint8_t)(baseColor.b * (1.0f - 0.35f * blink) * inten)
+                        );
+                    } else if (cp > 0.72f) {
+                        uint8_t v = (uint8_t)((0.72f + 0.28f * blink) * 255.0f);
+                        leds[i] = CRGB(v, v, v);
+                    } else {
+                        CRGB c = baseColor;
+                        c.nscale8_video(217);
+                        leds[i] = c;
+                    }
+                }
+            } else if (p >= 0.68f && p < 0.90f && (isLeftShoe || isRightShoe || isButtons)) {
+                float hp = (p - 0.68f) / 0.22f;
+                if (isLeftShoe || isRightShoe) {
+                    float tap = sinf(hp * 12.5663706f);
+                    bool active = isLeftShoe ? (tap > 0.0f) : (tap <= 0.0f);
+                    CRGB c = baseColor;
+                    c.nscale8_video(active ? 255 : 115);
+                    leds[i] = c;
+                } else {
+                    float tw = 0.5f + 0.5f * sinf(hp * 18.849556f);
+                    float inten = 0.55f + 0.45f * tw;
+                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(min(255.0f, baseColor.g + 40.0f * tw) * inten), (uint8_t)((140.0f * tw) * inten));
+                }
+            } else {
+                CRGB c = baseColor;
+                c.nscale8_video(217);
+                leds[i] = c;
+            }
+        } else if (effId == 60) { // mickey_paparazzi (3-Shot Motor-Drive Burst)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t cycleMs = max((uint32_t)2200, (uint32_t)((beatMs * 55UL) / 10UL));
+            float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+            const float shots[3] = { 0.12f, 0.28f, 0.44f };
+            float flashAmt = 0.0f;
+            float activeShotElapsed = -1.0f;
+            for (int k = 0; k < 3; k++) {
+                float dt = p - shots[k];
+                if (dt >= 0.0f && dt < 0.11f) {
+                    float amt = powf(1.0f - dt / 0.11f, 2.2f);
+                    if (amt > flashAmt) {
+                        flashAmt = amt;
+                        activeShotElapsed = dt / 0.11f;
+                    }
+                }
+            }
+            bool isMat = isCurrentFloatMatrix16x16();
+            bool isFlash = isMat ? (row == 3 && col == 5) : (i == 0);
+            bool isLensCenter = isMat && (row == 4 && col == 4);
+            bool isCamRim = isMat && (row >= 2 && row <= 5 && col == 2);
+
+            if (isFlash) {
+                if (flashAmt > 0.02f) {
+                    uint8_t v = (uint8_t)(min(1.0f, 0.20f + 0.80f * flashAmt) * 255.0f);
+                    leds[i] = CRGB(v, v, v);
+                } else if (p >= 0.55f && p < 0.72f) {
+                    float cool = 1.0f - (p - 0.55f) / 0.17f;
+                    float inten = 0.10f + 0.35f * cool;
+                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((160.0f + 80.0f * cool) * inten), (uint8_t)((50.0f + 120.0f * cool) * inten));
+                } else {
+                    leds[i] = CRGB(20, 18, 14);
+                }
+            } else if (isLensCenter && flashAmt > 0.45f) {
+                leds[i] = CRGB(2, 3, 4);
+            } else if (isCamRim && p >= 0.62f) {
+                float rp = (p - 0.62f) / 0.38f;
+                CRGB c = baseColor;
+                c.nscale8_video(((float)row >= (5.5f - rp * 4.0f)) ? 255 : 51);
+                leds[i] = c;
+            } else if (activeShotElapsed >= 0.0f) {
+                float dist = hypotf((float)row - 3.0f, (float)col - 5.0f);
+                float dw = (dist - activeShotElapsed * 15.0f) / 2.8f;
+                float boost = min(1.0f, expf(-(dw * dw)) * 0.75f + flashAmt * 0.35f);
+                float inten = 0.65f + 0.35f * boost;
+                leds[i] = CRGB(
+                    (uint8_t)(min(255.0f, baseColor.r + (255.0f - baseColor.r) * boost * 0.7f) * inten),
+                    (uint8_t)(min(255.0f, baseColor.g + (255.0f - baseColor.g) * boost * 0.7f) * inten),
+                    (uint8_t)(min(255.0f, baseColor.b + (255.0f - baseColor.b) * boost * 0.7f) * inten)
+                );
+            } else {
+                CRGB c = baseColor;
+                c.nscale8_video(209);
+                leds[i] = c;
+            }
+        } else if (effId == 61) { // mickey_ambient_flash (Classic Park Portrait)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t cycleMs = max((uint32_t)4500, (uint32_t)(beatMs * 12UL));
+            float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+            bool isMat = isCurrentFloatMatrix16x16();
+            bool isFlash = isMat ? (row == 3 && col == 5) : (i == 0);
+            bool isLensCenter = isMat && (row == 4 && col == 4);
+            bool isLensRing = isMat && (row >= 3 && row <= 5 && col >= 3 && col <= 5 && !isFlash && !isLensCenter);
+            bool isButtons = isMat && (row >= 9 && row <= 10 && col >= 5 && col <= 6 && baseColor.r > 180 && baseColor.g > 140);
+
+            if (isFlash) {
+                if (p >= 0.72f && p < 0.79f) {
+                    float fp = (p - 0.72f) / 0.07f;
+                    uint8_t v = (uint8_t)(max(0.25f, powf(1.0f - fp * 0.65f, 1.3f)) * 255.0f);
+                    leds[i] = CRGB(v, v, v);
+                } else if (p >= 0.79f && p < 0.94f) {
+                    float cool = 1.0f - (p - 0.79f) / 0.15f;
+                    float inten = 0.12f + 0.48f * powf(cool, 1.7f);
+                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((150.0f + 95.0f * cool) * inten), (uint8_t)((35.0f + 165.0f * cool * cool) * inten));
+                } else {
+                    leds[i] = CRGB(31, 28, 21);
+                }
+            } else if (p >= 0.72f && p < 0.82f) {
+                float dist = hypotf((float)row - 3.0f, (float)col - 5.0f);
+                float bounce = max(0.0f, 1.0f - dist / 11.0f) * (1.0f - (p - 0.72f) / 0.10f);
+                float inten = min(1.0f, 0.85f + 0.15f * bounce);
+                leds[i] = CRGB(
+                    (uint8_t)(min(255.0f, baseColor.r + (255.0f - baseColor.r) * bounce * 0.5f) * inten),
+                    (uint8_t)(min(255.0f, baseColor.g + (255.0f - baseColor.g) * bounce * 0.5f) * inten),
+                    (uint8_t)(min(255.0f, baseColor.b + (255.0f - baseColor.b) * bounce * 0.5f) * inten)
+                );
+            } else if (isLensRing) {
+                float ang = atan2f((float)row - 4.0f, (float)col - 4.0f);
+                float shimmer = 0.5f + 0.5f * sinf(ang - p * 6.2831853f);
+                CRGB c = baseColor;
+                c.nscale8_video((uint8_t)((0.65f + 0.35f * shimmer) * 255.0f));
+                leds[i] = c;
+            } else if (isButtons) {
+                float tw = 0.5f + 0.5f * sinf(p * 12.5663706f + (float)col * 1.5f);
+                CRGB c = baseColor;
+                c.nscale8_video((uint8_t)((0.72f + 0.28f * tw) * 255.0f));
+                leds[i] = c;
+            } else {
+                CRGB c = baseColor;
+                c.nscale8_video(219);
+                leds[i] = c;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -3008,7 +3244,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 58)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 61)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -3810,7 +4046,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 58) {
+            } else if (eff >= 20 && eff <= 61) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
@@ -3918,7 +4154,8 @@ const CRGB STANDARD_FLEET_COLORS[7] = {
 // Generated by Main Street Electrical Parade Simulator
 
 void render30sFleetRoutine(uint32_t elapsedMs) {
-    uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+    // Shirt 8 (Mickey Photographer) executes every Fleet Show cue in exact lockstep with Float 4 (Snail, slot 3)!
+    uint8_t floatIdx = (myFloatNumber == 8) ? 3 : ((myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0);
     CRGB routineColor = STANDARD_FLEET_COLORS[fleetRoutineCycle % 7];
 
     if (elapsedMs < 1000) {
@@ -4169,7 +4406,7 @@ void setup() {
     // 3. Initialize ESP-NOW Peer-to-Peer & Load Float ID from NVS Flash
     preferences.begin("msep", false);
 
-#if defined(COMPILED_FLOAT_ID) && (COMPILED_FLOAT_ID >= 1 && COMPILED_FLOAT_ID <= 7)
+#if defined(COMPILED_FLOAT_ID) && (COMPILED_FLOAT_ID >= 1 && COMPILED_FLOAT_ID <= 8)
     // Dedicated Float Build: Automatically configure and save this Float ID to NVS flash
     myFloatNumber = COMPILED_FLOAT_ID;
     preferences.putUChar("float_id", myFloatNumber);
@@ -4181,7 +4418,7 @@ void setup() {
     String myMac = WiFi.macAddress();
     Serial.printf("[INFO] My MAC Address: %s\n", myMac.c_str());
 
-    if (savedFloatId >= 1 && savedFloatId <= 7) {
+    if (savedFloatId >= 1 && savedFloatId <= 8) {
         myFloatNumber = savedFloatId;
         Serial.printf("[NVS] Loaded saved Float ID: %d (%s - %s)\n", 
                       myFloatNumber, FLEET_ROSTER_INFO[myFloatNumber - 1].name, FLEET_ROSTER_INFO[myFloatNumber - 1].tag);
@@ -4668,7 +4905,7 @@ void loop() {
                         leds[i] = mc;
 #if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
                         if ((281 + i) < MAX_LEDS_CAPACITY) leds[281 + i] = hasLiveBack ? liveBackMatrixBuf[i] : mc;
-#else
+#elif !defined(DUPLICATE_FRONT_TO_BACK) || DUPLICATE_FRONT_TO_BACK
                         if ((256 + i) < MAX_LEDS_CAPACITY) leds[256 + i] = mc;
 #endif
                     }

@@ -9297,6 +9297,92 @@ function drawAthleticRunnerLowerBody(ctx, shirtX, shirtY, shirtW, shirtH, floatD
 // Per-preset custom artwork & 16x16 matrix layout caches for high-fidelity 562-LED Fleet View
 const fleetCustomArtworkCache = {};
 const fleetMatrixCellsCache = {};
+let fleetMickeyMatrixCache = null;
+let lastFleetMickeyHitBox = null;
+
+const MICKEY_FLEET_DEFAULT_CUES = [
+    { id: 'fleet_mickey_1', name: "Mickey's Photo Shoot", startTime: 0.0, duration: 12.0, targetType: 'global', effect: 'mickey_photo_shoot', speedBpm: 120, fadeIn: 0.3, fadeOut: 0.5 },
+    { id: 'fleet_mickey_2', name: 'Red-Carpet Paparazzi', startTime: 12.0, duration: 8.0, targetType: 'global', effect: 'mickey_paparazzi', speedBpm: 128, fadeIn: 0.3, fadeOut: 0.5 },
+    { id: 'fleet_mickey_3', name: 'Classic Park Portrait', startTime: 20.0, duration: 10.0, targetType: 'global', effect: 'mickey_ambient_flash', speedBpm: 110, fadeIn: 0.5, fadeOut: 0.5 }
+];
+
+function getFleetMickeyMatrixCells() {
+    // If Mickey Photographer is currently active in the Single Shirt editor, use live cells directly
+    if (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'mickey_camera' &&
+        typeof btfMatrix16x16Cells !== 'undefined' && Array.isArray(btfMatrix16x16Cells) && btfMatrix16x16Cells.length === 256) {
+        return {
+            cells256: btfMatrix16x16Cells,
+            activeCells: btfMatrix16x16Cells.filter(c => c.role === 'window' || c.role === 'backlight')
+        };
+    }
+    if (fleetMickeyMatrixCache) return fleetMickeyMatrixCache;
+    const mImg = getGraphicImgForType('mickey_camera');
+    if (!mImg || !mImg.complete || mImg.naturalWidth <= 0) return null;
+
+    const geom = getBtfMatrix16x16GeometryNorm();
+    const targetW = 320;
+    const targetH = Math.max(120, Math.round(targetW * (mImg.naturalHeight / mImg.naturalWidth)));
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = targetW;
+    offCanvas.height = targetH;
+    const offCtx = offCanvas.getContext('2d');
+    offCtx.drawImage(mImg, 0, 0, targetW, targetH);
+    const imgData = offCtx.getImageData(0, 0, targetW, targetH).data;
+
+    // Content-aware graphic bounds for Mickey inside 168x168mm plate envelope
+    const cb = (typeof getImageContentBounds === 'function') ? getImageContentBounds(mImg) : { minXFrac: 0, maxXFrac: 1, minYFrac: 0, maxYFrac: 1, contentAspect: mImg.naturalWidth / mImg.naturalHeight };
+    const contentFracW = Math.max(0.05, cb.maxXFrac - cb.minXFrac);
+    const contentFracH = Math.max(0.05, cb.maxYFrac - cb.minYFrac);
+    const fitNormW = 168.0 / 457.2;
+    const fitNormH = fitNormW / 1.25;
+    let contentNormW, contentNormH;
+    if (cb.contentAspect >= 1.0) {
+        contentNormW = fitNormW;
+        contentNormH = contentNormW / (1.25 * cb.contentAspect);
+    } else {
+        contentNormH = fitNormH;
+        contentNormW = contentNormH * 1.25 * cb.contentAspect;
+    }
+    const normW = contentNormW / contentFracW;
+    const normH = contentNormH / contentFracH;
+    const gb = {
+        normX: (0.50 - contentNormW / 2.0) - cb.minXFrac * normW,
+        normY: (0.3615 - contentNormH / 2.0) - cb.minYFrac * normH,
+        normW,
+        normH
+    };
+
+    const cellNormW = geom.matrixNormW / 16.0;
+    const cellNormH = geom.matrixNormH / 16.0;
+    const stlColors = (typeof FLOAT_STL_COLORS !== 'undefined' && FLOAT_STL_COLORS['mickey_camera']) ? FLOAT_STL_COLORS['mickey_camera'] : null;
+    const cells256 = new Array(256);
+
+    for (let row = 0; row < 16; row++) {
+        for (let col = 0; col < 16; col++) {
+            const matrixIdx = (row % 2 === 0) ? (row * 16 + (15 - col)) : (row * 16 + col);
+            const nx = geom.matrixNormX + ((col + 0.5) / 16.0) * geom.matrixNormW;
+            const ny = geom.matrixNormY + ((row + 0.5) / 16.0) * geom.matrixNormH;
+            const sample = sampleMatrixCellPredominantColor(imgData, targetW, targetH, nx, ny, cellNormW, cellNormH, gb, stlColors);
+            const isFlash = (row === 3 && col === 5);
+            cells256[row * 16 + col] = {
+                row, col, matrixIdx,
+                plateX: 8.0 + col * 10.0 + 5.0,
+                plateY: 8.0 + (15 - row) * 10.0 + 5.0,
+                nx, ny,
+                role: isFlash ? 'window' : (sample.hasColor ? 'backlight' : 'dark'),
+                color: isFlash ? { r: 255, g: 255, b: 255 } : sample.color,
+                onGraphic: isFlash || sample.onGraphic,
+                hasColor: isFlash || sample.hasColor
+            };
+        }
+    }
+
+    fleetMickeyMatrixCache = {
+        cells256,
+        activeCells: cells256.filter(c => c.role === 'window' || c.role === 'backlight')
+    };
+    return fleetMickeyMatrixCache;
+}
 
 function getFleetRunnerArtworkImg(graphicType, pData, floatData) {
     // If preset embeds a custom artwork data URL (e.g. Pete's Dragon custom 16x16), decode & cache it per preset
@@ -10003,6 +10089,245 @@ function renderFleetView(timeMs) {
             console.error(`Error rendering float runner ${i}:`, err);
         }
     }
+
+    // =========================================================================
+    // 8TH SHIRT: 📸 MICKEY PHOTOGRAPHER (Sideline Bro — Smaller, Below Snail #4)
+    // Syncs 1:1 with Float #4 (The Spinning Snail) during Fleet Shows & Roll Call!
+    // =========================================================================
+    try {
+        const snailSlot = 3; // Float 4: The Spinning Snail
+        const snailCX = marginX + snailSlot * slotW + slotW * 0.5;
+        const mShirtW = Math.round(shirtW * 0.68);
+        const mShirtH = Math.round(mShirtW * 1.25);
+        const topPlaqueBottomY = roadY + roadH + 8 + 30; // Bottom of the 7-runner plaques
+
+        // Position Mickey neatly on a dedicated lower row centered under Snail, cleanly above the expanded Timeline
+        const mLabelY = topPlaqueBottomY + 24;
+        const mHeadRadiusY = mShirtW * 0.14;
+        const mShirtY = Math.round(mLabelY + 14 + mHeadRadiusY * 2.0);
+        const mShirtX = Math.round(snailCX - mShirtW * 0.5);
+
+        const mIsWaveSynced = (fleetShowActive && activeBlock)
+            ? (() => {
+                const bType = activeBlock.type;
+                const dur = Math.max(0.1, activeBlock.duration || 1.0);
+                const localP = (activeInfo ? activeInfo.localT : 0) / dur;
+                if (bType === 'wave_forward') return Math.abs((-0.3 + localP * 7.6) - snailSlot) < 0.9;
+                if (bType === 'wave_reverse') return Math.abs((7.3 - localP * 7.6) - snailSlot) < 0.9;
+                if (bType === 'baton_chase') return snailSlot === Math.min(6, Math.floor(localP * 7.0));
+                return (bType === 'fleet_pulse' || bType === 'sparkle_storm' || bType === 'strobe_all' || bType === 'grand_finale');
+            })()
+            : false;
+        const mIsRollCall = isRollCallActive && (rollCallSlot === snailSlot || isRollCallFinale);
+        const mSyncedActive = mIsWaveSynced || mIsRollCall;
+        const mIsHovered = (fleetHoveredRunner === 7);
+        const mIsSelected = (fleetSelectedRunner === 7);
+
+        // Subtle vertical dashed sync tether from Snail's plaque down to Mickey
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = mSyncedActive ? '#ffd500' : 'rgba(255, 0, 127, 0.45)';
+        ctx.lineWidth = mSyncedActive ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(snailCX, topPlaqueBottomY + 2);
+        ctx.lineTo(snailCX, mLabelY - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Badge above Mickey's head
+        ctx.textAlign = 'center';
+        ctx.fillStyle = mSyncedActive ? '#ffd500' : '#ff99cc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.fillText(
+            fleetShowActive
+                ? '📸 MICKEY #8 • 🔗 SYNCED W/ SNAIL'
+                : '📸 MICKEY #8 • SYNCS W/ SNAIL',
+            snailCX,
+            mLabelY
+        );
+
+        // Compact athletic head + arms (no bib, front-panel only!)
+        const mSkin = '#d4a373';
+        const mHeadCY = mShirtY - Math.round(mShirtW * 0.19);
+        ctx.fillStyle = mSkin;
+        ctx.fillRect(snailCX - mShirtW * 0.09, mShirtY - 8, mShirtW * 0.18, 14);
+        ctx.beginPath();
+        ctx.ellipse(snailCX, mHeadCY, mShirtW * 0.13, mShirtW * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(snailCX, mHeadCY, mShirtW * 0.132, Math.PI * 1.05, Math.PI * 1.95, false);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+
+        // Compact black running shirt
+        drawRunningShirt(ctx, mShirtX, mShirtY, mShirtW, mShirtH, "");
+
+        const mImg = getGraphicImgForType('mickey_camera');
+        const mMatrix = getFleetMickeyMatrixCells();
+
+        if (fleetViewSide !== 'back') {
+            // Front 16x16 Square Plate (true-to-scale 176x176mm!)
+            drawFleetArtworkInMatrixPlate(ctx, mImg, 'mickey_camera', mShirtX, mShirtY, mShirtW, mShirtH, geom);
+
+            // Live 16x16 Matrix LEDs (NO fairy lights — Front 16x16 Panel Only)
+            if (mMatrix && mMatrix.activeCells.length > 0) {
+                try {
+                    btfMatrix16x16Cells = mMatrix.cells256;
+                    currentGraphicType = 'mickey_camera';
+                    activeSingleShirtRunnerSlot = snailSlot;
+                    currentHardwareMode = 'matrix16';
+                    btfMatrix16x16Active = true;
+
+                    const isEditingMickey = (savedState.currentGraphicType === 'mickey_camera');
+                    const mCues = isEditingMickey ? savedState.sequenceCues : MICKEY_FLEET_DEFAULT_CUES;
+                    const mLoop = isEditingMickey ? savedState.sequenceLoopDuration : 30.0;
+                    sequenceMode = mCues.length > 0;
+                    sequenceCues = mCues;
+                    sequenceLoopDuration = mLoop;
+                    sequenceTime = ((timeMs / 1000.0) % Math.max(1, mLoop));
+                    activePattern = isEditingMickey ? savedState.activePattern : 'mickey_photo_shoot';
+                    params.speedBpm = isEditingMickey ? savedState.speedBpm : 120;
+                    params.direction = 1;
+
+                    const mCellPxW = (geom.matrixNormW * mShirtW) / 16.0;
+                    const evalMickeyCell = (cell) => {
+                        if (radarIdentifyFlashes[snailSlot]) {
+                            const flash = radarIdentifyFlashes[snailSlot];
+                            const elapsed = timeMs - flash.startTime;
+                            if (elapsed >= 0 && elapsed <= flash.duration) {
+                                return (Math.floor(elapsed / 120) % 2 === 0)
+                                    ? { r: flash.color.r, g: flash.color.g, b: flash.color.b, alpha: 1.0 }
+                                    : { r: 0, g: 0, b: 0, alpha: 0.0 };
+                            }
+                        }
+                        if (rapidRollCallActive) {
+                            const elapsed = timeMs - rapidRollCallStartTime;
+                            if (elapsed >= 0 && elapsed < 4000) {
+                                if (elapsed < 3500) {
+                                    if (Math.floor(elapsed / 500) === snailSlot) {
+                                        return { r: 255, g: 213, b: 0, alpha: 1.0 };
+                                    }
+                                    return { r: 0, g: 0, b: 0, alpha: 0.0 };
+                                } else {
+                                    const finaleMs = elapsed - 3500;
+                                    return ((finaleMs < 200) || (finaleMs >= 300 && finaleMs < 500))
+                                        ? { r: 0, g: 255, b: 80, alpha: 1.0 }
+                                        : { r: 0, g: 0, b: 0, alpha: 0.0 };
+                                }
+                            }
+                        }
+                        // During 30s Fleet Show: lock Mickey 1:1 onto Snail's exact slot (slot 3 / Float 4)!
+                        if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
+                            return evalActiveFleetShowColor(snailSlot, fleetRunners[snailSlot], null, cell.matrixIdx, 256, timeMs, fleetShowElapsedSec, cell.nx);
+                        }
+                        // Baseline / Photo / Standby: Mickey's authentic 30s Camera Show!
+                        return computeLedColor(cell.matrixIdx, 256, timeMs, cell.color);
+                    };
+
+                    // Pass A: Backlit Mickey cells (50% diffused subsurface glow)
+                    for (let cIdx = 0; cIdx < mMatrix.activeCells.length; cIdx++) {
+                        const cell = mMatrix.activeCells[cIdx];
+                        if (cell.role !== 'backlight') continue;
+                        const col = evalMickeyCell(cell);
+                        if (!col || col.alpha <= 0.02 || (col.r === 0 && col.g === 0 && col.b === 0)) continue;
+                        const lx = mShirtX + cell.nx * mShirtW;
+                        const ly = mShirtY + cell.ny * mShirtH;
+                        const gr = Math.min(255, Math.round((col.r * 0.72 + cell.color.r * 0.28) * 0.55));
+                        const gg = Math.min(255, Math.round((col.g * 0.72 + cell.color.g * 0.28) * 0.55));
+                        const gb = Math.min(255, Math.round((col.b * 0.72 + cell.color.b * 0.28) * 0.55));
+                        ctx.beginPath();
+                        ctx.arc(lx, ly, Math.max(1.8, mCellPxW * 1.15), 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${Math.min(0.85, (col.alpha || 1) * 0.58).toFixed(2)})`;
+                        ctx.fill();
+                    }
+
+                    // Pass B: Windowed Camera Flash LED (Row 3, Col 5 — crisp xenon pop!)
+                    for (let cIdx = 0; cIdx < mMatrix.activeCells.length; cIdx++) {
+                        const cell = mMatrix.activeCells[cIdx];
+                        if (cell.role !== 'window') continue;
+                        const col = evalMickeyCell(cell);
+                        if (!col || col.alpha <= 0.02 || (col.r === 0 && col.g === 0 && col.b === 0)) continue;
+                        const lx = mShirtX + cell.nx * mShirtW;
+                        const ly = mShirtY + cell.ny * mShirtH;
+                        const flashHalo = Math.max(4.5, mCellPxW * 2.2);
+                        const fg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, flashHalo);
+                        fg.addColorStop(0.0, `rgba(${col.r}, ${col.g}, ${col.b}, ${(0.95 * (col.alpha || 1)).toFixed(2)})`);
+                        fg.addColorStop(0.5, `rgba(${col.r}, ${col.g}, ${col.b}, ${(0.45 * (col.alpha || 1)).toFixed(2)})`);
+                        fg.addColorStop(1.0, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+                        ctx.beginPath();
+                        ctx.arc(lx, ly, flashHalo, 0, Math.PI * 2);
+                        ctx.fillStyle = fg;
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(lx, ly, Math.max(1.6, mCellPxW * 0.65), 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${(col.alpha || 1).toFixed(2)})`;
+                        ctx.fill();
+                    }
+                } finally {
+                    btfMatrix16x16Cells = savedState.btfMatrix16x16Cells;
+                    currentGraphicType = savedState.currentGraphicType;
+                    activeSingleShirtRunnerSlot = savedState.activeSingleShirtRunnerSlot;
+                    currentHardwareMode = savedState.currentHardwareMode;
+                    btfMatrix16x16Active = savedState.btfMatrix16x16Active;
+                    sequenceMode = savedState.sequenceMode;
+                    sequenceCues = savedState.sequenceCues;
+                    sequenceLoopDuration = savedState.sequenceLoopDuration;
+                    sequenceTime = savedState.sequenceTime;
+                    activePattern = savedState.activePattern;
+                    params.speedBpm = savedState.speedBpm;
+                    params.direction = savedState.direction;
+                }
+            }
+        } else {
+            // Back view: Mickey is Front 16x16 Panel Only (plain black back)
+            ctx.fillStyle = 'rgba(139, 148, 158, 0.65)';
+            ctx.font = 'bold 7.5px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('FRONT PANEL', snailCX, mShirtY + mShirtH * 0.44);
+            ctx.fillText('ONLY', snailCX, mShirtY + mShirtH * 0.56);
+        }
+
+        // Compact Nameplate Pill right under Mickey's shirt (cleanly above Timeline!)
+        const mPlaqueY = mShirtY + mShirtH + 6;
+        const mPlaqueW = 148;
+        const mPlaqueH = 26;
+        const mPlaqueX = snailCX - mPlaqueW * 0.5;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(mPlaqueX, mPlaqueY, mPlaqueW, mPlaqueH, 6);
+        } else {
+            ctx.rect(mPlaqueX, mPlaqueY, mPlaqueW, mPlaqueH);
+        }
+        ctx.fillStyle = mSyncedActive ? 'rgba(255, 213, 0, 0.16)' : 'rgba(13, 17, 23, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = (mIsSelected || mIsHovered) ? '#ffd500' : (mSyncedActive ? '#ffd500' : 'rgba(255, 213, 0, 0.35)');
+        ctx.lineWidth = (mIsSelected || mIsHovered || mSyncedActive) ? 1.4 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f0f6fc';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.fillText('📸 Mickey Photographer', snailCX, mPlaqueY + 11);
+        ctx.fillStyle = '#ffd500';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText('BRO #8 • 256 LED FRONT', snailCX, mPlaqueY + 21);
+
+        // Save hit-box for hover/double-click interaction
+        lastFleetMickeyHitBox = {
+            x: Math.min(mShirtX, mPlaqueX) - 6,
+            y: mLabelY - 12,
+            w: Math.max(mShirtW, mPlaqueW) + 12,
+            h: (mPlaqueY + mPlaqueH + 4) - (mLabelY - 12)
+        };
+
+        if (mIsHovered || mIsSelected) {
+            ctx.strokeStyle = 'rgba(255, 213, 0, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(lastFleetMickeyHitBox.x, lastFleetMickeyHitBox.y, lastFleetMickeyHitBox.w, lastFleetMickeyHitBox.h);
+        }
+        ctx.restore();
+    } catch (err) {
+        console.error('Error rendering Mickey Photographer on Fleet canvas:', err);
+    }
 }
 
 // ============================================================================
@@ -10602,7 +10927,7 @@ async function editRunnerInSingleView(slot) {
 
         // Switching to a DIFFERENT runner:
         // If there are unsaved edits on the current runner slot, ask user to save, discard, or cancel!
-        if (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
             const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
             const modalResult = await confirmUnsavedEditsModal(prevRunner, runner);
 
@@ -11748,7 +12073,7 @@ function saveFleetLineupToStorage() {
 // Interactive Save Parade Fleet Flow with Unsaved Float Verification
 async function handleSaveParadeFleetFlow() {
     // 1. Verify if the active single shirt canvas float has unsaved changes
-    if (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const dirtyRunner = fleetRunners[activeSingleShirtRunnerSlot];
         const dirtyName = `Float ${dirtyRunner.slot + 1} (${dirtyRunner.name})`;
         
@@ -17959,9 +18284,15 @@ canvas.addEventListener('mousemove', (e) => {
         let hitRunner = -1;
         for (let i = 0; i < 7; i++) {
             const rx = marginX + i * slotW + (slotW - shirtW) / 2;
-            if (mx >= rx - 4 && mx <= rx + shirtW + 4 && my >= shirtY - 26 && my <= shirtY + shirtH + 115) {
+            if (mx >= rx - 4 && mx <= rx + shirtW + 4 && my >= shirtY - 46 && my <= shirtY + shirtH + 115) {
                 hitRunner = i;
                 break;
+            }
+        }
+        if (hitRunner === -1 && lastFleetMickeyHitBox) {
+            const b = lastFleetMickeyHitBox;
+            if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+                hitRunner = 7; // Mickey Photographer (#8)
             }
         }
         fleetHoveredRunner = hitRunner;
@@ -18173,7 +18504,11 @@ window.addEventListener('mouseup', (e) => {
 
 canvas.addEventListener('dblclick', (e) => {
     if (currentView === 'fleet' && fleetHoveredRunner !== -1) {
-        editRunnerInSingleView(fleetHoveredRunner);
+        if (fleetHoveredRunner === 7) {
+            selectStandaloneMickeyCamera();
+        } else {
+            editRunnerInSingleView(fleetHoveredRunner);
+        }
     }
 });
 
@@ -26627,7 +26962,7 @@ async function handleUserLoadPreset(presetKey) {
         showToast("⚠️ Please select a float file from the dropdown to load!");
         return;
     }
-    if (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
         const pSel = document.getElementById('presetSelect');
         const selectedOptText = pSel?.options[pSel.selectedIndex]?.text?.trim() || presetKey;
@@ -27001,7 +27336,8 @@ const FLEET_FLASHER_ROSTER = [
     { id: 4, name: "The Spinning Snail", role: "FOLLOWER", tag: "SNAIL", icon: "🐌", color: "#ff007f", desc: "Rotating rainbow spiral wheels, neon antennae, and energetic spinning motion." },
     { id: 5, name: "Pirate Ship", role: "FOLLOWER", tag: "PIRATE", icon: "🏴‍☠️", color: "#e63946", desc: "Jolly Roger red & gold battle sails, rolling emerald sea waves, and majestic galleon chaser." },
     { id: 6, name: "Pete's Dragon", role: "FOLLOWER", tag: "ELLIOTT", icon: "🐉", color: "#39ff14", desc: "Bright green dragon scales, violet spine accents, and fire-breath sweeps!" },
-    { id: 7, name: "To Honor America", role: "FOLLOWER", tag: "FLAG & EAGLE", icon: "🦅", color: "#388bfd", desc: "Grand Finale Stars & Stripes patriotic waves, strobes, and fireworks." },
+    { id: 7, name: "To Honor America", role: "LEADER", tag: "FLAG & EAGLE", icon: "🦅", color: "#388bfd", desc: "Grand Finale Stars & Stripes patriotic waves, strobes, and fireworks." },
+    { id: 8, name: "Mickey Photographer", role: "PHOTOGRAPHER", tag: "SYNCS W/ SNAIL", icon: "📸", color: "#ffd500", desc: "Front 16×16 panel only. Runs 30s Camera Show solo & syncs 1:1 with Float 4 (Snail) during Fleet Shows!" },
     { id: 0, name: "Generic / Auto Board", role: "GENERIC", tag: "HOTEL BOOT SELECT", icon: "🎲", color: "#bc8cff", desc: "Universal costume firmware. Remembers previous float ID or defaults to Float 2." }
 ];
 
@@ -27011,9 +27347,10 @@ let selectedFleetFlashFloatId = 1;
 async function triggerUsbFirmwareFlash(floatId = 0) {
     if (isFlashingFirmware) return;
 
-    // Auto-resolve floatId from active shirt runner slot if generic 0 was passed
-    let effectiveFloatId = floatId;
-    if (effectiveFloatId <= 0 && activeSingleShirtRunnerSlot !== undefined && activeSingleShirtRunnerSlot !== null) {
+    // Auto-resolve floatId from active shirt runner slot (or Shirt #8 for Standalone Mickey Photographer)
+    const isMickeyFlash = (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'mickey_camera');
+    let effectiveFloatId = isMickeyFlash ? 8 : floatId;
+    if (!isMickeyFlash && effectiveFloatId <= 0 && activeSingleShirtRunnerSlot !== undefined && activeSingleShirtRunnerSlot !== null) {
         effectiveFloatId = activeSingleShirtRunnerSlot + 1; // e.g., slot 5 = Float 6 (Pete's Dragon)
     }
     if (effectiveFloatId <= 0) effectiveFloatId = 6; // Default to Float 6 (Pete's Dragon)
@@ -27041,7 +27378,7 @@ async function triggerUsbFirmwareFlash(floatId = 0) {
 
     // Auto-save unsaved float changes before flashing so firmware always uses the latest saved settings
     let autoSavedLogLine = '';
-    if (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const dirtyRunner = fleetRunners[activeSingleShirtRunnerSlot];
         let saveTargetName = '';
         if (dirtyRunner.preset) {
@@ -27133,7 +27470,8 @@ async function triggerUsbFirmwareFlash(floatId = 0) {
         const payload = {
             numLeds: totalActiveFront,
             floatId: effectiveFloatId,
-            fullCostumeMode: (currentHardwareMode === 'full_costume'),
+            fullCostumeMode: !isMickeyFlash && (currentHardwareMode === 'full_costume'),
+            duplicateFrontToBack: !isMickeyFlash,
             matrix16x16Mode: isMatrix16x16 || (currentHardwareMode === 'full_costume'),
             colorOrder: isMatrix16x16 ? 'GRB' : 'RGB',
             matrixActiveIndices: (isMatrix16x16 && activeMatrixLeds.length > 0) ? activeMatrixLeds.map(l => l.id) : [],
@@ -27358,7 +27696,7 @@ const rebuildFleetBinariesBtn = document.getElementById('rebuildFleetBinariesBtn
 if (rebuildFleetBinariesBtn) {
     rebuildFleetBinariesBtn.addEventListener('click', async () => {
         // 1. Automatically save any unsaved float changes on the active canvas so nothing is lost
-        if (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
             const dirtyRunner = fleetRunners[activeSingleShirtRunnerSlot];
             let saveTargetName = '';
             if (dirtyRunner.preset) {
@@ -28388,25 +28726,27 @@ function updateWifiStreamStatusUI(isFleetMode) {
     if (isFleetMode) {
         if (fleetShowActive) {
             if (wifiStreamStatusText) {
-                wifiStreamStatusText.textContent = `⚡ Fleet Show (7 Floats / 700 LEDs @ 30 FPS)`;
+                wifiStreamStatusText.textContent = `⚡ Fleet Show (8 Shirts · 562/306/256 LED @ 20 FPS)`;
                 wifiStreamStatusText.style.color = '#ffc107';
             }
             if (fleetWifiStreamStatusBadge) {
-                fleetWifiStreamStatusBadge.textContent = '⚡ Streaming Show (30 FPS)';
+                fleetWifiStreamStatusBadge.textContent = '⚡ Streaming 8 Shirts (20 FPS)';
                 fleetWifiStreamStatusBadge.style.color = '#ffc107';
             }
         } else {
             if (wifiStreamStatusText) {
-                wifiStreamStatusText.textContent = `📡 7-Float Fleet Lineup (700 LEDs @ 30 FPS)`;
+                wifiStreamStatusText.textContent = `📡 8-Shirt Fleet Lineup (Floats 1–7 + Mickey #8 @ 20 FPS)`;
                 wifiStreamStatusText.style.color = '#3fb950';
             }
             if (fleetWifiStreamStatusBadge) {
-                fleetWifiStreamStatusBadge.textContent = '📡 Streaming Lineup (30 FPS)';
+                fleetWifiStreamStatusBadge.textContent = '📡 Streaming 8 Shirts (20 FPS)';
                 fleetWifiStreamStatusBadge.style.color = '#3fb950';
             }
         }
     } else {
-        const count = Math.min(100, leds.length);
+        const isFull = (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume');
+        const isMat = isFull || (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'matrix16');
+        const count = isFull ? 562 : (isMat ? 256 : Math.min(100, leds.length));
         if (wifiStreamStatusText) {
             wifiStreamStatusText.textContent = `Streaming Single Costume (${count} LEDs @ 30 FPS)`;
             wifiStreamStatusText.style.color = '#58a6ff';
@@ -28574,48 +28914,253 @@ function updateLivePowerTelemetry(flatRgb, timeMs) {
     }
 }
 
+// Build an authentic hardware-ready pixel array for any of the 8 shirts on the Fleet page:
+// - Float 1 (slot 0): 562 LEDs (Title Drum Front 0..255 + Right Fairy 256..280 + Casey Jr Back 281..536 + Left Fairy 537..561)
+// - Floats 2..7 (slots 1..6): 306 LEDs compact (Front 0..255 mirrored by ESP32 + Right Fairy 256..280 + Left Fairy 281..305)
+// - Shirt 8 (slot 7, Mickey Photographer): 256 LEDs front-panel-only (syncs 1:1 with Snail slot 3 during Fleet Shows!)
+function buildFleetShirtStreamPixels(slot, timeMs) {
+    const isMickey = (slot === 7);
+    const syncSlot = isMickey ? 3 : slot; // Mickey syncs with Float 4 (Snail) during Fleet Shows & Roll Call
+    const floatData = isMickey ? null : (fleetRunners[slot] || DEFAULT_FLEET_ROSTER[slot]);
+
+    const hwBright = (typeof params !== 'undefined' && params && typeof params.brightness === 'number')
+        ? Math.max(0.05, Math.min(1.0, params.brightness / 100))
+        : 1.0;
+
+    // Ensure full-costume fairy coordinates exist for normX during Fleet Show sweeps
+    if (!isMickey && (!fullCostumeFairyNodes || fullCostumeFairyNodes.length === 0)) {
+        computeFullCostumeFairyLayout();
+    }
+    const fairyNodeByIdx = {};
+    if (!isMickey && fullCostumeFairyNodes) {
+        fullCostumeFairyNodes.forEach(n => { fairyNodeByIdx[n.index] = n; });
+    }
+
+    const savedState = {
+        btfMatrix16x16Cells,
+        currentGraphicType,
+        activeSingleShirtRunnerSlot,
+        currentHardwareMode,
+        btfMatrix16x16Active,
+        sequenceMode,
+        sequenceCues,
+        sequenceLoopDuration,
+        sequenceTime,
+        activePattern,
+        speedBpm: params.speedBpm,
+        direction: params.direction
+    };
+
+    const evalStreamPixel = (pixelIdx, totalCount, normX, baseColor, isFairy) => {
+        if (radarIdentifyFlashes[syncSlot]) {
+            const flash = radarIdentifyFlashes[syncSlot];
+            const elapsed = timeMs - flash.startTime;
+            if (elapsed >= 0 && elapsed <= flash.duration) {
+                return (Math.floor(elapsed / 120) % 2 === 0)
+                    ? { r: flash.color.r, g: flash.color.g, b: flash.color.b, alpha: 1.0 }
+                    : { r: 0, g: 0, b: 0, alpha: 0.0 };
+            }
+        }
+        if (rapidRollCallActive) {
+            const elapsed = timeMs - rapidRollCallStartTime;
+            if (elapsed >= 0 && elapsed < 4000) {
+                if (elapsed < 3500) {
+                    if (Math.floor(elapsed / 500) === syncSlot) {
+                        const col = isMickey
+                            ? { r: 255, g: 213, b: 0 }
+                            : hexToRgb((DEFAULT_FLEET_RADAR[syncSlot] && DEFAULT_FLEET_RADAR[syncSlot].color) || '#ffffff');
+                        return { r: col.r, g: col.g, b: col.b, alpha: 1.0 };
+                    }
+                    return { r: 0, g: 0, b: 0, alpha: 0.0 };
+                } else {
+                    const finaleMs = elapsed - 3500;
+                    return ((finaleMs < 200) || (finaleMs >= 300 && finaleMs < 500))
+                        ? { r: 0, g: 255, b: 80, alpha: 1.0 }
+                        : { r: 0, g: 0, b: 0, alpha: 0.0 };
+                }
+            }
+        }
+        if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
+            return evalActiveFleetShowColor(syncSlot, fleetRunners[syncSlot], null, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX);
+        }
+        return computeLedColor(pixelIdx, totalCount, timeMs, isFairy ? null : baseColor);
+    };
+
+    const writeCellRgb = (outArr, baseOffset, col, cell) => {
+        if (!col || col.alpha <= 0.01) return;
+        let mult = (col.alpha || 1.0) * hwBright;
+        if (cell.role === 'backlight') {
+            const bBoost = (col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
+            mult *= Math.min(1.0, 0.50 * bBoost);
+        }
+        outArr[baseOffset]     = Math.max(0, Math.min(255, Math.round((col.r || 0) * mult)));
+        outArr[baseOffset + 1] = Math.max(0, Math.min(255, Math.round((col.g || 0) * mult)));
+        outArr[baseOffset + 2] = Math.max(0, Math.min(255, Math.round((col.b || 0) * mult)));
+    };
+
+    try {
+        // --- SHIRT 8: MICKEY PHOTOGRAPHER (256-LED Front Matrix Only) ---
+        if (isMickey) {
+            const out = new Array(256 * 3).fill(0);
+            const mMatrix = getFleetMickeyMatrixCells();
+            if (!mMatrix || mMatrix.activeCells.length === 0) return out;
+
+            btfMatrix16x16Cells = mMatrix.cells256;
+            currentGraphicType = 'mickey_camera';
+            activeSingleShirtRunnerSlot = 3;
+            currentHardwareMode = 'matrix16';
+            btfMatrix16x16Active = true;
+
+            const isEditingMickey = (savedState.currentGraphicType === 'mickey_camera');
+            const mCues = isEditingMickey ? savedState.sequenceCues : MICKEY_FLEET_DEFAULT_CUES;
+            const mLoop = isEditingMickey ? savedState.sequenceLoopDuration : 30.0;
+            sequenceMode = mCues.length > 0;
+            sequenceCues = mCues;
+            sequenceLoopDuration = mLoop;
+            sequenceTime = ((timeMs / 1000.0) % Math.max(1, mLoop));
+            activePattern = isEditingMickey ? savedState.activePattern : 'mickey_photo_shoot';
+            params.speedBpm = isEditingMickey ? savedState.speedBpm : 120;
+            params.direction = 1;
+
+            for (let c = 0; c < mMatrix.activeCells.length; c++) {
+                const cell = mMatrix.activeCells[c];
+                const col = evalStreamPixel(cell.matrixIdx, 256, cell.nx, cell.color, false);
+                writeCellRgb(out, cell.matrixIdx * 3, col, cell);
+            }
+            return out;
+        }
+
+        // --- FLOATS 1..7 ---
+        const isDualPanel = (slot === 0 && floatData && floatData.backPreset);
+        const isLiveEditorFront = (slot === activeSingleShirtRunnerSlot && savedState.currentGraphicType !== 'mickey_camera') || (floatData && floatData.preset === 'current_editor');
+        const frontData = isLiveEditorFront ? getLiveSingleShirtPresetData() : (fleetPresetCache[floatData.preset] || null);
+        const frontGraphic = (frontData && frontData.graphicType) ? frontData.graphicType : floatData.defaultGraphic;
+        const frontMatrix = frontData ? buildFleetRunnerMatrixCells(frontData, isLiveEditorFront ? null : `${floatData.preset}_${frontGraphic}`) : null;
+
+        const outLen = isDualPanel ? 562 : 306;
+        const out = new Array(outLen * 3).fill(0);
+
+        if (frontMatrix && frontMatrix.activeCells.length > 0) {
+            btfMatrix16x16Cells = frontMatrix.cells256;
+            currentGraphicType = frontGraphic;
+            activeSingleShirtRunnerSlot = slot;
+            currentHardwareMode = 'full_costume';
+            btfMatrix16x16Active = true;
+
+            const rCues = (frontData && frontData.sequence && Array.isArray(frontData.sequence.cues)) ? frontData.sequence.cues : [];
+            const rLoop = (frontData && frontData.sequence && frontData.sequence.loopDuration) ? frontData.sequence.loopDuration : 90;
+            sequenceMode = rCues.length > 0;
+            sequenceCues = rCues;
+            sequenceLoopDuration = rLoop;
+            sequenceTime = ((timeMs / 1000.0) % Math.max(1, rLoop));
+            activePattern = (frontData && frontData.settings && frontData.settings.pattern) || 'steady_sparkle';
+            params.speedBpm = (frontData && frontData.settings && frontData.settings.speedBpm) || 48;
+            params.direction = (frontData && frontData.settings && frontData.settings.direction !== undefined) ? frontData.settings.direction : 1;
+
+            // Front 16x16 Matrix (0..255)
+            for (let c = 0; c < frontMatrix.activeCells.length; c++) {
+                const cell = frontMatrix.activeCells[c];
+                const col = evalStreamPixel(cell.matrixIdx, 562, cell.nx, cell.color, false);
+                writeCellRgb(out, cell.matrixIdx * 3, col, cell);
+            }
+
+            // Right Fairy Strand (256..280)
+            for (let f = 256; f <= 280; f++) {
+                const node = fairyNodeByIdx[f];
+                const col = evalStreamPixel(f, 562, node ? node.x : 0.20, null, true);
+                if (col && col.alpha > 0.01) {
+                    const mult = (col.alpha || 1.0) * hwBright;
+                    out[f * 3]     = Math.max(0, Math.min(255, Math.round((col.r || 0) * mult)));
+                    out[f * 3 + 1] = Math.max(0, Math.min(255, Math.round((col.g || 0) * mult)));
+                    out[f * 3 + 2] = Math.max(0, Math.min(255, Math.round((col.b || 0) * mult)));
+                }
+            }
+
+            // Left Fairy Strand (packed at 281..305 for 306-LED compact mirrored floats, or 537..561 for dual-panel Float 1)
+            const leftOutBase = isDualPanel ? 537 : 281;
+            for (let k = 0; k < 25; k++) {
+                const f = 537 + k;
+                const node = fairyNodeByIdx[f];
+                const col = evalStreamPixel(f, 562, node ? node.x : 0.80, null, true);
+                if (col && col.alpha > 0.01) {
+                    const mult = (col.alpha || 1.0) * hwBright;
+                    const dst = (leftOutBase + k) * 3;
+                    out[dst]     = Math.max(0, Math.min(255, Math.round((col.r || 0) * mult)));
+                    out[dst + 1] = Math.max(0, Math.min(255, Math.round((col.g || 0) * mult)));
+                    out[dst + 2] = Math.max(0, Math.min(255, Math.round((col.b || 0) * mult)));
+                }
+            }
+        }
+
+        // Independent Back 16x16 Matrix for Float 1 (Casey Jr. Train -> indices 281..536)
+        if (isDualPanel) {
+            const backData = fleetPresetCache[floatData.backPreset] || null;
+            const backGraphic = (backData && backData.graphicType) ? backData.graphicType : floatData.backDefaultGraphic;
+            const backMatrix = backData ? buildFleetRunnerMatrixCells(backData, `${floatData.backPreset}_${backGraphic}`) : null;
+            if (backMatrix && backMatrix.activeCells.length > 0) {
+                btfMatrix16x16Cells = backMatrix.cells256;
+                currentGraphicType = backGraphic;
+                activeSingleShirtRunnerSlot = 0;
+                currentHardwareMode = 'full_costume';
+                btfMatrix16x16Active = true;
+
+                const bCues = (backData && backData.sequence && Array.isArray(backData.sequence.cues)) ? backData.sequence.cues : [];
+                const bLoop = (backData && backData.sequence && backData.sequence.loopDuration) ? backData.sequence.loopDuration : 90;
+                sequenceMode = bCues.length > 0;
+                sequenceCues = bCues;
+                sequenceLoopDuration = bLoop;
+                sequenceTime = ((timeMs / 1000.0) % Math.max(1, bLoop));
+                activePattern = (backData && backData.settings && backData.settings.pattern) || 'steady_sparkle';
+                params.speedBpm = (backData && backData.settings && backData.settings.speedBpm) || 48;
+                params.direction = (backData && backData.settings && backData.settings.direction !== undefined) ? backData.settings.direction : 1;
+
+                for (let c = 0; c < backMatrix.activeCells.length; c++) {
+                    const cell = backMatrix.activeCells[c];
+                    const col = evalStreamPixel(281 + cell.matrixIdx, 562, cell.nx, cell.color, false);
+                    writeCellRgb(out, (281 + cell.matrixIdx) * 3, col, cell);
+                }
+            }
+        }
+        return out;
+    } finally {
+        btfMatrix16x16Cells = savedState.btfMatrix16x16Cells;
+        currentGraphicType = savedState.currentGraphicType;
+        activeSingleShirtRunnerSlot = savedState.activeSingleShirtRunnerSlot;
+        currentHardwareMode = savedState.currentHardwareMode;
+        btfMatrix16x16Active = savedState.btfMatrix16x16Active;
+        sequenceMode = savedState.sequenceMode;
+        sequenceCues = savedState.sequenceCues;
+        sequenceLoopDuration = savedState.sequenceLoopDuration;
+        sequenceTime = savedState.sequenceTime;
+        activePattern = savedState.activePattern;
+        params.speedBpm = savedState.speedBpm;
+        params.direction = savedState.direction;
+    }
+}
+
 async function sendLivePixelFrame(timeMs) {
     if (!isWifiStreaming || isSendingFrame) return;
-    if (timeMs - lastWifiStreamTime < 33) return; // 30 FPS throttle (~33ms)
+    const isFleetMode = (currentView === 'fleet') || fleetShowActive;
+    // 20 FPS (50ms) for 8-shirt multi-float broadcast keeps 2.4GHz Wi-Fi broadcast smooth (~180 pkt/s); 30 FPS (33ms) for Single Shirt
+    const frameIntervalMs = isFleetMode ? 50 : 33;
+    if (timeMs - lastWifiStreamTime < frameIntervalMs) return;
     lastWifiStreamTime = timeMs;
     isSendingFrame = true;
 
     try {
         let payload = null;
-        const isFleetMode = (currentView === 'fleet') || fleetShowActive;
 
         if (isFleetMode) {
-            // MULTI-FLOAT BROADCAST: Stream all 7 floats with addressed Opcode 0x02
+            // 8-SHIRT MULTI-FLOAT BROADCAST: Floats 1..7 (562/306 LEDs) + Shirt 8 Mickey Photographer (256 LEDs, synced w/ Snail!)
             const fleetFrames = [];
-            const totalFloats = 7;
-            for (let i = 0; i < totalFloats; i++) {
-                const floatData = fleetRunners[i] || DEFAULT_FLEET_ROSTER[i];
-                const isLivePreview = (i === activeSingleShirtRunnerSlot) || (floatData && floatData.preset === 'current_editor');
-                if (isLivePreview) {
-                    const livePixels = buildLiveStreamPixelArray(timeMs);
-                    updateLivePowerTelemetry(livePixels, timeMs);
-                    fleetFrames.push({
-                        floatId: i + 1, // 1 to 7
-                        pixels: livePixels
-                    });
-                    continue;
-                }
-                const pData = fleetPresetCache[floatData.preset] || null;
-                const ledsArr = (pData && Array.isArray(pData.leds) && pData.leds.length > 0) ? pData.leds : leds;
-                const count = Math.min(100, (ledsArr && ledsArr.length > 0) ? ledsArr.length : 100);
-                const flatRgb = [];
-
-                for (let j = 0; j < count; j++) {
-                    const col = computeRunnerLedColor(i, floatData, pData, j, count, timeMs, 0, false);
-                    flatRgb.push(
-                        Math.max(0, Math.min(255, Math.round(col.r || 0))),
-                        Math.max(0, Math.min(255, Math.round(col.g || 0))),
-                        Math.max(0, Math.min(255, Math.round(col.b || 0)))
-                    );
+            for (let i = 0; i < 8; i++) {
+                const shirtPixels = buildFleetShirtStreamPixels(i, timeMs);
+                if (i === activeSingleShirtRunnerSlot) {
+                    updateLivePowerTelemetry(shirtPixels, timeMs);
                 }
                 fleetFrames.push({
-                    floatId: i + 1, // 1 to 7
-                    pixels: flatRgb
+                    floatId: i + 1, // 1..7 = Parade Floats, 8 = Mickey Photographer
+                    pixels: shirtPixels
                 });
             }
 
