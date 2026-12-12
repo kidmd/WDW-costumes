@@ -162,7 +162,8 @@ All daily-driver controls live in a crisp 1-row, 4-tab right sidebar (`🎨 Cost
    - **🎬 90s Individual Float Cue Director:** Loop duration, example routines, `➕ Add Cue`, and generous scrollable cue card stack.
 
 3. **🏃 Tab 3: Fleet ("30s Synchronized Fleet Show & 7-Runner Lineup"):**
-   - **👑 30s Fleet Show Creator:** One-click activation, Front/Back fleet view toggle, live choreography monitor, profile selector, C++ export, 19-type Add Choreography Block builder, and scrollable Choreography Stack.
+   - **562-LED Full Costume Fleet Canvas:** Renders all 7 parade runners with true-to-scale `176×176mm` square black armor plates, aspect-ratio-locked current float graphics, live 16×16 matrix LED animations (each runner executing its real saved 90s cue sequence / signature float effect in Baseline mode!), and glowing **50-LED side fairy-light ribcage & shoulder loops** (Front & Back views) that sweep seamlessly in lockstep during the 30s Fleet Show.
+   - **👑 30s Fleet Show Creator:** One-click activation, Front/Back fleet view toggle (`Title Drum` Front ⇄ `Casey Jr.` Back), live choreography monitor, profile selector, C++ export, 19-type Add Choreography Block builder, and scrollable Choreography Stack.
    - **7-Runner Baseline Presets:** Master Fleet Bundle Export/Import, global lineup actions, and 7 individual runner cards, plus a quick-jump button straight into the Tools Drawer's `🛰️ Corral & Radar` view.
 
 4. **⚡ Tab 4: Deploy ("USB Flash, Live Wi-Fi Stream, 3D Export & Battery Budget"):**

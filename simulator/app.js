@@ -227,12 +227,25 @@ function populateAllSoloEffectSelects() {
 
 // Dynamic live single shirt editor preset helper
 function getLiveSingleShirtPresetData() {
+    const liveMatWin = (typeof btfMatrix16x16Cells !== 'undefined' && Array.isArray(btfMatrix16x16Cells))
+        ? btfMatrix16x16Cells.filter(c => c.role === 'window').map(c => ({
+            id: c.matrixIdx, row: c.row, col: c.col, x: c.plateX, y: c.plateY, color: { ...c.color }
+        }))
+        : [];
+    const liveMatBkl = (typeof btfMatrix16x16Cells !== 'undefined' && Array.isArray(btfMatrix16x16Cells))
+        ? btfMatrix16x16Cells.filter(c => c.role === 'backlight').map(c => ({
+            id: c.matrixIdx, row: c.row, col: c.col, x: c.plateX, y: c.plateY, color: { ...c.color }
+        }))
+        : [];
     return {
         name: (document.getElementById('profileNameInput')?.value || '').trim() || `Runner #${(activeSingleShirtRunnerSlot ?? 5) + 1} (Live Edit)`,
         ledCount: leds.length,
         leds: leds,
         graphicType: currentGraphicType,
         customArtworkDataUrl: customArtworkDataUrl,
+        btfMatrix16x16Active: (typeof btfMatrix16x16Active !== 'undefined') ? btfMatrix16x16Active : true,
+        matrixWindowedLeds: liveMatWin,
+        matrixBacklightLeds: liveMatBkl,
         animationGroups: animationGroups,
         settings: { ...params, pattern: activePattern },
         sequence: { loopDuration: sequenceLoopDuration, cues: sequenceCues }
@@ -8104,10 +8117,10 @@ function renderSingleShirtView(timeMs) {
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
     { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
-    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug_float_2.json", defaultGraphic: "lightningbug_transparent" },
-    { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-04_12-58.json", defaultGraphic: "spinning_turtle" },
-    { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_13-27.json", defaultGraphic: "spinning_snail" },
-    { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-04_14-42.json", defaultGraphic: "pirate_ship" },
+    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json", defaultGraphic: "lightningbug_transparent" },
+    { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json", defaultGraphic: "spinning_turtle" },
+    { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json", defaultGraphic: "spinning_snail" },
+    { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json", defaultGraphic: "pirate_ship" },
     { slot: 5, num: "06", icon: "🐉", fullName: "Pete's Dragon (Elliott)", name: "Pete's Dragon", tag: "ELLIOTT", color: "#00ff88", accent: "Green", role: "📡 Follower Float", preset: "server:pete_s_dragon_nostril_smoke_16x16.json", defaultGraphic: "builtin_dragon" },
     { slot: 6, num: "07", icon: "🦅", fullName: "To Honor America", name: "Flag & Eagle", tag: "HONOR AMERICA", color: "#3a86ff", accent: "Patriotic", role: "👑 Fleet Leader (Broadcast)", preset: "server:to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-15_22-30.json", defaultGraphic: "honor_america_eagle" }
 ];
@@ -8424,7 +8437,7 @@ function hslToRgb(h, s, l) {
 }
 
 // Evaluate LED color for a runner during active 30s fleet show
-function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec) {
+function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null) {
     const activeInfo = getActiveFleetBlock(elapsedSec);
     if (!activeInfo) return { r: 0, g: 0, b: 0, alpha: 0.0 };
 
@@ -8438,7 +8451,9 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
     const waveColor = getActiveFleetColor(params.colorMode || 'cycle_random', activeInfo.index);
     const ledsArr = (presetData && presetData.leds) ? presetData.leds : [];
     const led = ledsArr[ledIndex] || {};
-    const ledNormX = (typeof led.x === 'number') ? led.x : (ledIndex / Math.max(1, totalLeds));
+    const ledNormX = (typeof overrideNormX === 'number')
+        ? overrideNormX
+        : ((typeof led.x === 'number') ? led.x : (ledIndex / Math.max(1, totalLeds)));
     const globalPos = runnerIndex + ledNormX;
 
     // 1. BLACKOUT
@@ -9279,6 +9294,175 @@ function drawAthleticRunnerLowerBody(ctx, shirtX, shirtY, shirtW, shirtH, floatD
     drawSneaker(ctx, rightLegCX - shoeW * 0.45, shoeY, shoeW, shoeH, floatData.color);
 }
 
+// Per-preset custom artwork & 16x16 matrix layout caches for high-fidelity 562-LED Fleet View
+const fleetCustomArtworkCache = {};
+const fleetMatrixCellsCache = {};
+
+function getFleetRunnerArtworkImg(graphicType, pData, floatData) {
+    // If preset embeds a custom artwork data URL (e.g. Pete's Dragon custom 16x16), decode & cache it per preset
+    if (graphicType === 'custom_image' && pData && pData.customArtworkDataUrl) {
+        const key = pData.customArtworkDataUrl.slice(0, 96) + '_' + pData.customArtworkDataUrl.length;
+        if (!fleetCustomArtworkCache[key]) {
+            const img = new Image();
+            img.src = pData.customArtworkDataUrl;
+            fleetCustomArtworkCache[key] = img;
+        }
+        const cached = fleetCustomArtworkCache[key];
+        if (cached && cached.complete && cached.naturalWidth > 0) return cached;
+    }
+    const primary = getGraphicImgForType(graphicType);
+    if (primary && primary.complete && primary.naturalWidth > 0) return primary;
+    if (floatData && floatData.defaultGraphic && floatData.defaultGraphic !== graphicType) {
+        const fallback = getGraphicImgForType(floatData.defaultGraphic);
+        if (fallback && fallback.complete && fallback.naturalWidth > 0) return fallback;
+    }
+    return primary;
+}
+
+function buildFleetRunnerMatrixCells(pData, cacheKey) {
+    if (!pData) return null;
+    const winList = Array.isArray(pData.matrixWindowedLeds) ? pData.matrixWindowedLeds : [];
+    const bklList = Array.isArray(pData.matrixBacklightLeds) ? pData.matrixBacklightLeds : [];
+    if (winList.length === 0 && bklList.length === 0) return null;
+
+    if (cacheKey && fleetMatrixCellsCache[cacheKey]) {
+        return fleetMatrixCellsCache[cacheKey];
+    }
+
+    const geom = getBtfMatrix16x16GeometryNorm();
+    const cells256 = new Array(256);
+    for (let row = 0; row < 16; row++) {
+        for (let col = 0; col < 16; col++) {
+            const matrixIdx = (row % 2 === 0) ? (row * 16 + (15 - col)) : (row * 16 + col);
+            cells256[row * 16 + col] = {
+                row,
+                col,
+                matrixIdx,
+                plateX: 8.0 + col * 10.0 + 5.0,
+                plateY: 8.0 + (15 - row) * 10.0 + 5.0,
+                nx: geom.matrixNormX + ((col + 0.5) / 16.0) * geom.matrixNormW,
+                ny: geom.matrixNormY + ((row + 0.5) / 16.0) * geom.matrixNormH,
+                role: 'dark',
+                color: { r: 17, g: 22, b: 29 },
+                onGraphic: false,
+                hasColor: false
+            };
+        }
+    }
+
+    const applyEntry = (entry, role) => {
+        if (!entry) return;
+        let r = (typeof entry.row === 'number') ? entry.row : null;
+        let c = (typeof entry.col === 'number') ? entry.col : null;
+        if ((r === null || c === null) && typeof entry.id === 'number') {
+            r = Math.floor(entry.id / 16);
+            c = (r % 2 === 0) ? (15 - (entry.id % 16)) : (entry.id % 16);
+        }
+        if (r === null || c === null || r < 0 || r > 15 || c < 0 || c > 15) return;
+        const cell = cells256[r * 16 + c];
+        if (!cell) return;
+        cell.role = role;
+        cell.onGraphic = true;
+        cell.hasColor = true;
+        if (entry.color && typeof entry.color.r === 'number') {
+            cell.color = { r: entry.color.r, g: entry.color.g, b: entry.color.b };
+        }
+    };
+
+    // Apply backlights first, then windows so windows always take priority
+    bklList.forEach(e => applyEntry(e, 'backlight'));
+    winList.forEach(e => applyEntry(e, 'window'));
+
+    const activeCells = cells256.filter(c => c.role === 'window' || c.role === 'backlight');
+    const result = { cells256, activeCells };
+    if (cacheKey) {
+        fleetMatrixCellsCache[cacheKey] = result;
+    }
+    return result;
+}
+
+function drawFleetArtworkInMatrixPlate(ctx, gImg, graphicType, shirtX, shirtY, shirtW, shirtH, geom) {
+    // Draw authentic 176x176mm rounded black square armor plate chassis
+    const plateX = shirtX + geom.plateNormX * shirtW;
+    const plateY = shirtY + geom.plateNormY * shirtH;
+    const plateW = geom.plateNormW * shirtW;
+    const plateH = geom.plateNormH * shirtH;
+    const cornerR = Math.max(2.5, plateW * 0.045);
+
+    ctx.save();
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(plateX, plateY, plateW, plateH, cornerR);
+    } else {
+        ctx.rect(plateX, plateY, plateW, plateH);
+    }
+    ctx.fillStyle = 'rgba(8, 11, 16, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(72, 88, 110, 0.65)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    // Subtle 4 corner stitching eyelets matching the 176x176mm physical plate
+    const eyeInset = Math.max(2.5, plateW * 0.048);
+    const eyeR = Math.max(1.0, plateW * 0.016);
+    ctx.fillStyle = 'rgba(139, 148, 158, 0.45)';
+    [
+        [plateX + eyeInset, plateY + eyeInset],
+        [plateX + plateW - eyeInset, plateY + eyeInset],
+        [plateX + eyeInset, plateY + plateH - eyeInset],
+        [plateX + plateW - eyeInset, plateY + plateH - eyeInset]
+    ].forEach(([ex, ey]) => {
+        ctx.beginPath();
+        ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Clip artwork neatly inside the 176x176mm plate
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(plateX + 0.5, plateY + 0.5, plateW - 1, plateH - 1, cornerR);
+    } else {
+        ctx.rect(plateX + 0.5, plateY + 0.5, plateW - 1, plateH - 1);
+    }
+    ctx.clip();
+
+    if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+        // Content-aware aspect-ratio-preserving fit inside 168x168mm envelope (exact parity with Single-Shirt view)
+        const cb = (typeof getImageContentBounds === 'function') ? getImageContentBounds(gImg) : null;
+        if (cb && cb.contentAspect > 0) {
+            const contentFracW = Math.max(0.05, cb.maxXFrac - cb.minXFrac);
+            const contentFracH = Math.max(0.05, cb.maxYFrac - cb.minYFrac);
+            const fitNormW = 168.0 / 457.2;
+            const fitNormH = fitNormW / 1.25;
+            let contentNormW, contentNormH;
+            if (cb.contentAspect >= 1.0) {
+                contentNormW = fitNormW;
+                contentNormH = contentNormW / (1.25 * cb.contentAspect);
+            } else {
+                contentNormH = fitNormH;
+                contentNormW = contentNormH * 1.25 * cb.contentAspect;
+            }
+            const normW = contentNormW / contentFracW;
+            const normH = contentNormH / contentFracH;
+            const normX = (0.50 - contentNormW / 2.0) - cb.minXFrac * normW;
+            const normY = (0.3615 - contentNormH / 2.0) - cb.minYFrac * normH;
+            ctx.drawImage(gImg, shirtX + normX * shirtW, shirtY + normY * shirtH, normW * shirtW, normH * shirtH);
+        } else {
+            const aspect = gImg.naturalWidth / gImg.naturalHeight;
+            const innerW = plateW * (168.0 / 176.0);
+            const innerH = plateH * (168.0 / 176.0);
+            let drawW = innerW, drawH = innerH;
+            if (aspect >= 1.0) drawH = innerW / aspect;
+            else drawW = innerH * aspect;
+            ctx.drawImage(gImg, plateX + (plateW - drawW) / 2, plateY + (plateH - drawH) / 2, drawW, drawH);
+        }
+    } else if (graphicType === 'builtin_dragon' || graphicType === 'petes_dragon') {
+        const dummyBounds = { x: shirtX, y: shirtY, width: shirtW, height: shirtH };
+        drawPetesDragon(ctx, dummyBounds);
+    }
+    ctx.restore();
+}
+
 function renderFleetView(timeMs) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const w = canvas.width;
@@ -9286,16 +9470,34 @@ function renderFleetView(timeMs) {
     ctx.clearRect(0, 0, w, h);
 
     const totalFloats = 7;
-    const marginX = w * 0.025;
+    const marginX = w * 0.022;
     const usableW = w - marginX * 2;
     const slotW = usableW / totalFloats;
-    const shirtW = Math.floor(slotW * 0.88); // ~100px
-    const shirtH = Math.floor(shirtW * 1.25); // ~125px (natural athletic dimensions!)
-    const shirtY = h * 0.25; // Centered vertically in upper-mid canvas
+    const shirtW = Math.floor(slotW * 0.90);
+    const shirtH = Math.floor(shirtW * 1.25); // Authentic 18" x 24" athletic shirt proportions
+    const shirtY = Math.round(h * 0.255);     // Clean breathing room above heads & above timeline bar
 
-    // Coordinate ground line & road surface
+    // Runner head apex (for non-overlapping BIB/Live labels above head)
+    const headTopY = shirtY - 20 - shirtW * 0.15;
+
+    // Ground line & road surface (clean separation between sneakers, road dashes, and float name plaques)
     const groundY = shirtY + shirtH + 74;
     const roadY = groundY - 2;
+    const roadH = 24;
+
+    // Precompute shared 16x16 plate geometry & 50-LED Full-Costume fairy layout once per frame
+    const geom = getBtfMatrix16x16GeometryNorm();
+    const isLegacyArch = (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'legacy');
+    const showFleetFairyLights = !isLegacyArch; // All 7 race-day parade floats are 562-LED Full Costumes
+    if (showFleetFairyLights && (!fullCostumeFairyNodes || fullCostumeFairyNodes.length === 0)) {
+        computeFullCostumeFairyLayout();
+    }
+    const activeFairyViewKey = (fleetViewSide === 'back') ? 'back' : 'front';
+    const visibleFairyNodes = (showFleetFairyLights && fullCostumeFairyNodes)
+        ? fullCostumeFairyNodes.filter(n => n.view === activeFairyViewKey)
+        : [];
+    const visibleRightFairy = visibleFairyNodes.filter(n => n.side === 'right');
+    const visibleLeftFairy = visibleFairyNodes.filter(n => n.side === 'left');
 
     // 4-Second Rapid Attendance Roll Call Evaluation
     const isRollCallActive = rapidRollCallActive && (timeMs - rapidRollCallStartTime >= 0) && (timeMs - rapidRollCallStartTime < 4000);
@@ -9312,10 +9514,9 @@ function renderFleetView(timeMs) {
     ctx.textAlign = 'center';
 
     if (isRollCallActive) {
-        // Roll Call Header
         ctx.fillStyle = '#00ff88';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText("MAIN STREET ELECTRICAL PARADE — ⚡ 4-SECOND RAPID ATTENDANCE WAVE", w * 0.5, h * 0.08);
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText("MAIN STREET ELECTRICAL PARADE — ⚡ 4-SECOND RAPID ATTENDANCE WAVE", w * 0.5, h * 0.092);
 
         let rollCallText = "";
         if (isRollCallFinale) {
@@ -9327,66 +9528,91 @@ function renderFleetView(timeMs) {
             ctx.fillStyle = reportingFloat.color || '#ffc107';
         }
         ctx.font = 'bold 12px sans-serif';
-        ctx.fillText(rollCallText, w * 0.5, h * 0.12);
+        ctx.fillText(rollCallText, w * 0.5, h * 0.125);
 
-        // Progress bar for the 4-second rapid roll call
         const progW = Math.min(500, w * 0.45);
         const progH = 4;
         const progX = (w - progW) / 2;
-        const progY = h * 0.142;
+        const progY = h * 0.144;
         ctx.fillStyle = '#21262d';
         ctx.fillRect(progX, progY, progW, progH);
         ctx.fillStyle = isRollCallFinale ? '#39ff14' : (fleetRunners[rollCallSlot]?.color || '#00e5ff');
         ctx.fillRect(progX, progY, progW * Math.min(1.0, rollCallElapsed / 4000), progH);
     } else if (fleetShowActive) {
         ctx.fillStyle = '#ffc107';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText("MAIN STREET ELECTRICAL PARADE — 👑 FLEET SHOW ACTIVE", w * 0.5, h * 0.08);
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText("MAIN STREET ELECTRICAL PARADE — 👑 FLEET SHOW ACTIVE", w * 0.5, h * 0.092);
         const blockName = activeBlock ? activeBlock.name : 'Grand Parade';
         const modeText = `👑 Block #${(activeInfo ? activeInfo.index + 1 : 1)}: ${blockName} [${waveColor.name}] (${fleetShowElapsedSec.toFixed(1)}s / ${totalDur.toFixed(1)}s) — Press [Stop] or [F] to exit early`;
         ctx.fillStyle = '#f0f6fc';
         ctx.font = '12px sans-serif';
-        ctx.fillText(modeText, w * 0.5, h * 0.12);
+        ctx.fillText(modeText, w * 0.5, h * 0.125);
 
-        // Sleek canvas progress bar under header
         const progW = Math.min(500, w * 0.45);
         const progH = 4;
         const progX = (w - progW) / 2;
-        const progY = h * 0.142;
+        const progY = h * 0.144;
         ctx.fillStyle = '#21262d';
         ctx.fillRect(progX, progY, progW, progH);
         ctx.fillStyle = waveColor.hex || '#ffc107';
         ctx.fillRect(progX, progY, progW * Math.min(1.0, fleetShowElapsedSec / totalDur), progH);
     } else {
         ctx.fillStyle = '#ffc107';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText("MAIN STREET ELECTRICAL PARADE — 7-RUNNER FLEET LINEUP", w * 0.5, h * 0.08);
+        ctx.font = 'bold 15px sans-serif';
+        const sideLabel = fleetViewSide === 'back' ? 'BACK VIEW' : 'FRONT VIEW';
+        const archLabel = showFleetFairyLights ? '562-LED FULL COSTUME' : '200-LED LEGACY';
+        ctx.fillText(`MAIN STREET ELECTRICAL PARADE — 7-RUNNER FLEET (${sideLabel} • ${archLabel})`, w * 0.5, h * 0.092);
         let modeText = "⚡ Baseline Mode: Individual Float Programs Running (Press [👑 Activate 30s Fleet Show] or [Space/F] to launch)";
         if (activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && activeSingleShirtRunnerSlot < 7) {
             const runnerName = fleetRunners[activeSingleShirtRunnerSlot]?.name || `Runner #${activeSingleShirtRunnerSlot + 1}`;
             if (isSingleShirtDirty) {
-                modeText = `⚡ Baseline Mode • ✏️ Previewing Unsaved Live Edit on Float ${activeSingleShirtRunnerSlot + 1} (${runnerName})`;
+                modeText = `⚡ Baseline Mode • ✏️ Live Unsaved Edit on Float ${activeSingleShirtRunnerSlot + 1} (${runnerName})`;
             } else {
-                modeText = `⚡ Baseline Mode • ✨ Live Editor Previewing Float ${activeSingleShirtRunnerSlot + 1} (${runnerName})`;
+                modeText = `⚡ Baseline Mode • ✨ Active Editor: Float ${activeSingleShirtRunnerSlot + 1} (${runnerName})`;
             }
         }
         ctx.fillStyle = (isSingleShirtDirty && activeSingleShirtRunnerSlot !== null) ? '#f0883e' : '#8b949e';
         ctx.font = '12px sans-serif';
-        ctx.fillText(modeText, w * 0.5, h * 0.12);
+        ctx.fillText(modeText, w * 0.5, h * 0.125);
     }
 
-    // Draw Parade Course Road Surface (Sneakers planted directly on pavement!)
+    // Draw Parade Course Road Surface (Sneakers planted firmly on asphalt, zero text overlap!)
     ctx.fillStyle = '#161b22';
-    ctx.fillRect(w * 0.015, roadY, w * 0.97, 45);
+    ctx.fillRect(w * 0.015, roadY, w * 0.97, roadH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.015, roadY);
+    ctx.lineTo(w * 0.985, roadY);
+    ctx.moveTo(w * 0.015, roadY + roadH);
+    ctx.lineTo(w * 0.985, roadY + roadH);
+    ctx.stroke();
+
     // Yellow Road Dash Centerline
     ctx.setLineDash([16, 16]);
-    ctx.strokeStyle = '#f1e05a';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(241, 224, 90, 0.78)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(w * 0.015, roadY + 22);
-    ctx.lineTo(w * 0.985, roadY + 22);
+    ctx.moveTo(w * 0.015, roadY + roadH * 0.5);
+    ctx.lineTo(w * 0.985, roadY + roadH * 0.5);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Snapshot single-shirt global animation state ONCE so we can safely evaluate per-runner 562-LED cues
+    const savedState = {
+        btfMatrix16x16Cells,
+        currentGraphicType,
+        activeSingleShirtRunnerSlot,
+        currentHardwareMode,
+        btfMatrix16x16Active,
+        sequenceMode,
+        sequenceCues,
+        sequenceLoopDuration,
+        sequenceTime,
+        activePattern,
+        speedBpm: params.speedBpm,
+        direction: params.direction
+    };
 
     for (let i = 0; i < totalFloats; i++) {
         try {
@@ -9410,7 +9636,6 @@ function renderFleetView(timeMs) {
                 }
             }
 
-            // Rapid Attendance Wave reporting state
             const isRollCallReporting = isRollCallActive && (i === rollCallSlot || isRollCallFinale);
             if (isRollCallReporting) {
                 isCurrentWaveFloat = true;
@@ -9423,54 +9648,66 @@ function renderFleetView(timeMs) {
             const useBackSide = (fleetViewSide === 'back' && floatData.backPreset);
             if (useBackSide && !fleetPresetCache[floatData.backPreset] && !fleetPresetPromises[floatData.backPreset]) {
                 getPresetDataForRunner({ ...floatData, preset: floatData.backPreset, defaultGraphic: floatData.backDefaultGraphic });
+            } else if (!useBackSide && floatData.preset && floatData.preset !== 'current_editor' && !fleetPresetCache[floatData.preset] && !fleetPresetPromises[floatData.preset]) {
+                getPresetDataForRunner(floatData);
             }
             const isLivePreview = !useBackSide && ((i === activeSingleShirtRunnerSlot) || (floatData.preset === 'current_editor'));
             const pData = useBackSide
                 ? (fleetPresetCache[floatData.backPreset] || null)
                 : (isLivePreview ? getLiveSingleShirtPresetData() : (fleetPresetCache[floatData.preset] || null));
 
-            // 1. Draw Runner Bib Number Badge & Preview Badge Above Shirt
+            // 1. Draw Runner Bib Number Badge & Status Badge CLEANLY ABOVE Runner Head (zero head overlap!)
             const activeBibCol = isRollCallReporting ? (isRollCallFinale ? '#00ff88' : floatData.color) : (fleetShowActive ? (waveColor.hex || '#ffc107') : '#ffc107');
-            ctx.fillStyle = isCurrentWaveFloat ? activeBibCol : (isSelected ? '#58a6ff' : '#8b949e');
+            ctx.fillStyle = isCurrentWaveFloat ? activeBibCol : (isSelected ? '#58a6ff' : '#c9d1d9');
             ctx.font = 'bold 11px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(fleetViewSide === 'back' ? `BACK #${floatData.num}` : `BIB #${floatData.num}`, shirtCX, shirtY - 14);
+            ctx.fillText(fleetViewSide === 'back' ? `BACK #${floatData.num}` : `RUNNER #${floatData.num}`, shirtCX, headTopY - 8);
 
             if (useBackSide) {
                 ctx.fillStyle = '#ff5e3a';
                 ctx.font = 'bold 9px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('🚂 BACK: CASEY JR.', shirtCX, shirtY - 26);
+                ctx.fillText('🚂 CASEY JR.', shirtCX, headTopY - 21);
             } else if (isLivePreview) {
                 ctx.fillStyle = isSingleShirtDirty ? '#f0883e' : '#58a6ff';
                 ctx.font = 'bold 9px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(isSingleShirtDirty ? '✏️ UNSAVED LIVE PREVIEW' : '✨ LIVE PREVIEW', shirtCX, shirtY - 26);
+                ctx.fillText(isSingleShirtDirty ? '✏️ LIVE EDIT' : '✨ ACTIVE', shirtCX, headTopY - 21);
             }
 
-            // 2. Draw Athletic Runner Base (Head, Running Cap, Neck & Arms behind shirt)
+            // 2. Draw Athletic Runner Base (Head, Neck & Arms behind shirt)
             drawAthleticRunnerBase(ctx, shirtX, shirtY, shirtW, shirtH, floatData);
 
             // 3. Draw Natural Proportioned Athletic Shirt (1 : 1.25)
             drawRunningShirt(ctx, shirtX, shirtY, shirtW, shirtH, "");
 
-            // 4. Draw Float Graphic Artwork strictly in chest zone above bib
-            const chestW = shirtW * 0.56;
-            const chestH = shirtH * 0.385;
-            const chestTop = shirtY + shirtH * 0.168;
-            const chestLeft = shirtX + (shirtW - chestW) * 0.5;
-
+            // 4. Resolve Current Float Artwork & Render True-to-Scale 176x176mm Square Armor Plate
             const graphicType = useBackSide
                 ? ((pData && pData.graphicType) ? pData.graphicType : floatData.backDefaultGraphic)
                 : ((pData && pData.graphicType) ? pData.graphicType : floatData.defaultGraphic);
-            const gImg = getGraphicImgForType(graphicType);
+            const gImg = getFleetRunnerArtworkImg(graphicType, pData, floatData);
 
-            if (gImg && gImg.complete && gImg.naturalWidth > 0) {
-                ctx.drawImage(gImg, chestLeft, chestTop, chestW, chestH);
-            } else if (graphicType === 'builtin_dragon' || graphicType === 'petes_dragon') {
-                // Scaled silhouette fallback
-                const dummyBounds = { x: shirtX, y: shirtY, width: shirtW, height: shirtH };
-                drawPetesDragon(ctx, dummyBounds);
+            const matrixCacheKey = isLivePreview
+                ? null
+                : `${useBackSide ? floatData.backPreset : floatData.preset}_${graphicType}`;
+            const runnerMatrix = (!isLegacyArch && pData)
+                ? buildFleetRunnerMatrixCells(pData, matrixCacheKey)
+                : null;
+
+            if (!isLegacyArch) {
+                // Production 176x176mm Square Plate with content-aware, aspect-locked artwork
+                drawFleetArtworkInMatrixPlate(ctx, gImg, graphicType, shirtX, shirtY, shirtW, shirtH, geom);
+            } else {
+                // Legacy 200-LED freeform artwork bounds
+                const chestW = shirtW * 0.52;
+                const chestH = shirtH * 0.36;
+                const chestTop = shirtY + shirtH * 0.175;
+                const chestLeft = shirtX + (shirtW - chestW) * 0.5;
+                if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+                    const aspect = gImg.naturalWidth / gImg.naturalHeight;
+                    let dw = chestW, dh = chestH;
+                    if (dw / dh > aspect) dw = dh * aspect;
+                    else dh = dw / aspect;
+                    ctx.drawImage(gImg, shirtX + (shirtW - dw) / 2, chestTop + (chestH - dh) / 2, dw, dh);
+                }
             }
 
             // 5. Draw Mini runDisney Race Bib on lower torso (Front view only — back of shirts have no bib!)
@@ -9478,65 +9715,233 @@ function renderFleetView(timeMs) {
                 const bibW = shirtW * (8.0 / 18.0);
                 const bibH = bibW * (7.0 / 8.0);
                 const bibX = shirtX + (shirtW - bibW) * 0.5;
-                const bibY = shirtY + shirtH * 0.57;
+                const bibY = shirtY + shirtH * 0.568;
                 drawMiniRaceBib(ctx, bibX, bibY, bibW, bibH, floatData.num);
             }
 
-            // 6. Draw Real 100-LED Configuration
-            const ledsArr = (pData && Array.isArray(pData.leds) && pData.leds.length > 0) ? pData.leds : null;
-            if (ledsArr) {
-                for (let j = 0; j < ledsArr.length; j++) {
-                    const led = ledsArr[j];
-                    const lx = shirtX + led.x * shirtW;
-                    const ly = shirtY + led.y * shirtH;
-                    const col = computeRunnerLedColor(i, floatData, pData, j, ledsArr.length, timeMs, 0, isCurrentWaveFloat);
-
-                    if (col.alpha > 0.02 && (col.r > 0 || col.g > 0 || col.b > 0)) {
-                        // Bulb outer halo glow
-                        if (isCurrentWaveFloat || fleetShowActive) {
-                            ctx.beginPath();
-                            ctx.arc(lx, ly, 4.4, 0, Math.PI * 2);
-                            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, 0.32)`;
-                            ctx.fill();
-                        }
-
-                        // Core bulb dot
-                        ctx.beginPath();
-                        ctx.arc(lx, ly, (isCurrentWaveFloat || fleetShowActive) ? 2.6 : 1.8, 0, Math.PI * 2);
-                        ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${col.alpha || 1})`;
-                        ctx.fill();
-                    } else {
-                        // Unlit / black bulb
-                        ctx.beginPath();
-                        ctx.arc(lx, ly, 1.2, 0, Math.PI * 2);
-                        ctx.fillStyle = 'rgba(20, 25, 32, 0.45)';
-                        ctx.fill();
+            // Helper: Evaluate either Fleet Show / Roll Call / Identify Flash, OR runner's authentic 562-LED baseline/cue program
+            const evalRunnerPixel562 = (pixelIdx, totalCount, normX, baseColor, isFairy) => {
+                // 1. Radar Identify Flash
+                if (radarIdentifyFlashes[i]) {
+                    const flash = radarIdentifyFlashes[i];
+                    const elapsed = timeMs - flash.startTime;
+                    if (elapsed >= 0 && elapsed <= flash.duration) {
+                        const cycle = Math.floor(elapsed / 120);
+                        return (cycle % 2 === 0)
+                            ? { r: flash.color.r, g: flash.color.g, b: flash.color.b, alpha: 1.0 }
+                            : { r: 0, g: 0, b: 0, alpha: 0.0 };
+                    } else if (elapsed > flash.duration) {
+                        delete radarIdentifyFlashes[i];
                     }
                 }
+                // 2. Rapid Attendance Roll Call
+                if (rapidRollCallActive) {
+                    const elapsed = timeMs - rapidRollCallStartTime;
+                    if (elapsed >= 0 && elapsed < 4000) {
+                        if (elapsed < 3500) {
+                            const activeSlot = Math.floor(elapsed / 500);
+                            if (i === activeSlot) {
+                                const radarFloat = DEFAULT_FLEET_RADAR[i];
+                                const col = hexToRgb(radarFloat ? radarFloat.color : '#ffffff');
+                                return { r: col.r, g: col.g, b: col.b, alpha: 1.0 };
+                            }
+                            return { r: 0, g: 0, b: 0, alpha: 0.0 };
+                        } else {
+                            const finaleMs = elapsed - 3500;
+                            return ((finaleMs < 200) || (finaleMs >= 300 && finaleMs < 500))
+                                ? { r: 0, g: 255, b: 80, alpha: 1.0 }
+                                : { r: 0, g: 0, b: 0, alpha: 0.0 };
+                        }
+                    } else if (elapsed >= 4000) {
+                        rapidRollCallActive = false;
+                    }
+                }
+                // 3. Synchronized 30s Fleet Show (sweeps smoothly across BOTH matrix panels AND side fairy lights!)
+                if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
+                    return evalActiveFleetShowColor(i, floatData, pData, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX);
+                }
+                // 4. Authentic 562-LED Individual Float Show / Baseline / Photo Mode / Standby
+                return computeLedColor(pixelIdx, 562, timeMs, isFairy ? null : baseColor);
+            };
+
+            // 6. Render True 16x16 Matrix LEDs + 50 Full-Costume Side Fairy Lights inside leak-proof runner context
+            if (!isLegacyArch && runnerMatrix && runnerMatrix.activeCells.length > 0) {
+                try {
+                    btfMatrix16x16Cells = runnerMatrix.cells256;
+                    currentGraphicType = graphicType;
+                    activeSingleShirtRunnerSlot = i;
+                    currentHardwareMode = showFleetFairyLights ? 'full_costume' : 'matrix16';
+                    btfMatrix16x16Active = true;
+
+                    const rCues = (pData && pData.sequence && Array.isArray(pData.sequence.cues)) ? pData.sequence.cues : [];
+                    const rLoop = (pData && pData.sequence && pData.sequence.loopDuration) ? pData.sequence.loopDuration : 90;
+                    sequenceMode = rCues.length > 0;
+                    sequenceCues = rCues;
+                    sequenceLoopDuration = rLoop;
+                    sequenceTime = ((timeMs / 1000.0) % Math.max(1, rLoop));
+                    activePattern = (pData && pData.settings && pData.settings.pattern) || 'steady_sparkle';
+                    params.speedBpm = (pData && pData.settings && pData.settings.speedBpm) || 48;
+                    params.direction = (pData && pData.settings && pData.settings.direction !== undefined) ? pData.settings.direction : 1;
+
+                    const cellPxW = (geom.matrixNormW * shirtW) / 16.0;
+                    const panelOffset = (fleetViewSide === 'back') ? 281 : 0;
+
+                    // PASS A: Backlit Matrix Cells (50% Subsurface Diffused Glow through thin colored PLA)
+                    ctx.save();
+                    for (let cIdx = 0; cIdx < runnerMatrix.activeCells.length; cIdx++) {
+                        const cell = runnerMatrix.activeCells[cIdx];
+                        if (cell.role !== 'backlight') continue;
+                        const actualLedIdx = panelOffset + cell.matrixIdx;
+                        const col = evalRunnerPixel562(actualLedIdx, 562, cell.nx, cell.color, false);
+                        if (!col || col.alpha <= 0.02 || (col.r === 0 && col.g === 0 && col.b === 0)) continue;
+
+                        const lx = shirtX + cell.nx * shirtW;
+                        const ly = shirtY + cell.ny * shirtH;
+                        const bBoost = (col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
+                        const effMult = Math.min(1.0, 0.50 * bBoost);
+                        const gr = Math.min(255, Math.round((col.r * 0.72 + cell.color.r * 0.28) * effMult));
+                        const gg = Math.min(255, Math.round((col.g * 0.72 + cell.color.g * 0.28) * effMult));
+                        const gb = Math.min(255, Math.round((col.b * 0.72 + cell.color.b * 0.28) * effMult));
+                        const alpha = Math.min(0.85, (col.alpha || 1) * effMult * 0.85);
+
+                        const glowR = Math.max(2.2, cellPxW * 1.15);
+                        ctx.beginPath();
+                        ctx.arc(lx, ly, glowR, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${alpha.toFixed(2)})`;
+                        ctx.fill();
+                    }
+
+                    // PASS B: Windowed Matrix Cells (Crisp Direct Point-Source Apertures + Bloom Halo)
+                    for (let cIdx = 0; cIdx < runnerMatrix.activeCells.length; cIdx++) {
+                        const cell = runnerMatrix.activeCells[cIdx];
+                        if (cell.role !== 'window') continue;
+                        const actualLedIdx = panelOffset + cell.matrixIdx;
+                        const col = evalRunnerPixel562(actualLedIdx, 562, cell.nx, cell.color, false);
+                        const lx = shirtX + cell.nx * shirtW;
+                        const ly = shirtY + cell.ny * shirtH;
+
+                        if (col && col.alpha > 0.02 && (col.r > 0 || col.g > 0 || col.b > 0)) {
+                            const haloR = (isCurrentWaveFloat || fleetShowActive)
+                                ? Math.max(3.6, cellPxW * 1.45)
+                                : Math.max(2.8, cellPxW * 1.15);
+                            ctx.beginPath();
+                            ctx.arc(lx, ly, haloR, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${(0.34 * (col.alpha || 1)).toFixed(2)})`;
+                            ctx.fill();
+
+                            const coreR = Math.max(1.35, cellPxW * 0.56);
+                            ctx.beginPath();
+                            ctx.arc(lx, ly, coreR, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${(col.alpha || 1).toFixed(2)})`;
+                            ctx.fill();
+                        }
+                    }
+
+                    // PASS C: Full-Costume Side Fairy Lights (50-LED Ribcage & Shoulder Loops!)
+                    if (showFleetFairyLights && visibleFairyNodes.length > 0) {
+                        // Subtle wire trace connecting ribcage fairy bulbs
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+                        ctx.lineWidth = 0.9;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+
+                        const drawFleetFairyWire = (strand, isRight) => {
+                            if (!strand || strand.length === 0) return;
+                            ctx.beginPath();
+                            ctx.moveTo(shirtX + 0.50 * shirtW, shirtY + 0.530 * shirtH);
+                            for (let sIdx = 0; sIdx < strand.length; sIdx++) {
+                                ctx.lineTo(shirtX + strand[sIdx].x * shirtW, shirtY + strand[sIdx].y * shirtH);
+                            }
+                            const apexX = isRight
+                                ? (fleetViewSide === 'back' ? 0.82 : 0.18)
+                                : (fleetViewSide === 'back' ? 0.18 : 0.82);
+                            ctx.lineTo(shirtX + apexX * shirtW, shirtY + 0.145 * shirtH);
+                            ctx.stroke();
+                        };
+                        drawFleetFairyWire(visibleRightFairy, true);
+                        drawFleetFairyWire(visibleLeftFairy, false);
+
+                        // Glowing pebble fairy bulbs along both ribcages & shoulders
+                        for (let fIdx = 0; fIdx < visibleFairyNodes.length; fIdx++) {
+                            const node = visibleFairyNodes[fIdx];
+                            const fx = shirtX + node.x * shirtW;
+                            const fy = shirtY + node.y * shirtH;
+                            const fCol = evalRunnerPixel562(node.index, 562, node.x, null, true);
+
+                            if (fCol && fCol.alpha > 0.02 && (fCol.r > 0 || fCol.g > 0 || fCol.b > 0)) {
+                                const fa = Math.min(1.0, fCol.alpha || 1.0);
+                                const haloR = (isCurrentWaveFloat || fleetShowActive) ? 5.6 : 4.6;
+                                const grad = ctx.createRadialGradient(fx, fy, 0.6, fx, fy, haloR);
+                                grad.addColorStop(0.0, `rgba(${fCol.r}, ${fCol.g}, ${fCol.b}, ${(0.72 * fa).toFixed(2)})`);
+                                grad.addColorStop(0.5, `rgba(${fCol.r}, ${fCol.g}, ${fCol.b}, ${(0.28 * fa).toFixed(2)})`);
+                                grad.addColorStop(1.0, `rgba(${fCol.r}, ${fCol.g}, ${fCol.b}, 0)`);
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, haloR, 0, Math.PI * 2);
+                                ctx.fillStyle = grad;
+                                ctx.fill();
+
+                                // Crisp pebble bulb core
+                                const coreR = (isCurrentWaveFloat || fleetShowActive) ? 2.25 : 1.95;
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, coreR, 0, Math.PI * 2);
+                                ctx.fillStyle = `rgba(${fCol.r}, ${fCol.g}, ${fCol.b}, ${fa.toFixed(2)})`;
+                                ctx.fill();
+
+                                // Tiny specular hot-die glint
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, 0.8, 0, Math.PI * 2);
+                                ctx.fillStyle = `rgba(255, 255, 255, ${(0.65 * fa).toFixed(2)})`;
+                                ctx.fill();
+                            } else {
+                                ctx.beginPath();
+                                ctx.arc(fx, fy, 1.25, 0, Math.PI * 2);
+                                ctx.fillStyle = 'rgba(70, 84, 104, 0.55)';
+                                ctx.fill();
+                            }
+                        }
+                    }
+                    ctx.restore();
+                } finally {
+                    btfMatrix16x16Cells = savedState.btfMatrix16x16Cells;
+                    currentGraphicType = savedState.currentGraphicType;
+                    activeSingleShirtRunnerSlot = savedState.activeSingleShirtRunnerSlot;
+                    currentHardwareMode = savedState.currentHardwareMode;
+                    btfMatrix16x16Active = savedState.btfMatrix16x16Active;
+                    sequenceMode = savedState.sequenceMode;
+                    sequenceCues = savedState.sequenceCues;
+                    sequenceLoopDuration = savedState.sequenceLoopDuration;
+                    sequenceTime = savedState.sequenceTime;
+                    activePattern = savedState.activePattern;
+                    params.speedBpm = savedState.speedBpm;
+                    params.direction = savedState.direction;
+                }
             } else {
-                // Graceful fallback: 18 mini LEDs while preset loads
-                const numMiniLeds = 18;
-                const chestCX = shirtX + shirtW * 0.5;
-                const chestCY = shirtY + shirtH * 0.44;
-                const rx = shirtW * 0.26;
-                const ry = shirtH * 0.20;
+                // Legacy 200-LED fallback (or brief loading fallback before server preset resolves)
+                const ledsArr = (pData && Array.isArray(pData.leds) && pData.leds.length > 0) ? pData.leds : null;
+                if (ledsArr) {
+                    for (let j = 0; j < ledsArr.length; j++) {
+                        const led = ledsArr[j];
+                        const lx = shirtX + led.x * shirtW;
+                        const ly = shirtY + led.y * shirtH;
+                        const col = computeRunnerLedColor(i, floatData, pData, j, ledsArr.length, timeMs, 0, isCurrentWaveFloat);
 
-                for (let j = 0; j < numMiniLeds; j++) {
-                    const angle = (j / numMiniLeds) * Math.PI * 2;
-                    const lx = chestCX + Math.cos(angle) * rx;
-                    const ly = chestCY + Math.sin(angle) * ry;
-                    const col = computeRunnerLedColor(i, floatData, null, j, numMiniLeds, timeMs, 0, isCurrentWaveFloat);
-
-                    if (col.alpha > 0.02 && (col.r > 0 || col.g > 0 || col.b > 0)) {
-                        ctx.beginPath();
-                        ctx.arc(lx, ly, (isCurrentWaveFloat || fleetShowActive) ? 3.4 : 2.2, 0, Math.PI * 2);
-                        ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${col.alpha || 1})`;
-                        ctx.fill();
-                    } else {
-                        ctx.beginPath();
-                        ctx.arc(lx, ly, 1.2, 0, Math.PI * 2);
-                        ctx.fillStyle = 'rgba(20, 25, 32, 0.45)';
-                        ctx.fill();
+                        if (col.alpha > 0.02 && (col.r > 0 || col.g > 0 || col.b > 0)) {
+                            if (isCurrentWaveFloat || fleetShowActive) {
+                                ctx.beginPath();
+                                ctx.arc(lx, ly, 4.0, 0, Math.PI * 2);
+                                ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, 0.30)`;
+                                ctx.fill();
+                            }
+                            ctx.beginPath();
+                            ctx.arc(lx, ly, (isCurrentWaveFloat || fleetShowActive) ? 2.4 : 1.7, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${col.alpha || 1})`;
+                            ctx.fill();
+                        } else {
+                            ctx.beginPath();
+                            ctx.arc(lx, ly, 1.1, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(20, 25, 32, 0.45)';
+                            ctx.fill();
+                        }
                     }
                 }
             }
@@ -9544,15 +9949,39 @@ function renderFleetView(timeMs) {
             // 7. Draw Athletic Runner Lower Body (Shorts, Toned Legs, Socks, Running Shoes, Shadows)
             drawAthleticRunnerLowerBody(ctx, shirtX, shirtY, shirtW, shirtH, floatData, groundY);
 
-            // 8. Float Name Tag & Character Description Below Runner on Road
-            ctx.fillStyle = isCurrentWaveFloat ? '#ffffff' : (isSelected ? '#58a6ff' : '#c9d1d9');
-            ctx.font = 'bold 10px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(floatData.name, shirtCX, roadY + 28);
+            // 8. Clean Float Nameplate Plaque BELOW the Road (Zero Overlap with Road Centerline!)
+            const plaqueY = roadY + roadH + 8;
+            const plaqueH = 30;
+            const plaqueW = Math.max(shirtW + 4, slotW - 10);
+            const plaqueX = shirtCX - plaqueW * 0.5;
 
-            ctx.fillStyle = isCurrentWaveFloat ? activeBibCol : (isSelected ? '#ffc107' : '#8b949e');
-            ctx.font = '9px sans-serif';
-            ctx.fillText(floatData.tag, shirtCX, roadY + 39);
+            ctx.save();
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 6);
+            } else {
+                ctx.rect(plaqueX, plaqueY, plaqueW, plaqueH);
+            }
+            ctx.fillStyle = isSelected
+                ? 'rgba(31, 111, 235, 0.22)'
+                : (isCurrentWaveFloat ? 'rgba(255, 193, 7, 0.14)' : 'rgba(13, 17, 23, 0.85)');
+            ctx.fill();
+            ctx.strokeStyle = isSelected
+                ? '#388bfd'
+                : (isCurrentWaveFloat ? activeBibCol : 'rgba(48, 54, 61, 0.85)');
+            ctx.lineWidth = isSelected ? 1.5 : 1;
+            ctx.stroke();
+
+            ctx.fillStyle = isCurrentWaveFloat ? '#ffffff' : (isSelected ? '#79c0ff' : '#e6edf3');
+            ctx.font = 'bold 10.5px sans-serif';
+            ctx.textAlign = 'center';
+            const displayName = (useBackSide && floatData.backName) ? floatData.backName : floatData.name;
+            ctx.fillText(displayName, shirtCX, plaqueY + 13);
+
+            ctx.fillStyle = isCurrentWaveFloat ? activeBibCol : (floatData.color || '#8b949e');
+            ctx.font = 'bold 8.5px monospace';
+            ctx.fillText(useBackSide ? 'CASEY JR. BACK' : floatData.tag, shirtCX, plaqueY + 24);
+            ctx.restore();
 
             // 9. Highlight Frame (Hovered or Selected only)
             if (isSelected) {
@@ -9561,13 +9990,13 @@ function renderFleetView(timeMs) {
                 ctx.lineWidth = 2;
                 ctx.shadowColor = '#388bfd';
                 ctx.shadowBlur = 8;
-                ctx.strokeRect(shirtX - 8, shirtY - 34, shirtW + 16, groundY - shirtY + 80);
+                ctx.strokeRect(shirtX - 6, headTopY - 28, shirtW + 12, (plaqueY + plaqueH + 4) - (headTopY - 28));
                 ctx.restore();
             } else if (isHovered) {
                 ctx.save();
-                ctx.strokeStyle = 'rgba(88, 166, 255, 0.6)';
+                ctx.strokeStyle = 'rgba(88, 166, 255, 0.55)';
                 ctx.lineWidth = 1.5;
-                ctx.strokeRect(shirtX - 8, shirtY - 34, shirtW + 16, groundY - shirtY + 80);
+                ctx.strokeRect(shirtX - 6, headTopY - 28, shirtW + 12, (plaqueY + plaqueH + 4) - (headTopY - 28));
                 ctx.restore();
             }
         } catch (err) {
@@ -11602,6 +12031,15 @@ async function loadFleetLineupFromStorage() {
                 }
             } catch (_) {}
             localStorage.setItem('msep_pirate_baseline_sync_v5_done', 'true');
+        }
+        // One-time sync so calibrated 562-LED / 16x16 Matrix server presets replace stale local: or legacy pointers across all 7 floats
+        if (!localStorage.getItem('msep_fleet_562_matrix_sync_v1_done')) {
+            try {
+                localStorage.setItem('msep_fleet_lineup', JSON.stringify(DEFAULT_FLEET_ROSTER));
+                Object.keys(fleetPresetCache).forEach(k => delete fleetPresetCache[k]);
+                Object.keys(fleetMatrixCellsCache).forEach(k => delete fleetMatrixCellsCache[k]);
+            } catch (_) {}
+            localStorage.setItem('msep_fleet_562_matrix_sync_v1_done', 'true');
         }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {
@@ -20308,18 +20746,18 @@ window.computeBtfStripMatrix = computeBtfStripMatrix;
 // Physical Matrix: 160.0 × 160.0mm (10.0mm pitch)
 // 3D Square Cover Plate: 176.0 × 176.0mm (8.0mm border with 16 Ø2.8mm shirt holes)
 // ============================================================================
-let currentHardwareMode = 'matrix16';
+let currentHardwareMode = 'full_costume';
 try {
     const savedHwMode = localStorage.getItem('msep_hardware_architecture');
     if (savedHwMode === 'legacy') {
         currentHardwareMode = 'legacy';
-    } else if (savedHwMode === 'full_costume') {
-        currentHardwareMode = 'full_costume';
-    } else {
+    } else if (savedHwMode === 'matrix16') {
         currentHardwareMode = 'matrix16';
+    } else {
+        currentHardwareMode = 'full_costume';
     }
 } catch (e) {
-    currentHardwareMode = 'matrix16';
+    currentHardwareMode = 'full_costume';
 }
 let btfMatrix16x16Active = (currentHardwareMode === 'matrix16' || currentHardwareMode === 'full_costume');
 

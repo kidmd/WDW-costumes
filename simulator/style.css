@@ -2266,13 +2266,13 @@ header.wb-header {
     text-overflow: ellipsis;
 }
 
-/* Position toasts cleanly in bottom-right of canvas so they never cover top toolbar */
+/* Position toasts cleanly in top-right open area of canvas (never overlaps toolbar or expanded timeline) */
 .toast {
-    top: auto;
-    bottom: 68px;
+    top: 62px;
+    bottom: auto;
     left: auto;
     right: 414px;
-    transform: translateY(12px);
+    transform: translateY(-10px);
     padding: 8px 14px;
     font-size: 12px;
     max-width: 440px;
