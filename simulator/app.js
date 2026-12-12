@@ -43,7 +43,8 @@ const EFFECT_CATEGORIES = [
     { id: 'float4',   label: '🐌 Float 4: The Spinning Snail' },
     { id: 'float5',   label: '🏴‍☠️ Float 5: The Pirate Ship' },
     { id: 'float6',   label: '🐉 Float 6: Pete\'s Dragon (Elliott)' },
-    { id: 'float7',   label: '🦅 Float 7: To Honor America' },
+    { id: 'float7',     label: '🦅 Float 7: To Honor America' },
+    { id: 'standalone', label: '📸 Standalone: Mickey Photographer' },
 
     // Universal / Non-Specific Categories
     { id: 'chases',   label: '🏃 Universal: Chases & Sweeps' },
@@ -90,6 +91,11 @@ const EFFECT_CATALOG = [
     // --- Float 7: To Honor America ---
     { id: 'flag_ripple',    cat: 'float7',   icon: '🇺🇸', short: 'Flag Ripple',   label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
     { id: 'tri_color_wipe', cat: 'float7',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
+
+    // --- Standalone: Mickey Photographer ---
+    { id: 'mickey_photo_shoot',   cat: 'standalone', icon: '📸', short: 'Photo Shoot',     label: '📸✨ Mickey\'s Classic Photo Shoot (All-In-One)', desc: '5-act camera story: autofocus lens spin, 3-beep self-timer & yellow rim charge-up, shutter blink + blinding windowed xenon double-flash at (3,5), warm afterglow & happy shoe/button bounce.' },
+    { id: 'mickey_paparazzi',     cat: 'standalone', icon: '⚡', short: 'Paparazzi Burst', label: '📸⚡ Red-Carpet Paparazzi Burst',                 desc: 'Rapid 3-shot motor-drive xenon flash burst on the windowed flashbulb (3,5) with mechanical lens shutter flickers & expanding flash shockwaves across Mickey.' },
+    { id: 'mickey_ambient_flash', cat: 'standalone', icon: '🌟', short: 'Park Portrait',   label: '📸🌟 Classic Park Portrait (Steady + Flash)',     desc: 'Warm steady 4-color backlit Mickey with a subtle lens shimmer, playful button twinkle, and a crisp vintage flashbulb pop every ~6 seconds.' },
 
     // --- Universal: Chases & Sweeps ---
     { id: 'chase',          cat: 'chases',   icon: '🎡', short: 'Chase',          label: '🎡 Chase / Wheel Spin',              desc: 'Rotating bright dot & short trail—great for wheels & rings.' },
@@ -329,7 +335,9 @@ let lastLoadedMatrix16x16Profile = null;
 function notifyFloatImgLoaded() {
     if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) {
         if (typeof computeBtfMatrix16x16Layout === 'function') computeBtfMatrix16x16Layout();
-        if (lastLoadedMatrix16x16Profile && typeof restoreSavedMatrix16x16Roles === 'function') {
+        if (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'mickey_camera' && typeof applyMickeyCameraDefaultMatrixLayout === 'function') {
+            applyMickeyCameraDefaultMatrixLayout();
+        } else if (lastLoadedMatrix16x16Profile && typeof restoreSavedMatrix16x16Roles === 'function') {
             restoreSavedMatrix16x16Roles(lastLoadedMatrix16x16Profile);
         }
         if (typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
@@ -398,6 +406,15 @@ spinningSnailSimplifiedImg.onload = () => {
     notifyFloatImgLoaded();
 };
 spinningSnailSimplifiedImg.src = 'assets/spinning_snail_simplified.png';
+
+// Standalone Layout: Mickey Photographer (4-Color Print — Not in 7-Shirt Fleet)
+const mickeyCameraImg = new Image();
+let mickeyCameraLoaded = false;
+mickeyCameraImg.onload = () => {
+    mickeyCameraLoaded = true;
+    notifyFloatImgLoaded();
+};
+mickeyCameraImg.src = 'assets/mickey_camera.png';
 
 // Casey Jr. Train Artwork (5-color transparent PNG from Simpletrain.png)
 const caseyJrTrainImg = new Image();
@@ -469,7 +486,8 @@ const floatArtworkImgs = {
     'lightning_bug': lightningBugImg,
     'lightningbug': lightningBugImg,
     'lightning_bug_transparent': lightningBugTransparentImg,
-    'lightningbug_transparent': lightningBugTransparentImg
+    'lightningbug_transparent': lightningBugTransparentImg,
+    'mickey_camera': mickeyCameraImg
 };
 floatArtworkImgs['casey_jr_train'].src = 'assets/Simpletrain.png?v=20261103_solid_lines';
 floatArtworkImgs['title_drum'].src = 'assets/title_drum.png';
@@ -512,6 +530,10 @@ function getGraphicImgForType(gType) {
     if (gType === 'spinning_snail_simplified') {
         if (spinningSnailSimplifiedImg && spinningSnailSimplifiedImg.naturalWidth > 0) return spinningSnailSimplifiedImg;
         return floatArtworkImgs['spinning_snail_simplified'];
+    }
+    if (gType === 'mickey_camera') {
+        if (mickeyCameraImg && mickeyCameraImg.naturalWidth > 0) return mickeyCameraImg;
+        return floatArtworkImgs['mickey_camera'];
     }
     if (gType === 'pirate_ship' || gType === 'pirateshipsimple' || gType === 'cinderellas_coach' || gType === 'cinderella_coach') {
         if (pirateShipImg && pirateShipImg.naturalWidth > 0) return pirateShipImg;
@@ -4052,6 +4074,342 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             // 5. Steady Warm Yellow Body, Red Cap & Smile
             return { r: baseR, g: baseG, b: baseB, intensity: 0.88 };
         }
+        case 'mickey_photo_shoot': {
+            // Standalone Mickey Photographer Hero Effect: 5-Act Classic Photo Shoot
+            // Windowed Flashbulb at (row 3, col 5), Lens Center at (4, 4), Lens Ring (3..5, 3..5),
+            // Yellow Camera Rim (2..5, 2), Face (1..6, 6..9), Buttons (9..10, 5..6), Shoes (12..15)
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            const cycleMs = Math.max(3200, beatMs * 9.0); // ~4.5s @ 120 BPM
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+
+            if (isFairy) {
+                // Subtle camera-flash reflections across fairy loops during Act 3 flash
+                if (p >= 0.54 && p <= 0.65) {
+                    const fp = (p - 0.54) / 0.11;
+                    const burst = Math.max(0, 1.0 - fp * 1.4);
+                    return { r: 255, g: 255, b: 255, intensity: 0.18 + 0.82 * burst };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.24 };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            const isFlash = isMatrix ? (row === 3 && col === 5) : (index === 0);
+            const isLensCenter = isMatrix && (row === 4 && col === 4);
+            const isLensRing = isMatrix && (row >= 3 && row <= 5 && col >= 3 && col <= 5 && !isFlash && !isLensCenter);
+            const isCamRim = isMatrix && (row >= 2 && row <= 5 && col === 2);
+            const isTopGlove = isMatrix && (row <= 2 && col >= 1 && col <= 6);
+            const isButtons = isMatrix && (row >= 9 && row <= 10 && col >= 5 && col <= 6 && baseR > 180 && baseG > 140);
+            const isLeftShoe = isMatrix && (row >= 13 && col <= 6);
+            const isRightShoe = isMatrix && (row >= 12 && col >= 9);
+
+            // Windowed Flashbulb (3, 5)
+            if (isFlash) {
+                if (p < 0.28) {
+                    // Standby warm pilot ember
+                    return { r: 255, g: 225, b: 165, intensity: 0.10 };
+                } else if (p < 0.52) {
+                    // Charging hum: subtle warm amber rise
+                    const cp = (p - 0.28) / 0.24;
+                    return { r: 255, g: Math.round(180 + 60 * cp), b: Math.round(80 + 100 * cp), intensity: 0.14 + 0.30 * cp };
+                } else if (p < 0.545) {
+                    // Red-eye pre-flash!
+                    return { r: 255, g: 255, b: 255, intensity: 0.85 };
+                } else if (p < 0.56) {
+                    // Brief dark gap between pre-flash & main xenon pop
+                    return { r: 255, g: 245, b: 220, intensity: 0.12 };
+                } else if (p < 0.64) {
+                    // FULL-POWER XENON FLASH BURST!
+                    const bp = (p - 0.56) / 0.08;
+                    const decay = Math.pow(Math.max(0, 1.0 - bp * 0.75), 1.4);
+                    return { r: 255, g: 255, b: 255, intensity: Math.min(1.0, 0.35 + 0.65 * decay) };
+                } else if (p < 0.84) {
+                    // Authentic warm xenon-to-amber filament afterglow cooldown
+                    const cool = 1.0 - (p - 0.64) / 0.20;
+                    return {
+                        r: 255,
+                        g: Math.round(145 + 100 * cool),
+                        b: Math.round(30 + 180 * cool * cool),
+                        intensity: 0.10 + 0.50 * Math.pow(cool, 1.6)
+                    };
+                }
+                return { r: 255, g: 225, b: 165, intensity: 0.10 };
+            }
+
+            // Act 3: Mechanical shutter snap & radial flash-bounce wash across Mickey
+            if (p >= 0.52 && p < 0.68) {
+                if (isLensCenter && p < 0.57) {
+                    // DSLR shutter curtain blinks dark right as flash fires!
+                    return { r: 20, g: 25, b: 40, intensity: 0.05 };
+                }
+                if (p < 0.56) {
+                    // Split-second pre-flash body dim for max xenon contrast
+                    return { r: baseR, g: baseG, b: baseB, intensity: 0.38 };
+                }
+                // Radial flash-bounce wave sweeping outward from (3, 5)
+                const waveP = (p - 0.56) / 0.12;
+                const dist = Math.hypot(row - 3, col - 5);
+                const waveFront = waveP * 14.0;
+                const waveGlow = Math.exp(-Math.pow((dist - waveFront) / 2.6, 2));
+                const wash = Math.max(0, 1.0 - waveP * 0.85) * 0.55 + waveGlow * 0.55;
+                const blend = Math.min(1.0, wash);
+                return {
+                    r: Math.min(255, Math.round(baseR + (255 - baseR) * blend * 0.75)),
+                    g: Math.min(255, Math.round(baseG + (255 - baseG) * blend * 0.75)),
+                    b: Math.min(255, Math.round(baseB + (255 - baseB) * blend * 0.75)),
+                    intensity: Math.min(1.0, 0.75 + 0.25 * blend)
+                };
+            }
+
+            // Act 1 (0..0.28): Autofocus clockwise lens ring spin + lens center focus glint
+            if (p < 0.28) {
+                if (isLensRing) {
+                    const ang = Math.atan2(row - 4, col - 4); // -PI..PI
+                    const normAng = ((ang + Math.PI) / (2 * Math.PI));
+                    const head = ((p / 0.28) * 2.0 * (dir >= 0 ? 1 : -1) % 1 + 1) % 1;
+                    let d = Math.abs(normAng - head);
+                    if (d > 0.5) d = 1.0 - d;
+                    const spark = Math.max(0, 1.0 - d * 4.5);
+                    return {
+                        r: Math.min(255, Math.round(baseR + (255 - baseR) * spark * 0.6)),
+                        g: Math.min(255, Math.round(baseG + (230 - baseG) * spark * 0.5)),
+                        b: Math.min(255, Math.round(baseB + 90 * spark)),
+                        intensity: 0.35 + 0.65 * spark
+                    };
+                }
+                if (isLensCenter) {
+                    const glint = 0.5 + 0.5 * Math.sin(p * Math.PI * 10);
+                    return { r: 255, g: 255, b: 255, intensity: 0.65 + 0.35 * glint };
+                }
+            }
+
+            // Act 2 (0.28..0.52): 3 accelerating self-timer blinks + Yellow Camera Rim charge-up bar
+            if (p >= 0.28 && p < 0.52) {
+                const cp = (p - 0.28) / 0.24;
+                if (isCamRim) {
+                    // Bottom-to-top charge bar: row 5 -> 4 -> 3 -> 2
+                    const level = 5.5 - cp * 4.0;
+                    const lit = (row >= level);
+                    return { r: baseR, g: baseG, b: baseB, intensity: lit ? 1.0 : 0.16 };
+                }
+                if (isLensRing || isTopGlove) {
+                    // 3 accelerating self-timer beeps (slow -> medium -> fast)
+                    const beepPhase = cp * cp * 3.2 + cp * 1.3;
+                    const blink = (Math.sin(beepPhase * Math.PI * 2) > 0.25) ? 1.0 : 0.0;
+                    if (isLensRing) {
+                        return {
+                            r: Math.min(255, Math.round(baseR + (255 - baseR) * blink * 0.5)),
+                            g: Math.round(baseG * (1.0 - 0.35 * blink)),
+                            b: Math.round(baseB * (1.0 - 0.35 * blink)),
+                            intensity: 0.40 + 0.60 * blink
+                        };
+                    }
+                    // Top shutter glove subtle press pulse on final beep
+                    if (cp > 0.72) {
+                        return { r: 255, g: 255, b: 255, intensity: 0.72 + 0.28 * blink };
+                    }
+                }
+            }
+
+            // Act 4 (0.68..0.90): Happy Mickey shoe tap (left <-> right) & yellow buttons double-twinkle!
+            if (p >= 0.68 && p < 0.90) {
+                const hp = (p - 0.68) / 0.22;
+                if (isLeftShoe || isRightShoe) {
+                    const tap = Math.sin(hp * Math.PI * 4.0);
+                    const active = isLeftShoe ? (tap > 0) : (tap <= 0);
+                    return { r: baseR, g: baseG, b: baseB, intensity: active ? 1.0 : 0.45 };
+                }
+                if (isButtons) {
+                    const tw = 0.5 + 0.5 * Math.sin(hp * Math.PI * 6.0);
+                    return {
+                        r: 255,
+                        g: Math.min(255, Math.round(baseG + 40 * tw)),
+                        b: Math.round(140 * tw),
+                        intensity: 0.55 + 0.45 * tw
+                    };
+                }
+            }
+
+            // Act 5 & default steady backlit Mickey
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.85 };
+        }
+        case 'mickey_paparazzi': {
+            // Standalone Mickey Effect 2: Red-Carpet Paparazzi 3-Shot Motor-Drive Burst
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            const cycleMs = Math.max(2200, beatMs * 5.5); // ~2.75s @ 120 BPM
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+
+            // 3 rapid flash shots at p = 0.12, 0.28, 0.44
+            const shots = [0.12, 0.28, 0.44];
+            let flashAmt = 0;
+            let activeShotElapsed = -1;
+            for (const s0 of shots) {
+                const dt = p - s0;
+                if (dt >= 0 && dt < 0.11) {
+                    const amt = Math.pow(1.0 - dt / 0.11, 2.2);
+                    if (amt > flashAmt) {
+                        flashAmt = amt;
+                        activeShotElapsed = dt / 0.11;
+                    }
+                }
+            }
+
+            if (isFairy) {
+                const seed = ((index * 53) % 100) / 100.0;
+                const localStrobe = (flashAmt > 0.2 && ((index % 3) === Math.floor(p * 18) % 3)) ? flashAmt : 0;
+                if (localStrobe > 0.05) return { r: 255, g: 255, b: 255, intensity: 0.25 + 0.75 * localStrobe };
+                const twinkle = (((p + seed) % 1) < 0.05) ? 0.9 : 0.18;
+                return { r: baseR, g: baseG, b: baseB, intensity: twinkle };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            const isFlash = isMatrix ? (row === 3 && col === 5) : (index === 0);
+            const isLensCenter = isMatrix && (row === 4 && col === 4);
+            const isCamRim = isMatrix && (row >= 2 && row <= 5 && col === 2);
+
+            if (isFlash) {
+                if (flashAmt > 0.02) {
+                    return { r: 255, g: 255, b: 255, intensity: Math.min(1.0, 0.20 + 0.80 * flashAmt) };
+                }
+                // Brief warm amber cooldown after 3rd shot
+                if (p >= 0.55 && p < 0.72) {
+                    const c = 1.0 - (p - 0.55) / 0.17;
+                    return { r: 255, g: Math.round(160 + 80 * c), b: Math.round(50 + 120 * c), intensity: 0.10 + 0.35 * c };
+                }
+                return { r: 255, g: 225, b: 170, intensity: 0.08 };
+            }
+
+            if (isLensCenter && flashAmt > 0.45) {
+                // High-speed shutter blink on each shot
+                return { r: 30, g: 35, b: 50, intensity: 0.08 };
+            }
+
+            if (isCamRim && p >= 0.62) {
+                // Rapid capacitor reload bar (row 5 -> row 2)
+                const rp = (p - 0.62) / 0.38;
+                const lit = row >= (5.5 - rp * 4.0);
+                return { r: baseR, g: baseG, b: baseB, intensity: lit ? 1.0 : 0.20 };
+            }
+
+            if (activeShotElapsed >= 0) {
+                const dist = Math.hypot(row - 3, col - 5);
+                const wave = Math.exp(-Math.pow((dist - activeShotElapsed * 15.0) / 2.8, 2));
+                const boost = Math.min(1.0, wave * 0.75 + flashAmt * 0.35);
+                return {
+                    r: Math.min(255, Math.round(baseR + (255 - baseR) * boost * 0.7)),
+                    g: Math.min(255, Math.round(baseG + (255 - baseG) * boost * 0.7)),
+                    b: Math.min(255, Math.round(baseB + (255 - baseB) * boost * 0.7)),
+                    intensity: 0.65 + 0.35 * boost
+                };
+            }
+
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.82 };
+        }
+        case 'mickey_ambient_flash': {
+            // Standalone Mickey Effect 3: Classic Park Portrait (Steady Warm 4-Color Glow + Periodic Vintage Flash)
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            const cycleMs = Math.max(4500, beatMs * 12.0); // ~6.0s @ 120 BPM
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+
+            if (isFairy) {
+                const shimmer = 0.5 + 0.5 * Math.sin(timeMs * 0.002 + index * 0.7);
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.28 + 0.32 * shimmer };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                    cell = activeCells[index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+
+            const isFlash = isMatrix ? (row === 3 && col === 5) : (index === 0);
+            const isLensCenter = isMatrix && (row === 4 && col === 4);
+            const isLensRing = isMatrix && (row >= 3 && row <= 5 && col >= 3 && col <= 5 && !isFlash && !isLensCenter);
+            const isButtons = isMatrix && (row >= 9 && row <= 10 && col >= 5 && col <= 6 && baseR > 180 && baseG > 140);
+
+            if (isFlash) {
+                // Single dignified vintage flashbulb pop at p = 0.72..0.80 + warm tungsten fade 0.80..0.94
+                if (p >= 0.72 && p < 0.79) {
+                    const fp = (p - 0.72) / 0.07;
+                    return { r: 255, g: 255, b: 255, intensity: Math.max(0.25, Math.pow(1.0 - fp * 0.65, 1.3)) };
+                } else if (p >= 0.79 && p < 0.94) {
+                    const cool = 1.0 - (p - 0.79) / 0.15;
+                    return {
+                        r: 255,
+                        g: Math.round(150 + 95 * cool),
+                        b: Math.round(35 + 165 * cool * cool),
+                        intensity: 0.12 + 0.48 * Math.pow(cool, 1.7)
+                    };
+                }
+                return { r: 255, g: 230, b: 175, intensity: 0.12 };
+            }
+
+            // Gentle soft bounce on Mickey during the flash pop
+            if (p >= 0.72 && p < 0.82) {
+                const dist = Math.hypot(row - 3, col - 5);
+                const bounce = Math.max(0, 1.0 - dist / 11.0) * (1.0 - (p - 0.72) / 0.10);
+                return {
+                    r: Math.min(255, Math.round(baseR + (255 - baseR) * bounce * 0.5)),
+                    g: Math.min(255, Math.round(baseG + (255 - baseG) * bounce * 0.5)),
+                    b: Math.min(255, Math.round(baseB + (255 - baseB) * bounce * 0.5)),
+                    intensity: Math.min(1.0, 0.85 + 0.15 * bounce)
+                };
+            }
+
+            // Subtle slow clockwise lens ring shimmer
+            if (isLensRing) {
+                const ang = Math.atan2(row - 4, col - 4);
+                const shimmer = 0.5 + 0.5 * Math.sin(ang - p * Math.PI * 2.0);
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.65 + 0.35 * shimmer };
+            }
+
+            // Gentle alternating sparkle on yellow shorts buttons
+            if (isButtons) {
+                const tw = 0.5 + 0.5 * Math.sin(p * Math.PI * 4.0 + col * 1.5);
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.72 + 0.28 * tw };
+            }
+
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.86 };
+        }
         case 'dim_glow': {
             return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
         }
@@ -6453,6 +6811,12 @@ const FLOAT_STL_COLOR_CONFIG = {
         'blue': { name: "Starfield Canton, Eagle Wings & Trim", hex: "#1f4a7d", targetRgb: [31, 74, 125], role: "inlay", filename: "color_blue.stl" },
         'red': { name: "Flag Stripes, Fireworks & Eagle Beak", hex: "#d81d17", targetRgb: [216, 29, 23], role: "inlay", filename: "color_red.stl" },
         'white': { name: "Marquee Banner, Stars, Stripes & Eagle Head", hex: "#ffffff", targetRgb: [255, 255, 255], role: "inlay", filename: "color_white.stl" }
+    },
+    'mickey_camera': {
+        'black': { name: "Chassis, Camera Body & Outlines", hex: "#000000", targetRgb: [0, 0, 0], role: "chassis" },
+        'white': { name: "Face, Gloves, Lens Glass & Flash", hex: "#ffffff", targetRgb: [255, 255, 255], role: "inlay", filename: "color_white.stl" },
+        'red': { name: "Shorts, Lens Ring & Grip", hex: "#e31b23", targetRgb: [227, 27, 35], role: "inlay", filename: "color_red.stl" },
+        'yellow': { name: "Shoes, Buttons & Camera Rim", hex: "#ffd500", targetRgb: [255, 213, 0], role: "inlay", filename: "color_yellow.stl" }
     }
 };
 
@@ -9558,11 +9922,12 @@ function updateActiveFloatUI(slot) {
         `;
     }
 
-    // 3. Update 7-button selector states (buttons 1 to 7)
+    // 3. Update 7-button selector states (buttons 1 to 7) + Standalone Mickey shortcut
+    const isMickeyStandalone = (currentGraphicType === 'mickey_camera');
     const numBtns = document.querySelectorAll('#floatSelectorGrid .float-num-btn');
     numBtns.forEach((btn) => {
         const btnSlot = parseInt(btn.getAttribute('data-slot'), 10);
-        if (btnSlot === slot) {
+        if (!isMickeyStandalone && btnSlot === slot) {
             btn.classList.add('active');
             btn.style.setProperty('--float-accent', color);
             btn.style.setProperty('--float-accent-bg', `${color}33`);
@@ -9574,10 +9939,14 @@ function updateActiveFloatUI(slot) {
             btn.style.removeProperty('--float-accent-glow');
         }
     });
+    const mickeyQuickBtn = document.getElementById('quickMickeyCameraBtn');
+    if (mickeyQuickBtn) {
+        mickeyQuickBtn.classList.toggle('active', isMickeyStandalone);
+    }
 
-    // 4. Update Graphic Preset Dropdown selection (if not custom upload)
+    // 4. Update Graphic Preset Dropdown selection (if not custom upload or standalone layout)
     const graphicSelect = document.getElementById('graphicPresetSelect');
-    if (graphicSelect && currentGraphicType !== 'custom_image') {
+    if (graphicSelect && currentGraphicType !== 'custom_image' && currentGraphicType !== 'mickey_camera') {
         const defaultMap = {
             0: (fleetViewSide === 'back' ? 'casey_jr_train' : 'title_drum'),
             1: 'lightningbug_transparent',
@@ -9597,11 +9966,13 @@ function updateActiveFloatUI(slot) {
         }
     }
 
-    // 5. Update Single Shirt top nav tab button text
+    // 5. Update Single Shirt top nav tab button text (concise for Studio Workbench slim header)
     const singleBtn = document.getElementById('singleViewBtn');
     if (singleBtn) {
-        singleBtn.innerHTML = `<span>👕</span> Single Shirt (#${slot + 1} ${info.name})`;
-        singleBtn.title = `Currently editing Float #${slot + 1}: ${fullName}`;
+        singleBtn.innerHTML = `<span>👕</span> Single`;
+        singleBtn.title = isMickeyStandalone
+            ? `Currently editing Standalone Layout: Mickey Photographer`
+            : `Currently editing Float #${slot + 1}: ${fullName}`;
     }
 
     // 6. Update Canvas Watermark badge
@@ -9609,9 +9980,15 @@ function updateActiveFloatUI(slot) {
     if (watermark) {
         if (currentView === 'single') {
             watermark.style.display = 'flex';
-            watermark.innerHTML = `${icon} <span style="color: #fff; font-weight: 500;">Float ${slot + 1}:</span> <span style="color: ${color}; font-weight: 700;">${fullName}</span>`;
-            watermark.style.borderColor = `${color}88`;
-            watermark.style.boxShadow = `0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px ${color}44`;
+            if (currentGraphicType === 'mickey_camera') {
+                watermark.innerHTML = `📸 <span style="color: #ffd500; font-weight: 700;">Mickey Photographer</span>`;
+                watermark.style.borderColor = `#ffd50088`;
+                watermark.style.boxShadow = `0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px #ffd50044`;
+            } else {
+                watermark.innerHTML = `${icon} <span style="color: #fff; font-weight: 500;">Float ${slot + 1}:</span> <span style="color: ${color}; font-weight: 700;">${fullName}</span>`;
+                watermark.style.borderColor = `${color}88`;
+                watermark.style.boxShadow = `0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px ${color}44`;
+            }
         } else {
             watermark.style.display = 'none';
         }
@@ -13188,6 +13565,11 @@ function renderActiveGroupsList() {
     const unassignedPct = 100 - assignedPct;
 
     if (tabBadge) tabBadge.textContent = animationGroups.length;
+    const drawerCountBadge = document.getElementById('toolsDrawerCountBadge');
+    if (drawerCountBadge) {
+        drawerCountBadge.textContent = animationGroups.length;
+        drawerCountBadge.style.display = animationGroups.length > 0 ? 'inline-block' : 'none';
+    }
     if (badge) badge.textContent = `${animationGroups.length} Groups`;
     if (capBadge) capBadge.textContent = `${assignedCount}/${totalCostumeLeds} LEDs`;
     if (countText) countText.textContent = `${assignedCount} / ${totalCostumeLeds} LEDs (${assignedPct}%) assigned to groups`;
@@ -13198,7 +13580,7 @@ function renderActiveGroupsList() {
 
     const fxUngroupedBadge = document.getElementById('fxUngroupedCountBadge');
     if (fxUngroupedBadge) {
-        fxUngroupedBadge.textContent = `${unassignedCount} of ${totalCostumeLeds} LEDs (${unassignedPct}% Baseline)`;
+        fxUngroupedBadge.textContent = `${unassignedPct}% Baseline (${unassignedCount}/${totalCostumeLeds})`;
     }
 
     if (!container) return;
@@ -15038,6 +15420,64 @@ function loadCinderellaShowTemplate() {
     toggleSequenceMode(true);
     showToast("🎃 Loaded Cinderella's Coach 90s Parade Show Routine!");
 }
+
+function loadMickeyPhotographerShowTemplate() {
+    sequenceLoopDuration = 30.0;
+    const loopInput = document.getElementById('sequenceLoopInput');
+    if (loopInput) loopInput.value = 30;
+
+    sequenceCues = [
+        {
+            id: 'cue_mickey_1',
+            name: "📸✨ Mickey's Classic Photo Shoot",
+            startTime: 0.0,
+            duration: 12.0,
+            targetType: 'global',
+            groupId: '',
+            groupName: '',
+            effect: 'mickey_photo_shoot',
+            speedBpm: 120,
+            fadeIn: 0.3,
+            fadeOut: 0.5
+        },
+        {
+            id: 'cue_mickey_2',
+            name: '📸⚡ Red-Carpet Paparazzi Burst',
+            startTime: 12.0,
+            duration: 8.0,
+            targetType: 'global',
+            groupId: '',
+            groupName: '',
+            effect: 'mickey_paparazzi',
+            speedBpm: 128,
+            fadeIn: 0.3,
+            fadeOut: 0.5
+        },
+        {
+            id: 'cue_mickey_3',
+            name: '📸🌟 Classic Park Portrait (Steady + Flash)',
+            startTime: 20.0,
+            duration: 10.0,
+            targetType: 'global',
+            groupId: '',
+            groupName: '',
+            effect: 'mickey_ambient_flash',
+            speedBpm: 110,
+            fadeIn: 0.5,
+            fadeOut: 0.5
+        }
+    ];
+
+    activePattern = 'mickey_photo_shoot';
+    const pSel = document.getElementById('patternSelect');
+    if (pSel) pSel.value = 'mickey_photo_shoot';
+    if (typeof sequenceTime !== 'undefined') sequenceTime = 0.0;
+
+    renderCuesList();
+    if (typeof renderTimelineLayers === 'function') renderTimelineLayers();
+    toggleSequenceMode(true);
+}
+window.loadMickeyPhotographerShowTemplate = loadMickeyPhotographerShowTemplate;
 
 function loadDragonShowTemplate() {
     sequenceLoopDuration = 90.0;
@@ -18637,6 +19077,7 @@ function printAssemblyGuide() {
         'builtin_dragon': "Float #6: Pete's Dragon (Elliott)",
         'petes_dragon': "Float #6: Pete's Dragon (Elliott)",
         'honor_america_eagle': "Float #7: To Honor America (Eagle)",
+        'mickey_camera': "Standalone Layout: Mickey Photographer (4-Color)",
         'custom_image': "Custom Runner Float Design"
     };
     const floatTitle = floatTitles[currentGraphicType] || "Main Street Electrical Parade";
@@ -20405,6 +20846,35 @@ function computeBtfMatrix16x16Layout() {
     updateBtfMatrix16x16TelemetryUI();
 }
 window.computeBtfMatrix16x16Layout = computeBtfMatrix16x16Layout;
+
+// Standalone Mickey Photographer default: ALL colored cells backlit + 1 windowed LED in the built-in camera flash (Row 3, Col 5)
+function applyMickeyCameraDefaultMatrixLayout() {
+    if (!btfMatrix16x16Cells || btfMatrix16x16Cells.length !== 256) return;
+    const FLASH_ROW = 3;
+    const FLASH_COL = 5;
+    let backlitCount = 0;
+    btfMatrix16x16Cells.forEach((cell) => {
+        if (cell.row === FLASH_ROW && cell.col === FLASH_COL) {
+            cell.role = 'window';
+            cell.onGraphic = true;
+            cell.color = { r: 255, g: 255, b: 255 };
+        } else if (cell.hasColor) {
+            cell.role = 'backlight';
+            backlitCount++;
+        } else {
+            cell.role = 'dark';
+        }
+    });
+    btfMatrix16x16Config.windowCount = 1;
+    btfMatrix16x16Config.backlightCount = backlitCount;
+    const winSlider = document.getElementById('btfMatrixWindowCountSlider');
+    if (winSlider) winSlider.value = 1;
+    const glowSlider = document.getElementById('btfMatrixBacklightCountSlider');
+    if (glowSlider) glowSlider.value = backlitCount;
+    updateBtfMatrix16x16TelemetryUI();
+    if (typeof draw === 'function') draw();
+}
+window.applyMickeyCameraDefaultMatrixLayout = applyMickeyCameraDefaultMatrixLayout;
 
 function restoreSavedMatrix16x16Roles(profileData) {
     if (!profileData || !btfMatrix16x16Cells || btfMatrix16x16Cells.length !== 256) return;
@@ -24341,10 +24811,40 @@ async function loadGraphicPreset(type) {
         }
     }
 
-    // Fallback if preset file not fetched or custom
+    // Fallback if preset file not fetched or custom / standalone layout
     animationGroups = [];
     rebuildLedGroupMap();
     renderActiveGroupsList();
+    if (type === 'mickey_camera') {
+        // Clear any previously loaded fleet float matrix profile so it can never overwrite Mickey!
+        lastLoadedMatrix16x16Profile = null;
+        // Mickey Photographer shirt is Front 16x16 Panel ONLY (no fairy lights, no back panel)
+        if (typeof setHardwareArchitectureMode === 'function' && currentHardwareMode !== 'matrix16') {
+            setHardwareArchitectureMode('matrix16', false);
+        }
+        const applyMickeyLayout = () => {
+            if (btfStripPreviewActive) {
+                computeBtfStripMatrix();
+            }
+            if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) {
+                computeBtfMatrix16x16Layout();
+                applyMickeyCameraDefaultMatrixLayout();
+            } else if (currentHardwareMode !== 'matrix16') {
+                scatterLedsOnGraphic(100, true);
+            }
+            if (typeof draw === 'function') draw();
+        };
+        if (mickeyCameraImg && mickeyCameraImg.complete && mickeyCameraImg.naturalWidth > 0) {
+            applyMickeyLayout();
+        } else if (mickeyCameraImg) {
+            mickeyCameraImg.addEventListener('load', applyMickeyLayout, { once: true });
+        }
+        if (typeof loadMickeyPhotographerShowTemplate === 'function') {
+            loadMickeyPhotographerShowTemplate();
+        }
+        showToast(`📸 Loaded Mickey Photographer (Front 16×16 Panel Only) — 30s Show ready, playing Classic Photo Shoot!`);
+        return;
+    }
     if (currentHardwareMode !== 'matrix16' && !btfMatrix16x16Active) {
         scatterLedsOnGraphic(100, true);
     }
@@ -26807,8 +27307,9 @@ function initPowerBudgetCalculator() {
     function setPhotoModeUIState(active) {
         isPhotoModeActive = active;
         if (photoModeToggleBtn) {
-            photoModeToggleBtn.textContent = active ? '📸 Photo Mode: ON' : '📸 Photo Mode: OFF';
-            photoModeToggleBtn.style.background = active ? 'rgba(240, 136, 62, 0.25)' : 'transparent';
+            photoModeToggleBtn.textContent = active ? '📸 Photo: ON' : '📸 Photo';
+            photoModeToggleBtn.classList.toggle('active', active);
+            photoModeToggleBtn.style.background = active ? 'rgba(240, 136, 62, 0.22)' : '';
         }
         if (simButton2TapBtn) {
             simButton2TapBtn.style.background = active ? 'rgba(240, 136, 62, 0.3)' : 'transparent';
@@ -27267,15 +27768,20 @@ function setFleetRadarExpanded(expand) {
 window.setFleetRadarExpanded = setFleetRadarExpanded;
 
 function openFleetRadar(andScroll = true) {
+    if (typeof openToolsDrawer === 'function') {
+        openToolsDrawer('drawerPanelCorral');
+    }
     setFleetRadarExpanded(true);
     const section = document.getElementById('fleetRadarSection');
     if (section && andScroll) {
-        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        section.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-        section.style.boxShadow = '0 0 16px rgba(56, 139, 253, 0.4)';
         setTimeout(() => {
-            if (section) section.style.boxShadow = 'none';
-        }, 1200);
+            section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            section.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+            section.style.boxShadow = '0 0 16px rgba(56, 139, 253, 0.4)';
+            setTimeout(() => {
+                if (section) section.style.boxShadow = 'none';
+            }, 1200);
+        }, 120);
     }
 }
 window.openFleetRadar = openFleetRadar;
@@ -27480,7 +27986,8 @@ function buildLiveStreamPixelArray(timeMs) {
 
     if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells.length === 256) {
         const totalVirtual = isFull ? 562 : 256;
-        const outCount = isFull ? 562 : 256; // 0..255 front matrix + (if full) 256..280 right fairy + 281..536 back matrix + 537..561 left fairy
+        // Always emit 562-LED frame so 562-LED test benches receive explicit Opcode 0x04 all-black back matrix + all-black fairy strands when in Front-Panel-Only (matrix16) mode!
+        const outCount = 562;
         const flatRgb = new Array(outCount * 3).fill(0);
 
         const hwBright = (typeof params !== 'undefined' && params && typeof params.brightness === 'number')
@@ -27569,8 +28076,9 @@ function estimateLivePowerMa(flatRgb) {
     for (let i = 0; i < matrixCount * 3; i++) {
         matrixChannelSum += flatRgb[i];
     }
-    // Front + Back duplicated (x2): ~20mA per channel at 255, scaled by FastLED brightness + 0.35mA/LED IC quiescent
-    const matrixMa = (matrixChannelSum / 255) * 20 * brightnessScale * 2 + (matrixCount * 2 * 0.35);
+    // Front + Back duplicated (x2) only in full_costume mode; Front-Panel-Only (matrix16) drives x1 panel
+    const panelMult = isFull ? 2 : 1;
+    const matrixMa = (matrixChannelSum / 255) * 20 * brightnessScale * panelMult + (matrixCount * panelMult * 0.35);
 
     let fairyMa = 0;
     if (isFull && numPackedLeds >= 306) {
@@ -27917,7 +28425,7 @@ if (flashReceiverBtn) {
 }
 
 // ============================================================================
-// SIDEBAR TASK TABS & TIMELINE COLLAPSE (THOROUGHBRED UI)
+// STUDIO WORKBENCH: DRAWERS, SETTINGS POPOVER, 4-TAB NAV & SMART TIMELINE
 // ============================================================================
 function syncInspectorMount(targetTabId) {
     const inspector = document.getElementById('ledInspectorSection');
@@ -27926,23 +28434,178 @@ function syncInspectorMount(targetTabId) {
     const hostGroups = document.getElementById('inspectorHostGroups');
     const hostDeploy = document.getElementById('inspectorHostDeploy');
 
-    if (targetTabId === 'tabLayout' && hostLayout) {
-        if (inspector.parentElement !== hostLayout) {
-            hostLayout.appendChild(inspector);
+    if (targetTabId === 'tabGroups' && hostGroups) {
+        if (inspector.parentElement !== hostGroups) {
+            hostGroups.appendChild(inspector);
         }
     } else if (targetTabId === 'tabHardware' && hostDeploy) {
         if (inspector.parentElement !== hostDeploy) {
             hostDeploy.appendChild(inspector);
         }
-    } else if (targetTabId === 'tabGroups' && hostGroups) {
-        if (inspector.parentElement !== hostGroups) {
-            hostGroups.appendChild(inspector);
+    } else if (hostLayout) {
+        if (inspector.parentElement !== hostLayout) {
+            hostLayout.appendChild(inspector);
         }
     }
 }
 window.syncInspectorMount = syncInspectorMount;
 
+function switchToolsDrawerTab(panelId) {
+    const drawerTabs = document.querySelectorAll('.wb-drawer-tab');
+    const drawerPanels = document.querySelectorAll('.wb-drawer-panel');
+    drawerTabs.forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-drawer-tab') === panelId);
+    });
+    drawerPanels.forEach(panel => {
+        panel.classList.toggle('active', panel.id === panelId);
+    });
+    if (panelId === 'drawerPanelGroups') {
+        syncInspectorMount('tabGroups');
+    } else if (panelId === 'drawerPanelCorral') {
+        if (typeof setFleetRadarExpanded === 'function') {
+            setFleetRadarExpanded(true);
+        }
+    }
+}
+window.switchToolsDrawerTab = switchToolsDrawerTab;
+
+function openToolsDrawer(panelId = null) {
+    closeSettingsPopover();
+    const drawer = document.getElementById('toolsDrawer');
+    const backdrop = document.getElementById('toolsDrawerBackdrop');
+    const btn = document.getElementById('openToolsDrawerBtn');
+    if (!drawer) return;
+    if (panelId) {
+        switchToolsDrawerTab(panelId);
+    } else {
+        const activePanel = drawer.querySelector('.wb-drawer-panel.active');
+        if (activePanel && activePanel.id === 'drawerPanelGroups') {
+            syncInspectorMount('tabGroups');
+        }
+    }
+    if (backdrop) {
+        backdrop.style.display = 'block';
+        requestAnimationFrame(() => backdrop.classList.add('open'));
+    }
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    if (btn) btn.classList.add('active');
+}
+window.openToolsDrawer = openToolsDrawer;
+
+function closeToolsDrawer() {
+    const drawer = document.getElementById('toolsDrawer');
+    const backdrop = document.getElementById('toolsDrawerBackdrop');
+    const btn = document.getElementById('openToolsDrawerBtn');
+    if (!drawer) return;
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    if (btn) btn.classList.remove('active');
+    if (backdrop) {
+        backdrop.classList.remove('open');
+        setTimeout(() => {
+            if (!drawer.classList.contains('open')) {
+                backdrop.style.display = 'none';
+            }
+        }, 220);
+    }
+    // Return inspector to active main tab
+    const activeTab = document.querySelector('.sidebar-tab-btn.active')?.getAttribute('data-tab') || 'tabLayout';
+    syncInspectorMount(activeTab);
+}
+window.closeToolsDrawer = closeToolsDrawer;
+
+function toggleToolsDrawer() {
+    const drawer = document.getElementById('toolsDrawer');
+    if (drawer && drawer.classList.contains('open')) {
+        closeToolsDrawer();
+    } else {
+        openToolsDrawer();
+    }
+}
+window.toggleToolsDrawer = toggleToolsDrawer;
+
+function closeSettingsPopover() {
+    const pop = document.getElementById('settingsPopover');
+    const btn = document.getElementById('openSettingsPopoverBtn');
+    if (pop) pop.style.display = 'none';
+    if (btn) btn.classList.remove('active');
+}
+window.closeSettingsPopover = closeSettingsPopover;
+
+function toggleSettingsPopover() {
+    const pop = document.getElementById('settingsPopover');
+    const btn = document.getElementById('openSettingsPopoverBtn');
+    if (!pop) return;
+    const isOpen = (pop.style.display === 'block');
+    if (isOpen) {
+        closeSettingsPopover();
+    } else {
+        closeToolsDrawer();
+        pop.style.display = 'block';
+        if (btn) btn.classList.add('active');
+    }
+}
+window.toggleSettingsPopover = toggleSettingsPopover;
+
+function toggleTpuModalPrintSettings() {
+    const drawer = document.getElementById('tpuModalSettingsDrawer');
+    const chevron = document.getElementById('tpuModalSettingsChevron');
+    const btn = document.getElementById('tpuModalSettingsToggleBtn');
+    if (!drawer) return;
+    const isClosed = (drawer.style.display === 'none' || drawer.style.display === '');
+    drawer.style.display = isClosed ? 'block' : 'none';
+    if (chevron) chevron.textContent = isClosed ? '▲' : '▼';
+    if (btn) {
+        btn.style.background = isClosed ? 'rgba(56, 139, 253, 0.22)' : '#21262d';
+    }
+}
+window.toggleTpuModalPrintSettings = toggleTpuModalPrintSettings;
+
+function selectStandaloneMickeyCamera() {
+    const select = document.getElementById('graphicPresetSelect');
+    if (!select) return;
+    if (currentView === 'fleet') {
+        switchSidebarTab('tabLayout');
+    }
+    select.value = 'mickey_camera';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+window.selectStandaloneMickeyCamera = selectStandaloneMickeyCamera;
+
+// Close Settings Popover / Tools Drawer on outside click or Escape
+document.addEventListener('click', (e) => {
+    const pop = document.getElementById('settingsPopover');
+    const anchor = document.querySelector('.wb-settings-anchor');
+    if (pop && pop.style.display === 'block' && anchor && !anchor.contains(e.target)) {
+        closeSettingsPopover();
+    }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeSettingsPopover();
+        const drawer = document.getElementById('toolsDrawer');
+        if (drawer && drawer.classList.contains('open')) {
+            closeToolsDrawer();
+        }
+    }
+});
+
 function switchSidebarTab(targetTabId) {
+    // Route legacy tab IDs cleanly to the new Studio Workbench destinations
+    if (targetTabId === 'tabGroups') {
+        openToolsDrawer('drawerPanelGroups');
+        return;
+    }
+    if (targetTabId === 'tabFx') {
+        targetTabId = 'tabDirector';
+        const amb = document.getElementById('ambientBaselineDetails');
+        if (amb) amb.open = true;
+    }
+    if (!document.getElementById(targetTabId)) {
+        targetTabId = 'tabLayout';
+    }
+
     if (targetTabId !== 'tabFleet') {
         lastSingleShirtTab = targetTabId;
     }
@@ -27960,8 +28623,14 @@ function switchSidebarTab(targetTabId) {
         localStorage.setItem('msep_active_sidebar_tab', targetTabId);
     } catch (e) {}
 
-    // Contextually mount LED inspector to active tab (Deploy or Groups)
+    // Contextually mount LED inspector to active tab
     syncInspectorMount(targetTabId);
+
+    // Smart Auto-Dock Master Timeline: slim transport bar on Costume/Deploy, expanded on Show/Fleet
+    if (typeof window.setTimelineCollapsed === 'function') {
+        const shouldCollapse = (targetTabId === 'tabLayout' || targetTabId === 'tabHardware');
+        window.setTimelineCollapsed(shouldCollapse, false);
+    }
 
     // Auto-synchronize Canvas View
     if (targetTabId === 'tabFleet') {
@@ -28000,10 +28669,10 @@ function initSidebarTabs() {
     try {
         savedTab = localStorage.getItem('msep_active_sidebar_tab') || 'tabLayout';
     } catch (e) {}
+    if (savedTab === 'tabFx') savedTab = 'tabDirector';
+    if (savedTab === 'tabGroups' || !document.getElementById(savedTab)) savedTab = 'tabLayout';
 
-    if (document.getElementById(savedTab)) {
-        switchSidebarTab(savedTab);
-    }
+    switchSidebarTab(savedTab);
 }
 
 
@@ -28382,28 +29051,27 @@ function initTimelineCollapse() {
     const timelineBar = document.getElementById('timelineBar');
     if (!timelineCollapseBtn || !timelineBar) return;
 
-    function setTimelineCollapsed(collapsed) {
+    function setTimelineCollapsed(collapsed, savePref = true) {
         timelineBar.classList.toggle('collapsed', collapsed);
         timelineCollapseBtn.textContent = collapsed ? '⤢ Expand' : '⤢ Minimize';
         timelineCollapseBtn.title = collapsed ? 'Expand Timeline Tracks' : 'Collapse Timeline Tracks';
-        try {
-            localStorage.setItem('msep_timeline_collapsed', collapsed ? 'true' : 'false');
-        } catch (e) {}
+        if (savePref) {
+            try {
+                localStorage.setItem('msep_timeline_collapsed', collapsed ? 'true' : 'false');
+            } catch (e) {}
+        }
     }
+    window.setTimelineCollapsed = setTimelineCollapsed;
 
     timelineCollapseBtn.addEventListener('click', () => {
         const isCollapsed = !timelineBar.classList.contains('collapsed');
-        setTimelineCollapsed(isCollapsed);
+        setTimelineCollapsed(isCollapsed, true);
     });
 
-    let savedCollapsed = false;
-    try {
-        savedCollapsed = localStorage.getItem('msep_timeline_collapsed') === 'true';
-    } catch (e) {}
-
-    if (savedCollapsed) {
-        setTimelineCollapsed(true);
-    }
+    // Apply smart auto-dock state matching active tab on startup
+    const activeTab = document.querySelector('.sidebar-tab-btn.active')?.getAttribute('data-tab') || 'tabLayout';
+    const defaultCollapsed = (activeTab === 'tabLayout' || activeTab === 'tabHardware');
+    setTimelineCollapsed(defaultCollapsed, false);
 }
 
 // ============================================================================
@@ -28450,14 +29118,16 @@ class BaroqueHoedownSynth {
         if (!btn) return;
         if (this.musicEnabled) {
             btn.textContent = '🎵 Music: ON';
+            btn.classList.add('active');
             btn.style.borderColor = '#39c5bb';
             btn.style.color = '#39c5bb';
-            btn.style.background = 'rgba(57, 197, 187, 0.15)';
+            btn.style.background = 'rgba(57, 197, 187, 0.16)';
         } else {
-            btn.textContent = '🎵 Music: OFF';
-            btn.style.borderColor = '#bc8cff';
-            btn.style.color = '#bc8cff';
-            btn.style.background = 'transparent';
+            btn.textContent = '🎵 Music';
+            btn.classList.remove('active');
+            btn.style.borderColor = '';
+            btn.style.color = '';
+            btn.style.background = '';
         }
     }
 
@@ -30338,7 +31008,10 @@ async function createTpuGraphicCutoutMesh(specs, stlCenter) {
     const hwPx = (apertureRadiusMm / totalW_mm) * imgW;
     const hhPx = (apertureRadiusMm / totalH_mm) * imgH;
 
-    const ledsList = specs.ordered_leds || [];
+    const isMatrixSpecs = (tpuDisplayMode === 'matrix16' || (specs && specs.matrix_16x16_mode === true));
+    const ledsList = (isMatrixSpecs && Array.isArray(specs.matrix_windowed_leds) && (!specs.ordered_leds || specs.ordered_leds.length !== specs.matrix_windowed_leds.length))
+        ? specs.matrix_windowed_leds
+        : (specs.ordered_leds || []);
     const effectiveOrient = params.tpuWellOrientation || specs.well_orientation || 'horizontal';
 
     ledsList.forEach(l => {
@@ -30530,7 +31203,10 @@ function createTpuLedPixels(specs, stlCenter) {
 
     const pixelGeom = isRound34 ? new THREE.CircleGeometry(1.6, 24) : (isRound30 ? new THREE.CircleGeometry(1.4, 24) : new THREE.PlaneGeometry(2.8, 2.8));
 
-    const ledsList = specs.ordered_leds || [];
+    const isMatrixSpecs = (tpuDisplayMode === 'matrix16' || (specs && specs.matrix_16x16_mode === true));
+    const ledsList = (isMatrixSpecs && Array.isArray(specs.matrix_windowed_leds) && (!specs.ordered_leds || specs.ordered_leds.length !== specs.matrix_windowed_leds.length))
+        ? specs.matrix_windowed_leds
+        : (specs.ordered_leds || []);
     const effectiveOrient = params.tpuWellOrientation || specs.well_orientation || 'horizontal';
 
     ledsList.forEach((l, idx) => {
@@ -30573,8 +31249,10 @@ function createTpuLedPixels(specs, stlCenter) {
         tpuLedsGroup.add(pixelMesh);
     });
 
-    // Render ~25 Backlit LEDs (Subsurface Diffused Glow through Thin Colored PLA — NO Window Cutout)
-    const backlightList = specs.backlight_leds || [];
+    // Render Backlit LEDs (Subsurface Diffused Glow through Thin Colored PLA — NO Window Cutout)
+    const backlightList = (specs.backlight_leds && specs.backlight_leds.length > 0)
+        ? specs.backlight_leds
+        : (isMatrixSpecs && Array.isArray(specs.matrix_backlight_leds) ? specs.matrix_backlight_leds : []);
     if (backlightList.length > 0) {
         const glowCanvas = document.createElement('canvas');
         glowCanvas.width = 128;

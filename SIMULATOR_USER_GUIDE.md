@@ -13,7 +13,7 @@ This guide walks you through every feature of the simulator, from placing and wi
 1. [Introduction & System Architecture](#1-introduction--system-architecture)
 2. [Launching the Simulator](#2-launching-the-simulator)
 3. [Canvas Navigation & Interactive Controls](#3-canvas-navigation--interactive-controls)
-4. [Thoroughbred Workspace: 6 Task Tabs & Contextual Inspector Dock](#4-thoroughbred-workspace-6-task-tabs--contextual-inspector-dock)
+4. [Studio Workbench: 4 Focused Tabs, Slide-Over Tools Drawer & Settings Popover](#4-studio-workbench-4-focused-tabs-slide-over-tools-drawer--settings-popover)
 5. [LED Placement, Inspection & Color Tuning](#5-led-placement-inspection--color-tuning)
 6. [Multi-LED Selection & Animation Groups](#6-multi-led-selection--animation-groups)
 7. [Physical Wiring Route Optimization & BTF-LIGHTING Strip Preview](#btf-lighting-ws2812b-60-ledm-strip-preview--staggered-matrix-engine)
@@ -122,21 +122,63 @@ The central workspace renders an interactive, hardware-accelerated preview of yo
 
 ---
 
-## 4. Thoroughbred Workspace: 6 Task Tabs & Contextual Inspector Dock
+## 4. Studio Workbench: 4 Focused Tabs, Slide-Over Tools Drawer & Settings Popover
 
-The simulator features a streamlined, modern workspace inspired by creative suites (After Effects, Figma, Blender), replacing long vertical scrolling with **6 task-oriented tabs** and an **intelligent contextual inspector dock**:
+The simulator features a calm, high-efficiency **Studio Workbench** interface designed around the production **562-LED Full Costume / 16×16 Matrix** workflow, keeping everyday tools front-and-center while tucking secondary, pre-race, and legacy 200-LED tools into an instant slide-over drawer with **zero lost functionality**:
 
-### 🔲 Global Hardware Architecture Switcher (Top Header Bar)
-Located in the global header next to the Single / Fleet view buttons and Castle Photo Mode, this switcher establishes the hardware target for the entire simulator:
-- **`🔲 16×16 Matrix (Default)`**: Sets the production-standard **BTF-LIGHTING 16×16 Flexible FPCB Matrix** as active. Streamlines both the Layout and Deploy tabs by hiding prototype-phase fairy-light controls (wire tension routing, scatter sliders, Cricut SVG pill cutters, flexible TPU trays) and elevating the 16×16 matrix configuration and 176×176mm square backlight plate directly to the forefront.
-- **`🧵 Fairy Lights (Legacy)`**: Restores full access to the legacy prototype workflow (100 freeform LEDs, 10cm slack wiring route optimizer, wire tension heatmap, 6×3mm vinyl weave pill cutouts, Cricut HTV cut SVG exporter, and flexible dual TPU armor trays).
+### Slim Single-Row Header Bar
+- **Left:** `MSEP 10K` badge + compact `👕 Single` / `🏃 7-Fleet` view switcher.
+- **Center:** Persistent **1–7 Float Switcher** (`#1` through `#7` with signature accent dots) plus a 1-click **`📸` Mickey Photographer** standalone shortcut right next to `#7` — eliminating duplicate float switchers across tabs.
+- **Right:** Quick toggles for **`📸 Photo`** (Castle Photo Mode) and **`🎵 Music`** (Baroque Hoedown synthesizer), the **`🧰 Tools`** button (with live Animation Groups count badge), and the **`⚙️` Settings** gear popover.
 
-### The 6 Sidebar Tabs (2-Row Grid Layout)
-The sidebar navigation is organized into a clean **2-row × 3-column grid** that guarantees all 6 task buttons fit comfortably inside the 410px sidebar without any button clipping or horizontal scrolling:
-- **Row 1:** `🎨 Layout` | `✨ Ambient` | `👥 Groups`
-- **Row 2:** `🎬 Float Show` | `🏃 Fleet` | `⚡ Deploy`
+### ⚙️ Settings Popover (Hardware Architecture, Optics & Quick Links)
+Click the **`⚙️`** icon in the top-right header to open the anchored Settings Popover:
+- **Hardware Architecture Mode:** Switch cleanly between **`✨ Full Costume` (562 LEDs: Dual 16×16 + 50 Fairy Lights)**, **`🔲 16×16 Matrix Only` (256 LEDs Front Plate — auto-selected for Mickey Photographer)**, and **`🧵 Legacy Fairy Lights` (200 LEDs Freeform)**.
+- **Simulator Display Optics:** Adjust the browser canvas **LED Bloom / Glow Radius** (`8px–40px`) without affecting compiled ESP32 firmware.
+- **Quick Links:** Direct shortcuts to **`📁 Upload Artwork`** and the **`⚡ Web Flasher`** (`/web_flasher.html`).
 
-1. **🎨 Tab 1: Layout ("The Canvas Studio"):**
+### 🧰 Slide-Over Workbench Tools Drawer
+Click **`🧰 Tools`** in the top bar (or press `Esc` to close) to open the slide-over drawer organized into 3 clean sections:
+1. **`👥 Groups`**: Full Animation Groups allocation overview, 3-mode Group Creation Hub (From Selection, Click-to-Draw, Shape & Fireworks Stamp Library), Active Groups list, and contextual inspector mount.
+2. **`🛰️ Corral & Radar`**: **Corral Standby Mode (`<120mA`)** toggle + Wake Fleet, **Pre-Race Corral Roll Call & ESP-NOW Fleet Radar**, and the **Dual-Button Hardware Simulator (`GPIO 4` + `GPIO 33`)**.
+3. **`🧵 Legacy 200`**: All original 200-LED freeform fairy light prototype tools (Graphic Placement & Print Guide, LED Layout & Wiring Optimizer, BTF Strip Matrix Preview, Bilateral Symmetry & Mirror, Cricut Cut SVG Exporter, and Legacy Dual TPU Armor Panels), complete with a 1-click button to switch into Legacy mode when needed.
+
+### Smart Auto-Dock Master Timeline & Auto-Appearing LED Inspector
+- **Smart Auto-Dock Master Timeline:** Automatically collapses to a slim 1-row transport strip (`▶ ⏹ 00:00.0 / 01:30.0 · ⤢ Expand`) when working on **Costume** or **Deploy** tabs so the shirt canvas gets maximum viewport height, and auto-expands to full multi-layer cue tracks when switching to **Show** or **Fleet** (with full manual `⤢ Expand / Minimize` control anytime).
+- **Trimmed Canvas Toolbar:** Centered cleanly at the top of the canvas (non-overlapping with the top-left active float watermark) with essential controls (`➕`, `➖`, `⟲ 100%`, `🔄 Front/Back`, `⬚ Select`, `All`, `Clear`, `↩️ Undo`, `↪️ Redo`); legacy-only buttons (`✏️ Draw`, `🖨️ Guide`) appear only in Legacy 200-LED mode.
+- **Auto-Appearing Compact LED Inspector:** Completely hidden when no LED is selected; automatically slides open right below Active Costume when you click any cell/LED on the canvas, surfacing **16×16 Cell Role (`Window` / `Backlit` / `Dark`)**, Color Swatch + Hex, and 12 Disney Quick Swatches up front, with **RGB Sliders, LED Well Angle, Copy Next 5, and Group Assignment** tucked inside a collapsible `⚙️ Advanced` accordion.
+
+### The 4 Focused Sidebar Tabs (Single-Row Navigation)
+All daily-driver controls live in a crisp 1-row, 4-tab right sidebar (`🎨 Costume` | `🎬 Show` | `🏃 Fleet` | `⚡ Deploy`):
+
+1. **🎨 Tab 1: Costume ("Artwork, 16×16 Matrix & Save/Load"):**
+   - **🎭 Active Costume Card:** Compact float banner, Character/Float Artwork dropdown (including Standalone `📸 Mickey Photographer`), quick `📁` Upload button, and `🏷️ runDisney 10K Bib (#1952)` toggle.
+   - **Auto-Appearing LED Inspector:** Appears automatically when any LED/cell is clicked on the canvas.
+   - **🔲 16×16 Matrix Configuration & 3D Plate:** Hybrid Windowed/Backlit sliders, quick presets, collapsible `⚙️ 3D Plate & Slicer Parameters`, live 256-pixel telemetry, and **`🧊 Open 3D Square Plate Preview`** (whose modal now features a clean header with a collapsible **`⚙️ Print Settings`** drawer instead of a horizontally scrolling pill ribbon).
+   - **💾 Save & Export Custom Floats:** Save Float, Load Saved Float, Export/Import JSON.
+
+2. **🎬 Tab 2: Show ("Ambient Baseline + 90s Individual Float Cue Director"):**
+   - **✨ Default Ambient Lighting (Collapsible Card):** Default Background Pattern (61+ float-signature & universal effects), Travel Direction + 7-mode 3D Flow Path, Speed/Tempo BPM with quick chips, Sparkle Frequency with quick chips, Sparkle Temperature, and Ambient Color Palette Mode.
+   - **🎬 90s Individual Float Cue Director:** Loop duration, example routines, `➕ Add Cue`, and generous scrollable cue card stack.
+
+3. **🏃 Tab 3: Fleet ("30s Synchronized Fleet Show & 7-Runner Lineup"):**
+   - **👑 30s Fleet Show Creator:** One-click activation, Front/Back fleet view toggle, live choreography monitor, profile selector, C++ export, 19-type Add Choreography Block builder, and scrollable Choreography Stack.
+   - **7-Runner Baseline Presets:** Master Fleet Bundle Export/Import, global lineup actions, and 7 individual runner cards, plus a quick-jump button straight into the Tools Drawer's `🛰️ Corral & Radar` view.
+
+4. **⚡ Tab 4: Deploy ("USB Flash, Live Wi-Fi Stream, 3D Export & Battery Budget"):**
+   - **⚡ ESP32 Firmware Flasher (USB):** Port status, active canvas float target banner (using the top bar's persistent 1–7 switcher), 1-click Flash button, and C++ code viewer.
+   - **📡 Real-Time Wi-Fi Stream:** Live streaming toggle, Wi-Fi Settings modal, Hardware LED Output brightness slider, and live mA/runtime strip.
+   - **🔲 3D-Printable 16×16 Plate Export:** 3D Preview, Recompile STLs & 3MF, primary `🖨️ Bambu .3MF` & `📦 Multi-STL ZIP` downloads, plus a collapsible `🧩 Individual Component STLs` accordion.
+   - **🧪 Bench Test Firmware & Web Flasher (Collapsible Card):** Universal Warm-White + Sparkle Panel Test firmware flasher, precompiled `.BIN`, Web Flasher link, and ROM Rebuilder.
+   - **🔋 Race-Day Battery & Power Budget Calculator:** Full 7-float finish-line battery modeler.
+
+---
+
+### Detailed Reference by Subsystem (All Legacy & Advanced Capabilities Preserved)
+
+The sections below document the full technical specifications for every feature across the 4 tabs and the `🧰 Tools` Drawer:
+
+1. **🎨 Costume & Matrix Reference:**
    - **🔲 16×16 Matrix Configuration (Primary in Default Mode):**
      - **Hybrid 256-LED Allocation (Windowed / Backlit / Dark):** Interactive count sliders (`0–200`) for 🔆 **Windowed LEDs** (through-hole apertures for crisp point-source sparkles) and ✨ **Backlit LEDs** (diffused subsurface glow shining through thin colored PLA at 50% brightness), with remaining pixels kept dark.
      - **Quick Allocation Presets:** Direct 1-click actions: 🎯 Spread 50 Win + 25 Glow, 💡 Auto-Backlight Colored Areas (Keep Windows & Black Dark), 🌟 100% All-Backlight Mode (0 Windows • No Cutouts), and 🔄 Reset Counts. Loading any saved preset automatically synchronizes its window configuration—toggling off All-Backlight mode and unlocking the Windowed count slider whenever windows are present, or cleanly activating All-Backlight mode when 0 cutouts are specified. Instant background re-compilation ensures 3D previews and STL specs always match the loaded float file.
@@ -152,7 +194,7 @@ The sidebar navigation is organized into a clean **2-row × 3-column grid** that
    - **🎭 Active Parade Float Banner & 7-Shirt Quick Switcher:** Unmistakable banner at the very top of the Layout tab showing exactly which float is being edited: Float number (#01 to #07), character name, parade role (`👑 Fleet Leader (Broadcast)` / `📡 Follower Float`), signature accent color, and lineup tag.
    - **⚡ 7-Button Float Switcher Grid:** Direct 1-click switcher buttons (`[ 1 ]` through `[ 7 ]`) featuring live glowing indicator dots in each float's signature color. Seamlessly switch between Casey Jr., Title Drum, Turtle, Snail, Pirate Ship, Pete's Dragon, and To Honor America with unsaved-change protection!
    - **🏷️ Top Navigation & Canvas Watermark Badge:** The top navigation tab updates dynamically (`👕 Single Shirt (#6 Elliott)`), while a translucent floating watermark badge in the top-left canvas corner keeps the active float number and name clearly visible while positioning LEDs.
-   - **Float / Character Artwork Picker:** Unified dropdown allowing quick selection between the 7 official parade floats (including `assets/Simpletrain.png` for Float 1: The Train as a production 4-color transparent PNG with discrete Black, Red, Yellow, and Golden Bronze layers for 3D printing, `assets/SimpleSnail.png` for Float 4: The Snail, and `assets/Pirateshipsimple.png` for Float 5: Pirate Ship) or selecting "Upload Custom Artwork..." which launches the **📁 Upload Character Artwork Modal**. The modal is also accessible at any time via the top header `📁 Upload Artwork` button!
+   - **Float / Character Artwork Picker:** Unified dropdown allowing quick selection between the 7 official parade floats (including `assets/Simpletrain.png` for Float 1: The Train as a production 4-color transparent PNG with discrete Black, Red, Yellow, and Golden Bronze layers for 3D printing, `assets/SimpleSnail.png` for Float 4: The Snail, and `assets/Pirateshipsimple.png` for Float 5: Pirate Ship), **Standalone Layouts (Not in Fleet)** such as `📸 Mickey Photographer (4-Color Print)` (`assets/mickey_camera.png`, automatically switching to **Front 16×16 Panel Only** — 256 LEDs, no fairy lights, no back panel — with 100% backlit colored cells + 1 windowed flash LED at Row 3, Col 5 and a 30s 3-cue camera showcase show without modifying any of the 7 fleet slots), or selecting "Upload Custom Artwork..." which launches the **📁 Upload Character Artwork Modal**. The modal is also accessible at any time via the top header `📁 Upload Artwork` button!
    - **runDisney 10K Race Bib (#1952):** Clean toggle overlay to verify physical clearance with running gear, permanently locked to authentic runDisney specifications (57% torso height, 100% scale).
    - **💾 Save & Export Custom Profiles:** Dedicated section for naming and saving custom design tweaks to browser cache, exporting standalone JSON costume files, or importing existing configurations.
     - **🎛️ LED Count Slider (50–100 LEDs) & Manual Re-distribute Button:**
@@ -924,6 +966,9 @@ The simulator includes a unified **58-effect catalog** (`EFFECT_CATALOG` in `sim
 | `bug_propeller_flutter` | **🪲🧢 Lightning Bug Beanie-Copter & Buzzing Wing** | Spins a bright golden-white highlight rapidly back and forth across the 6 yellow beanie propeller LEDs (`row 0, col 6–11`) while shimmering a brisk iridescent wing-flutter ripple across the 38 royal-blue wing LEDs (`row 0–9, col 1–5`), paired with an upward lift-off fairy breeze. | Lightning Bug (Float 2) playful buzzing & propeller cue |
 | `bug_march` | **🪲👟 Lightning Bug Marching Legs & Smile** | Alternates the 4 green legs (`row 11–15`: Legs 1 & 3 ↔ Legs 2 & 4) in a crisp 10K marching stride synced to BPM, paired with a periodic cheerful gleam sweeping across the red smile (`row 8–10, col 11–15`) and bouncing fairy cadence. | Lightning Bug (Float 2) 10K running stride cue |
 | `bug_alive` | **🪲✨ Living Lightning Bug (All-In-One)** | Harmonious all-in-one showcase combining the whirling beanie propeller, buzzing blue wing shimmer, pulsing firefly tail lantern, alternating marching green legs, steady warm body/cap, and drifting firefly swarm on the fairy lights. | Lightning Bug (Float 2) full character showcase cue |
+| `mickey_photo_shoot` | **📸✨ Mickey's Classic Photo Shoot (All-In-One)** | 5-act camera story tailored to the standalone Mickey Photographer 16×16 panel: autofocus lens ring spin (`row 3–5, col 3–5`), 3 accelerating self-timer blinks & bottom-to-top yellow rim charge-up (`row 2–5, col 2`), mechanical lens shutter blink (`row 4, col 4`) + blinding cool-white xenon double-flash on the single windowed flashbulb (`row 3, col 5`), radial flash-bounce wash, warm tungsten filament cooldown, and happy alternating yellow shoe tap + shorts button double-twinkle. | Standalone Mickey Photographer hero showcase cue (ID `59`) |
+| `mickey_paparazzi` | **📸⚡ Red-Carpet Paparazzi Burst** | High-energy 3-shot motor-drive burst strobing the windowed flashbulb (`row 3, col 5`) in 3 crisp pops with mechanical lens shutter flickers, expanding radial light ripples across Mickey's backlit body, and a rapid yellow-rim capacitor reload bar. | Standalone Mickey Photographer high-energy burst cue (ID `60`) |
+| `mickey_ambient_flash` | **📸🌟 Classic Park Portrait (Steady + Flash)** | Calm, battery-friendly steady 4-color backlit Mickey with a gentle clockwise lens ring shimmer, playful shorts button twinkle, and a single dignified vintage flashbulb pop + warm tungsten fade every ~6 seconds. | Standalone Mickey Photographer ambient walking/photo cue (ID `61`) |
 | `wipe_bottom_up` | **⬆️ Synced Wipe: Bottom → Top** | True physical-altitude full-costume wipe across all 562 LEDs: starts exclusively on the lower fairy lights beneath the panel, smoothly picks up the 16×16 panel & ribcage fairy lights in lockstep row-by-row, and finishes at the shoulder apexes with a crisp glowing leading edge before sweeping clear. | Full-costume rising reveals, synchronized panel + fairy cascades |
 | `wipe_top_down` | **⬇️ Synced Wipe: Top → Bottom** | True physical-altitude downward wipe: starts at the shoulders, cascades down the 16×16 panel & ribcage fairy lights in exact horizontal lockstep, and finishes along the lower fairy curve under the panel. | Theatrical waterfall curtains, dramatic top-down drops |
 | `wipe_left_right` | **➡️ Synced Wipe: Left → Right** | True 3D anatomical horizontal sweep (wearer's left → wearer's right): begins on the wearer's left fairy strand (front, back & both left shoulder bulbs together), crosses both 16×16 panels in 3D lockstep, and finishes on the wearer's right strand. | Left-to-right parade waves, lateral transitions |
