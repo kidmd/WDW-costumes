@@ -12,6 +12,7 @@ let activeSingleShirtRunnerSlot = (savedActiveSlot !== null && !isNaN(parseInt(s
     ? parseInt(savedActiveSlot, 10)
     : 0; // Default to Float 1: The Train (Casey Jr.)
 let isSingleShirtDirty = false; // True when unsaved modifications exist in single shirt editor
+let cleanEditorSignature = null; // Canonical snapshot of loaded float state to prevent false save prompts
 let isFleetShowDirty = false; // True when unsaved modifications exist in 30s fleet choreography editor
 let lastSingleShirtTab = 'tabLayout'; // Tracks active single-shirt tab prior to entering Fleet view
 let activePattern = 'steady_sparkle'; // 'steady_sparkle', 'color_match', 'dragon_sparkle', etc.
@@ -250,6 +251,52 @@ function getLiveSingleShirtPresetData() {
         settings: { ...params, pattern: activePattern },
         sequence: { loopDuration: sequenceLoopDuration, cues: sequenceCues }
     };
+}
+
+function computeEditorStateSignature() {
+    try {
+        const winIds = (typeof btfMatrix16x16Cells !== 'undefined' && Array.isArray(btfMatrix16x16Cells))
+            ? btfMatrix16x16Cells.filter(c => c.role === 'window').map(c => c.matrixIdx).sort((a, b) => a - b)
+            : [];
+        const bklIds = (typeof btfMatrix16x16Cells !== 'undefined' && Array.isArray(btfMatrix16x16Cells))
+            ? btfMatrix16x16Cells.filter(c => c.role === 'backlight').map(c => c.matrixIdx).sort((a, b) => a - b)
+            : [];
+        const ledPts = Array.isArray(leds)
+            ? leds.map(l => `${Math.round((l.x || 0) * 1000)},${Math.round((l.y || 0) * 1000)},${l.color ? `${l.color.r},${l.color.g},${l.color.b}` : ''}`)
+            : [];
+        return JSON.stringify({
+            g: typeof currentGraphicType !== 'undefined' ? currentGraphicType : '',
+            p: typeof activePattern !== 'undefined' ? activePattern : '',
+            bpm: params ? params.speedBpm : 0,
+            dir: params ? params.direction : 1,
+            prog: params ? params.waveProgression : 'waterfall',
+            spk: params ? params.sparkleStyle : 'classic',
+            acm: params ? params.ambientColorMode : 'artwork',
+            acc: params ? params.ambientCustomColor : '',
+            pcw: params ? !!params.pirateCannonWater : false,
+            hue: params ? params.greenHue : 140,
+            win: winIds,
+            bkl: bklIds,
+            leds: ledPts,
+            grps: typeof animationGroups !== 'undefined' ? animationGroups : [],
+            loop: typeof sequenceLoopDuration !== 'undefined' ? sequenceLoopDuration : 90,
+            cues: typeof sequenceCues !== 'undefined' ? sequenceCues : []
+        });
+    } catch (e) {
+        return null;
+    }
+}
+
+function hasRealUnsavedSingleShirtEdits() {
+    if (!isSingleShirtDirty) return false;
+    if (cleanEditorSignature !== null) {
+        const currentSig = computeEditorStateSignature();
+        if (currentSig !== null && currentSig === cleanEditorSignature) {
+            isSingleShirtDirty = false;
+            return false;
+        }
+    }
+    return true;
 }
 
 function markSingleShirtDirty() {
@@ -10928,8 +10975,8 @@ async function editRunnerInSingleView(slot) {
         }
 
         // Switching to a DIFFERENT runner:
-        // If there are unsaved edits on the current runner slot, ask user to save, discard, or cancel!
-        if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        // If there are real unsaved edits on the current runner slot, ask user to save, discard, or cancel!
+        if (currentGraphicType !== 'mickey_camera' && hasRealUnsavedSingleShirtEdits() && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
             const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
             const modalResult = await confirmUnsavedEditsModal(prevRunner, runner);
 
@@ -19347,6 +19394,7 @@ function applyProfileData(profileData) {
     }
 
     isSingleShirtDirty = false;
+    cleanEditorSignature = computeEditorStateSignature();
     if (typeof draw === 'function') draw();
 }
 
@@ -27014,7 +27062,7 @@ async function handleUserLoadPreset(presetKey) {
         showToast("⚠️ Please select a float file from the dropdown to load!");
         return;
     }
-    if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (currentGraphicType !== 'mickey_camera' && hasRealUnsavedSingleShirtEdits() && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
         const pSel = document.getElementById('presetSelect');
         const selectedOptText = pSel?.options[pSel.selectedIndex]?.text?.trim() || presetKey;
