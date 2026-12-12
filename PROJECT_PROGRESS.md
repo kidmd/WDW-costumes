@@ -93,6 +93,19 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - Runner-Switch Reliability, Full-Costume Fairy Light Persistence, Zero False Save Prompts & Preset Archiving
+- **Fixed Runner Switching & Exact Matrix Window Restoration (`simulator/app.js`):**
+  - Replaced 4 stray `!isMickeyFlash` checks across runner-switching handlers (`editRunnerInSingleView` and profile loaders) with `currentGraphicType !== 'mickey_camera'`, eliminating the `ReferenceError: isMickeyFlash is not defined` crash when switching between floats.
+  - Fixed `#graphicPresetSelect` `floatToSlot` mapping (`title_drum` → slot `0`, added `lightningbug_transparent` / `lightning_bug` → slot `1`, synced Front/Back flip for `title_drum` vs `casey_jr_train`) and updated `presetFileMap` so selecting any float loads its exact calibrated 16×16 matrix preset and saved window hole layout (including Lightning Bug's 20-window `2026-12-05_19-23` layout and To Honor America's 41-window `2026-11-15_22-30` layout).
+- **Fixed Missing Fairy Lights in Costume & Show Views (`simulator/app.js`):**
+  - Tracked `nonMickeyHardwareMode` so clicking **📸 Mickey Photographer** (which temporarily forces `matrix16` front-only mode) automatically restores **562-LED Full Costume** mode (with 50 side fairy lights) when returning to any of Floats 1–7.
+  - Fixed `applyProfileData()` (`hasMatrixMode` check) so `currentHardwareMode === 'full_costume'` never drops `btfMatrix16x16Active` to `false` when loading older presets, and added a one-time startup migration (`msep_hw_full_costume_default_v1_done`) upgrading stale saved `matrix16` browser settings to `full_costume`.
+- **Eliminated False "Unsaved Edits" Save Prompts (`simulator/app.js`):**
+  - Removed erroneous `markSingleShirtDirty()` calls inside background async callbacks (`fetchActiveTpuSpecs()` after background STL recompile, `notifyFloatImgLoaded()` on PNG load, and non-user `selectPlateSizeOption(..., false)` during preset restore) and startup `setHardwareArchitectureMode(..., false)`, so switching between floats without making edits never triggers a save prompt.
+- **Archived Older Float Presets (`presets/archive/`, `simulator/app.js`, `simulator/index.html`):**
+  - Moved 87 legacy/older timestamped float preset `.json` files safely into `presets/archive/`, leaving only the **8 active current float presets** (Float 1 Front Title Drum, Float 1 Back Casey Jr., Floats 2–7) in `presets/` and `/api/presets`.
+  - Updated `refreshPresetDropdown()` to group all 8 active floats cleanly under `⭐ Active Float Presets (Current)` (including Float 1 Back Casey Jr.), archived stale `localStorage` browser presets to `msep_custom_presets_archive` (one-time), and removed legacy duplicate options from `#graphicPresetSelect`.
+
 ### December 12, 2026 - 8-Shirt Live Wi-Fi Streaming & Sideline Mickey Photographer (#8) Snail-Locked Fleet Sync
 - **Mickey Photographer (#8) on the Fleet Canvas (`simulator/app.js`, `simulator/index.html`):**
   - Added Photographer Brother's smaller **📸 Mickey Photographer (#8)** shirt on a dedicated lower row directly beneath **Runner #04 (*The Spinning Snail*)** and cleanly above the Master Timeline, linked by a subtle vertical dashed sync tether.

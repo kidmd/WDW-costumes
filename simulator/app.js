@@ -337,7 +337,7 @@ async function fetchActiveTpuSpecs() {
         const resp = await fetch('/3d_panels/tpu_panel_specs.json?t=' + Date.now());
         if (resp.ok) {
             activeTpuSpecs = await resp.json();
-            if (typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
+            if (typeof draw === 'function') draw();
         }
     } catch (e) {}
 }
@@ -353,7 +353,6 @@ function notifyFloatImgLoaded() {
         } else if (lastLoadedMatrix16x16Profile && typeof restoreSavedMatrix16x16Roles === 'function') {
             restoreSavedMatrix16x16Roles(lastLoadedMatrix16x16Profile);
         }
-        if (typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
         if (typeof draw === 'function') draw();
     }
 }
@@ -10913,6 +10912,9 @@ async function editRunnerInSingleView(slot) {
         // If user is already editing this runner slot, and the graphic & LEDs are correctly loaded,
         // simply return to the single view without wiping out active edits!
         if (slot === activeSingleShirtRunnerSlot && currentGraphicType === runner.defaultGraphic && leds && leds.length >= 20) {
+            if (typeof nonMickeyHardwareMode !== 'undefined' && currentHardwareMode !== nonMickeyHardwareMode && typeof setHardwareArchitectureMode === 'function') {
+                setHardwareArchitectureMode(nonMickeyHardwareMode, false, true);
+            }
             currentView = 'single';
             document.getElementById('singleViewBtn')?.classList.add('active');
             document.getElementById('fleetViewBtn')?.classList.remove('active');
@@ -10927,7 +10929,7 @@ async function editRunnerInSingleView(slot) {
 
         // Switching to a DIFFERENT runner:
         // If there are unsaved edits on the current runner slot, ask user to save, discard, or cancel!
-        if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
             const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
             const modalResult = await confirmUnsavedEditsModal(prevRunner, runner);
 
@@ -10961,6 +10963,12 @@ async function editRunnerInSingleView(slot) {
         // Immediately update currentGraphicType to this runner's target graphic
         if (targetGraphic) {
             currentGraphicType = targetGraphic;
+        }
+
+        // Restore Full Costume (562 LEDs with 50 fairy lights) or user's chosen non-Mickey hardware mode
+        // if we were previously viewing Mickey Photographer (which temporarily forces matrix16-only)
+        if (typeof nonMickeyHardwareMode !== 'undefined' && currentHardwareMode !== nonMickeyHardwareMode && typeof setHardwareArchitectureMode === 'function') {
+            setHardwareArchitectureMode(nonMickeyHardwareMode, false, true);
         }
 
         // Switch view to Single Shirt FIRST before loading preset data
@@ -11009,6 +11017,9 @@ async function editRunnerInSingleView(slot) {
         } else {
             if (typeof computeBtfMatrix16x16Layout === 'function') {
                 computeBtfMatrix16x16Layout();
+            }
+            if (currentHardwareMode === 'full_costume' && typeof computeFullCostumeFairyLayout === 'function') {
+                computeFullCostumeFairyLayout();
             }
             const hasRoles = pData && (
                 (Array.isArray(pData.matrixWindowedLeds) && pData.matrixWindowedLeds.length > 0) ||
@@ -12073,7 +12084,7 @@ function saveFleetLineupToStorage() {
 // Interactive Save Parade Fleet Flow with Unsaved Float Verification
 async function handleSaveParadeFleetFlow() {
     // 1. Verify if the active single shirt canvas float has unsaved changes
-    if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const dirtyRunner = fleetRunners[activeSingleShirtRunnerSlot];
         const dirtyName = `Float ${dirtyRunner.slot + 1} (${dirtyRunner.name})`;
         
@@ -12358,13 +12369,13 @@ async function loadFleetLineupFromStorage() {
             localStorage.setItem('msep_pirate_baseline_sync_v5_done', 'true');
         }
         // One-time sync so calibrated 562-LED / 16x16 Matrix server presets replace stale local: or legacy pointers across all 7 floats
-        if (!localStorage.getItem('msep_fleet_562_matrix_sync_v1_done')) {
+        if (!localStorage.getItem('msep_fleet_562_matrix_sync_v3_done')) {
             try {
                 localStorage.setItem('msep_fleet_lineup', JSON.stringify(DEFAULT_FLEET_ROSTER));
                 Object.keys(fleetPresetCache).forEach(k => delete fleetPresetCache[k]);
                 Object.keys(fleetMatrixCellsCache).forEach(k => delete fleetMatrixCellsCache[k]);
             } catch (_) {}
-            localStorage.setItem('msep_fleet_562_matrix_sync_v1_done', 'true');
+            localStorage.setItem('msep_fleet_562_matrix_sync_v3_done', 'true');
         }
         const savedLineup = localStorage.getItem('msep_fleet_lineup');
         if (savedLineup) {
@@ -12417,15 +12428,15 @@ async function loadFleetLineupFromStorage() {
         saveFleetLineupToStorage();
     }
 
-    // Upgrade Float 2 from empty starter preset to saved 237-LED lightning_bug_float_2.json if needed
+    // Upgrade Float 2 from empty starter preset to calibrated 20-window Lightning Bug preset if needed
     if (fleetRunners[1] && (fleetRunners[1].preset === 'server:lightning_bug.json' || !fleetRunners[1].preset)) {
-        fleetRunners[1].preset = 'server:lightning_bug_float_2.json';
+        fleetRunners[1].preset = DEFAULT_FLEET_ROSTER[1].preset;
         saveFleetLineupToStorage();
     }
 
-    // Ensure slot 4 (Pirate Ship) always defaults to pirate_ship.json
+    // Ensure slot 4 (Pirate Ship) always defaults to calibrated Pirate Ship 16x16 matrix preset
     if (fleetRunners[4] && (fleetRunners[4].preset === 'server:cinderellas_coach.json' || fleetRunners[4].preset === 'server:cinderellas_coach_both_wheel.json' || fleetRunners[4].preset === 'server:cinderella_both_wheel_no_horses.json' || fleetRunners[4].preset === 'server:carriage_nohorses.json' || !fleetRunners[4].preset || fleetRunners[4].preset.includes('cinderella') || fleetRunners[4].preset.includes('carriage_nohorses'))) {
-        fleetRunners[4].preset = 'server:pirate_ship.json';
+        fleetRunners[4].preset = DEFAULT_FLEET_ROSTER[4].preset;
         fleetRunners[4].defaultGraphic = 'pirate_ship';
         fleetRunners[4].name = 'Pirate Ship';
         fleetRunners[4].fullName = 'The Pirate Ship';
@@ -18547,19 +18558,27 @@ async function refreshPresetDropdown() {
     const previousVal = select.value;
     select.innerHTML = '<option value="">-- Select Saved Float --</option>';
 
-    // 1. Official Float Presets (Defaults)
+    // 1. Official Float Presets (Active Current Versions)
     const officialGroup = document.createElement('optgroup');
-    officialGroup.label = '⭐ Official Float Presets (Defaults)';
+    officialGroup.label = '⭐ Active Float Presets (Current)';
+    const officialFilenames = new Set();
     DEFAULT_FLEET_ROSTER.forEach(r => {
         const opt = document.createElement('option');
         opt.value = r.preset;
-        opt.textContent = `${r.icon} Float ${r.slot + 1} - ${r.name}`;
+        opt.textContent = `${r.icon} Float ${r.slot + 1} - ${r.backPreset ? 'Title Drum (Front)' : r.name}`;
         officialGroup.appendChild(opt);
+        if (r.preset) officialFilenames.add(r.preset.replace('server:', ''));
+        if (r.backPreset) {
+            const backOpt = document.createElement('option');
+            backOpt.value = r.backPreset;
+            backOpt.textContent = `🚂 Float ${r.slot + 1} - ${r.backName || 'Casey Jr. Train'} (Back)`;
+            officialGroup.appendChild(backOpt);
+            officialFilenames.add(r.backPreset.replace('server:', ''));
+        }
     });
     select.appendChild(officialGroup);
 
     // 2. Custom Saved Floats from Python backend disk
-    const officialFilenames = new Set(DEFAULT_FLEET_ROSTER.map(r => r.preset.replace('server:', '')));
     try {
         const res = await fetch(`/api/presets?t=${Date.now()}`);
         if (res.ok) {
@@ -18582,8 +18601,16 @@ async function refreshPresetDropdown() {
         console.log("Could not fetch server presets:", err);
     }
 
-    // 3. Fetch from localStorage
+    // 3. Fetch from localStorage (one-time archive of older browser-cached presets to keep dropdown clean)
     try {
+        if (!localStorage.getItem('msep_local_presets_archived_v1_done')) {
+            const oldLocal = localStorage.getItem('msep_custom_presets');
+            if (oldLocal && oldLocal !== '{}') {
+                localStorage.setItem('msep_custom_presets_archive', oldLocal);
+                localStorage.setItem('msep_custom_presets', '{}');
+            }
+            localStorage.setItem('msep_local_presets_archived_v1_done', 'true');
+        }
         const localProfiles = JSON.parse(localStorage.getItem('msep_custom_presets') || '{}');
         const localKeys = Object.keys(localProfiles);
         if (localKeys.length > 0) {
@@ -19177,8 +19204,8 @@ function applyProfileData(profileData) {
 
     // 7. Restore BTF Strip / 16x16 Matrix Preview & Saved Cell Distribution
     if (typeof btfMatrix16x16Active !== 'undefined') {
-        // Enforce matrix mode if either current hardware architecture is matrix16 OR preset explicitly requests it
-        const hasMatrixMode = (currentHardwareMode === 'matrix16') ||
+        // Enforce matrix mode if current hardware architecture is full_costume/matrix16 OR preset explicitly requests it
+        const hasMatrixMode = (currentHardwareMode === 'matrix16' || currentHardwareMode === 'full_costume') ||
             (profileData.btfMatrix16x16Active === true) ||
             (profileData.matrix_16x16_mode === true) ||
             (Array.isArray(profileData.matrixWindowedLeds) && profileData.matrixWindowedLeds.length > 0) ||
@@ -21083,6 +21110,13 @@ window.computeBtfStripMatrix = computeBtfStripMatrix;
 // ============================================================================
 let currentHardwareMode = 'full_costume';
 try {
+    // One-time upgrade so browsers with older saved 'matrix16' default get Full Costume (562 LEDs + 50 side fairy lights)
+    if (!localStorage.getItem('msep_hw_full_costume_default_v1_done')) {
+        if (localStorage.getItem('msep_hardware_architecture') === 'matrix16') {
+            localStorage.setItem('msep_hardware_architecture', 'full_costume');
+        }
+        localStorage.setItem('msep_hw_full_costume_default_v1_done', 'true');
+    }
     const savedHwMode = localStorage.getItem('msep_hardware_architecture');
     if (savedHwMode === 'legacy') {
         currentHardwareMode = 'legacy';
@@ -21095,11 +21129,13 @@ try {
     currentHardwareMode = 'full_costume';
 }
 let btfMatrix16x16Active = (currentHardwareMode === 'matrix16' || currentHardwareMode === 'full_costume');
+let nonMickeyHardwareMode = currentHardwareMode;
 
-function setHardwareArchitectureMode(mode, savePref = true) {
+function setHardwareArchitectureMode(mode, savePref = true, silent = false) {
     if (mode !== 'matrix16' && mode !== 'legacy' && mode !== 'full_costume') mode = 'full_costume';
     currentHardwareMode = mode;
     if (savePref) {
+        nonMickeyHardwareMode = mode;
         try {
             localStorage.setItem('msep_hardware_architecture', mode);
         } catch (e) {}
@@ -21155,15 +21191,17 @@ function setHardwareArchitectureMode(mode, savePref = true) {
         computeFullCostumeFairyLayout();
     }
 
-    if (typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
+    if (savePref && typeof markSingleShirtDirty === 'function') markSingleShirtDirty();
     if (typeof draw === 'function') draw();
     if (typeof updateBtfMatrix16x16TelemetryUI === 'function') updateBtfMatrix16x16TelemetryUI();
 
-    showToast(isFullCostume 
-        ? "✨ Switched to Full Costume Architecture (562 LEDs: Dual 16×16 Panels + 50 Fairy Lights Loop)"
-        : (isMatrix 
-            ? "🔲 Switched to 16×16 Matrix Architecture (256 LEDs • 176×176mm Plate)"
-            : "🧵 Switched to Legacy Fairy Light & Pocket Architecture"));
+    if (!silent) {
+        showToast(isFullCostume 
+            ? "✨ Switched to Full Costume Architecture (562 LEDs: Dual 16×16 Panels + 50 Fairy Lights Loop)"
+            : (isMatrix 
+                ? "🔲 Switched to 16×16 Matrix Architecture (256 LEDs • 176×176mm Plate)"
+                : "🧵 Switched to Legacy Fairy Light & Pocket Architecture"));
+    }
 }
 window.setHardwareArchitectureMode = setHardwareArchitectureMode;
 
@@ -25537,6 +25575,9 @@ async function loadGraphicPreset(type) {
     }
 
     currentGraphicType = type;
+    if (type !== 'mickey_camera' && typeof nonMickeyHardwareMode !== 'undefined' && currentHardwareMode !== nonMickeyHardwareMode && typeof setHardwareArchitectureMode === 'function') {
+        setHardwareArchitectureMode(nonMickeyHardwareMode, false, true);
+    }
     customArtworkImg = null;
     customArtworkDataUrl = null;
     if (typeof updateCustomArtworkModalState === 'function') updateCustomArtworkModalState();
@@ -25544,20 +25585,22 @@ async function loadGraphicPreset(type) {
     if (resetBtn) resetBtn.style.display = (type === 'builtin_dragon' || type === 'petes_dragon' || type === 'petes_dragon_transparent') ? 'none' : 'block';
 
     const presetFileMap = {
-        'casey_jr_train': 'casey_jr_train.json',
-        'title_drum': 'title_drum.json',
-        'spinning_turtle': 'spinning_turtle.json',
-        'spinning_snail': 'spinning_snail.json',
-        'spinning_snail_original': 'spinning_snail.json',
-        'spinning_snail_simplified': 'spinning_snail_simplified.json',
-        'pirate_ship': 'pirate_ship.json',
-        'pirateshipsimple': 'pirate_ship.json',
-        'cinderellas_coach': 'pirate_ship.json',
-        'cinderella_coach': 'pirate_ship.json',
-        'carriage_nohorses': 'pirate_ship.json',
-        'builtin_dragon': 'petes_dragon.json',
-        'petes_dragon': 'petes_dragon.json',
-        'petes_dragon_transparent': 'petes_dragon.json',
+        'title_drum': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json',
+        'casey_jr_train': 'casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json',
+        'lightningbug_transparent': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json',
+        'lightning_bug': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json',
+        'spinning_turtle': 'spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json',
+        'spinning_snail': 'spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json',
+        'spinning_snail_original': 'spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json',
+        'spinning_snail_simplified': 'spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json',
+        'pirate_ship': 'pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json',
+        'pirateshipsimple': 'pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json',
+        'cinderellas_coach': 'pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json',
+        'cinderella_coach': 'pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json',
+        'carriage_nohorses': 'pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-05_16-09.json',
+        'builtin_dragon': 'pete_s_dragon_nostril_smoke_16x16.json',
+        'petes_dragon': 'pete_s_dragon_nostril_smoke_16x16.json',
+        'petes_dragon_transparent': 'pete_s_dragon_nostril_smoke_16x16.json',
         'honor_america_eagle': 'to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-15_22-30.json'
     };
 
@@ -25593,7 +25636,7 @@ async function loadGraphicPreset(type) {
         lastLoadedMatrix16x16Profile = null;
         // Mickey Photographer shirt is Front 16x16 Panel ONLY (no fairy lights, no back panel)
         if (typeof setHardwareArchitectureMode === 'function' && currentHardwareMode !== 'matrix16') {
-            setHardwareArchitectureMode('matrix16', false);
+            setHardwareArchitectureMode('matrix16', false, true);
         }
         const applyMickeyLayout = () => {
             if (btfStripPreviewActive) {
@@ -25640,8 +25683,10 @@ if (graphicPresetSelect) {
             return;
         }
         const floatToSlot = {
+            'title_drum': 0,
             'casey_jr_train': 0,
-            'title_drum': 1,
+            'lightningbug_transparent': 1,
+            'lightning_bug': 1,
             'spinning_turtle': 2,
             'spinning_snail': 3,
             'spinning_snail_simplified': 3,
@@ -25657,7 +25702,14 @@ if (graphicPresetSelect) {
             'honor_america_eagle': 6
         };
         const targetSlot = floatToSlot[val];
-        if (targetSlot !== undefined && targetSlot !== activeSingleShirtRunnerSlot) {
+        if (val === 'casey_jr_train') {
+            isBackShirtView = true;
+            fleetViewSide = 'back';
+        } else if (val === 'title_drum') {
+            isBackShirtView = false;
+            fleetViewSide = 'front';
+        }
+        if (targetSlot !== undefined && (targetSlot !== activeSingleShirtRunnerSlot || val === 'casey_jr_train' || val === 'title_drum' || currentGraphicType === 'mickey_camera')) {
             await editRunnerInSingleView(targetSlot);
             updateActiveFloatUI(activeSingleShirtRunnerSlot);
         } else {
@@ -26962,7 +27014,7 @@ async function handleUserLoadPreset(presetKey) {
         showToast("⚠️ Please select a float file from the dropdown to load!");
         return;
     }
-    if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+    if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
         const prevRunner = fleetRunners[activeSingleShirtRunnerSlot];
         const pSel = document.getElementById('presetSelect');
         const selectedOptText = pSel?.options[pSel.selectedIndex]?.text?.trim() || presetKey;
@@ -27696,7 +27748,7 @@ const rebuildFleetBinariesBtn = document.getElementById('rebuildFleetBinariesBtn
 if (rebuildFleetBinariesBtn) {
     rebuildFleetBinariesBtn.addEventListener('click', async () => {
         // 1. Automatically save any unsaved float changes on the active canvas so nothing is lost
-        if (!isMickeyFlash && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        if (currentGraphicType !== 'mickey_camera' && isSingleShirtDirty && activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
             const dirtyRunner = fleetRunners[activeSingleShirtRunnerSlot];
             let saveTargetName = '';
             if (dirtyRunner.preset) {
@@ -30366,8 +30418,10 @@ function selectPlateSizeOption(size, scaleLeds = true) {
         computeBtfStripMatrix();
     }
 
-    markSingleShirtDirty();
-    showToast(`📐 3D Armor Plate Size set to ${sizeMap[size].label}`);
+    if (scaleLeds) {
+        markSingleShirtDirty();
+        showToast(`📐 3D Armor Plate Size set to ${sizeMap[size].label}`);
+    }
 }
 window.selectPlateSizeOption = selectPlateSizeOption;
 
