@@ -11313,6 +11313,18 @@ function renderFleetBlocksEditor() {
         const endTime = startTime + (block.duration || 1.0);
         const colorMode = block.params?.colorMode || 'cycle_random';
 
+        const isBB = (block.type === 'building_block');
+        const bp = block.params || {};
+        const bbSummary = isBB ? (() => {
+            const sMap = { 255: 'All 8', 85: 'Odds', 42: 'Evens', 65: 'Leaders', 62: 'Followers', 136: 'Snail+Mickey', 15: '1–4', 112: '5–7' };
+            const lMap = { 7: 'All Layers', 3: 'Panels', 4: 'Fairy Only', 1: 'Front', 2: 'Back' };
+            const stMap = { 0: 'Unison', 1: `Fwd ${bp.staggerMs || 0}ms`, 2: `Rev ${bp.staggerMs || 0}ms`, 3: `Center ${bp.staggerMs || 0}ms`, 4: `Bounce ${bp.staggerMs || 0}ms` };
+            const pMap = { 0: 'Float Theme', 1: 'Color A', 2: 'Dual A/B', 3: 'Rainbow', 4: 'Starlight' };
+            return `<div style="font-size: 9.5px; color: #79c0ff; background: rgba(56, 139, 253, 0.10); border: 1px solid rgba(56, 139, 253, 0.25); border-radius: 4px; padding: 3px 6px; margin-bottom: 5px;">
+                ${sMap[bp.shirtMask] || ('Mask ' + bp.shirtMask)} • ${lMap[bp.layerMask] || 'All'} • ${stMap[bp.staggerMode] || 'Unison'} • ${pMap[bp.paletteMode] || 'Theme'}
+            </div>`;
+        })() : '';
+
         card.innerHTML = `
             <div class="fleet-block-header">
                 <span class="fleet-block-title">
@@ -11321,11 +11333,16 @@ function renderFleetBlocksEditor() {
                 </span>
                 <span class="fleet-block-time-badge">${startTime.toFixed(1)}s – ${endTime.toFixed(1)}s (${(block.duration || 1.0).toFixed(1)}s)</span>
             </div>
+            ${bbSummary}
             <div class="fleet-block-controls">
                 <div>
                     <label style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 2px;">Duration (sec):</label>
                     <input type="number" class="fleet-block-dur-input" data-index="${idx}" min="0.1" max="30.0" step="0.1" value="${(block.duration || 1.0).toFixed(1)}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 6px; font-size: 11px;">
                 </div>
+                ${isBB ? `
+                <div style="display: flex; align-items: flex-end;">
+                    <button type="button" onclick="editFleetBuildingBlock(${idx})" class="action-btn" style="width: 100%; padding: 4px 6px; font-size: 10px; border-color: #388bfd; color: #58a6ff; font-weight: 600;">✏️ Edit 6 Controls</button>
+                </div>` : `
                 <div>
                     <label style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 2px;">Color Dynamic:</label>
                     <select class="fleet-block-color-select" data-index="${idx}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 4px; font-size: 10.5px;">
@@ -11335,7 +11352,7 @@ function renderFleetBlocksEditor() {
                             <option value="${c.name}" ${colorMode === c.name ? 'selected' : ''}>🟡 ${c.name}</option>
                         `).join('')}
                     </select>
-                </div>
+                </div>`}
             </div>
             <div class="fleet-block-btn-row">
                 <button type="button" class="fleet-block-mini-btn btn-move-up" data-index="${idx}" title="Move Up (Earlier)" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>▲</button>
@@ -29484,23 +29501,77 @@ async function sendFleetBuildingBlockLiveNow() {
 }
 window.sendFleetBuildingBlockLiveNow = sendFleetBuildingBlockLiveNow;
 
+let editingFleetBlockIndex = null;
+
+function editFleetBuildingBlock(idx) {
+    if (!activeFleetShow || !Array.isArray(activeFleetShow.blocks) || !activeFleetShow.blocks[idx]) return;
+    const block = activeFleetShow.blocks[idx];
+    const bp = block.params || {};
+    editingFleetBlockIndex = idx;
+
+    const panel = document.getElementById('fleetBuildingBlocksPanel');
+    if (panel) {
+        panel.open = true;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = String(v); };
+    setVal('fleetBbEffectSelect', bp.effect || 'wipe_diag_bl_tr');
+    setVal('fleetBbShirtPreset', bp.shirtMask ?? 255);
+    setVal('fleetBbLayerMask', bp.layerMask ?? 7);
+    setVal('fleetBbStaggerMode', bp.staggerMode ?? 0);
+    setVal('fleetBbStaggerMs', bp.staggerMs ?? 180);
+    const msVal = document.getElementById('fleetBbStaggerMsVal');
+    if (msVal) msVal.textContent = `${bp.staggerMs ?? 180}ms`;
+    setVal('fleetBbPaletteMode', bp.paletteMode ?? 0);
+    setVal('fleetBbColorA', bp.colorA || '#ffc107');
+    setVal('fleetBbColorB', bp.colorB || '#28c8ff');
+
+    const btn = document.getElementById('fleetBbAddBlockBtn');
+    if (btn) {
+        btn.textContent = `💾 Update Block #${idx + 1}`;
+        btn.style.borderColor = '#f0883e';
+        btn.style.color = '#f0883e';
+    }
+    showToast(`✏️ Editing Block #${idx + 1} — adjust controls above and click Update Block #${idx + 1}`);
+}
+window.editFleetBuildingBlock = editFleetBuildingBlock;
+
 function addFleetBuildingBlockToShow() {
     if (!activeFleetShow || !Array.isArray(activeFleetShow.blocks)) return;
     const cfg = getFleetBuildingBlockFormConfig();
-    const lastEnd = activeFleetShow.blocks.reduce((acc, b) => Math.max(acc, (b.startTime || 0) + (b.duration || 2)), 0);
+    if (editingFleetBlockIndex !== null && activeFleetShow.blocks[editingFleetBlockIndex]) {
+        const blk = activeFleetShow.blocks[editingFleetBlockIndex];
+        blk.name = `🧱 ${cfg.effect.replace(/_/g, ' ')}`;
+        blk.params = cfg;
+        const savedNum = editingFleetBlockIndex + 1;
+        editingFleetBlockIndex = null;
+        const btn = document.getElementById('fleetBbAddBlockBtn');
+        if (btn) {
+            btn.textContent = '➕ Add to Show';
+            btn.style.borderColor = '#2ea043';
+            btn.style.color = '#3fb950';
+        }
+        recalculateFleetBlockStartTimes();
+        isFleetShowDirty = true;
+        if (typeof renderFleetBlocksEditor === 'function') renderFleetBlocksEditor();
+        if (typeof renderTimelineCueStrip === 'function') renderTimelineCueStrip();
+        showToast(`💾 Updated Block #${savedNum} (${blk.name})!`);
+        return;
+    }
+
     const newBlock = {
         id: 'bb_' + Date.now(),
         type: 'building_block',
         name: `🧱 ${cfg.effect.replace(/_/g, ' ')}`,
-        startTime: Number(lastEnd.toFixed(1)),
+        startTime: 0,
         duration: 4.0,
         params: cfg
     };
     activeFleetShow.blocks.push(newBlock);
-    activeFleetShow.totalDuration = Math.max(activeFleetShow.totalDuration || 30, newBlock.startTime + newBlock.duration);
+    recalculateFleetBlockStartTimes();
     isFleetShowDirty = true;
-    if (typeof renderFleetTimelineBlocks === 'function') renderFleetTimelineBlocks();
-    if (typeof renderFleetBlocksList === 'function') renderFleetBlocksList();
+    if (typeof renderFleetBlocksEditor === 'function') renderFleetBlocksEditor();
+    if (typeof renderTimelineCueStrip === 'function') renderTimelineCueStrip();
     showToast(`➕ Added "${newBlock.name}" (${newBlock.duration}s) to Fleet Show!`);
 }
 window.addFleetBuildingBlockToShow = addFleetBuildingBlockToShow;
