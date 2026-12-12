@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - Low-Bandwidth Command-Based Fleet Live Streaming (Opcode `0x10`)
+- **18-Byte UDP Command Streaming (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator.py`, `simulator/app.js`):**
+  - Added Opcode `0x10` (`renderLiveCommandFrame()`) to both ESP32 firmware targets so any shirt renders solo/universal building-block effects (off/blackout, steady, sparkle, pulse, chase, rainbow, strobe, and all 9 directional/diagonal/radial wipes) locally at **60+ FPS** from a single **18-byte** UDP command packet.
+  - Added `/api/stream_command` in `simulator.py` and enabled `fleetCommandSyncMode` by default in `sendLivePixelFrame()`, cutting Fleet Wi-Fi broadcast traffic by **~99%** (from ~8,034 bytes/frame at 20 FPS down to 18 bytes every 250 ms).
+
 ### December 12, 2026 - Yesterday's Exact 8 Active Float Defaults Restored (`19-23` Lightning Bug & `11-13_00-04` Honor America)
 - **Restored Yesterday's Exact Active Lineup (`presets/`, `presets/fleet_lineup.json`, `simulator/app.js`):**
   - Switched all 7 floats back to the exact presets in use yesterday before UI work began: Float 1 Front (`2026-12-03_14-07`, 38 windows), Float 1 Back (`2026-12-03_20-43`, 50 windows), Float 2 (`2026-12-05_19-23`, 20 windows), Float 3 (`2026-12-05_14-33`, 42 windows), Float 4 (`2026-12-05_15-33`, 31 windows), Float 5 (`2026-12-05_16-09`, 94 windows), Float 6 (`pete_s_dragon_nostril_smoke_16x16.json`, 56 windows), and Float 7 (`2026-11-13_00-04`, 41 windows — matching `include/fleet_palettes.h`).

@@ -29250,10 +29250,64 @@ function buildFleetShirtStreamPixels(slot, timeMs) {
     }
 }
 
+const COMMAND_SYNC_EFFECT_MAP = {
+    'off': 0, 'blackout': 0,
+    'steady': 1,
+    'steady_sparkle': 2, 'sparkle_storm': 2, 'shimmer_drift': 2,
+    'pulse': 3, 'fleet_pulse': 3,
+    'chase': 4, 'wave_forward': 4, 'wave_reverse': 4, 'baton_chase': 4, 'color_wash_chase': 4,
+    'rainbow': 5, 'rainbow_sweep': 5,
+    'strobe': 6, 'strobe_all': 6, 'grand_finale': 6,
+    'wipe_bottom_up': 7, 'wipe_top_down': 8, 'wipe_left_right': 9, 'wipe_right_left': 10,
+    'wipe_diag_bl_tr': 11, 'wipe_diag_br_tl': 12, 'wipe_diag_tl_br': 13, 'wipe_diag_tr_bl': 14,
+    'wipe_center_out': 15, 'center_burst': 15, 'converge_center': 15
+};
+let fleetCommandSyncMode = true; // Low-bandwidth (~18B) Fleet Command Sync by default
+window.setFleetCommandSyncMode = (enabled) => { fleetCommandSyncMode = !!enabled; };
+
 async function sendLivePixelFrame(timeMs) {
     if (!isWifiStreaming || isSendingFrame) return;
     const isFleetMode = (currentView === 'fleet') || fleetShowActive;
-    // 20 FPS (50ms) for 8-shirt multi-float broadcast keeps 2.4GHz Wi-Fi broadcast smooth (~180 pkt/s); 30 FPS (33ms) for Single Shirt
+
+    // Low-Bandwidth Command Sync for Fleet Mode (~18 bytes every 250ms instead of 8KB/frame)
+    if (isFleetMode && fleetCommandSyncMode) {
+        if (timeMs - lastWifiStreamTime < 250) return;
+        lastWifiStreamTime = timeMs;
+        isSendingFrame = true;
+        try {
+            let effName = activePattern || 'steady_sparkle';
+            let elapsedMs = Math.floor(timeMs);
+            if (fleetShowActive && typeof activeFleetShow !== 'undefined' && activeFleetShow && Array.isArray(activeFleetShow.blocks)) {
+                elapsedMs = Math.floor((fleetShowElapsedSec || 0) * 1000);
+                const activeBlk = activeFleetShow.blocks.find(b => fleetShowElapsedSec >= b.startTime && fleetShowElapsedSec < (b.startTime + b.duration));
+                if (activeBlk && activeBlk.effect) effName = activeBlk.effect;
+            }
+            const effectId = (COMMAND_SYNC_EFFECT_MAP[effName] !== undefined) ? COMMAND_SYNC_EFFECT_MAP[effName] : 2;
+            await fetch('/api/stream_command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetIp: wifiTargetIp,
+                    commands: [{
+                        floatId: 0,
+                        effectId: effectId,
+                        bpm: Math.round(params.speedBpm || 120),
+                        direction: params.direction || 1,
+                        elapsedMs: elapsedMs,
+                        active: true,
+                        useCustomColor: false
+                    }]
+                })
+            });
+        } catch (e) {
+            // Silently ignore transient network errors
+        } finally {
+            isSendingFrame = false;
+        }
+        return;
+    }
+
+    // 20 FPS (50ms) for 8-shirt multi-float raw broadcast; 30 FPS (33ms) for Single Shirt
     const frameIntervalMs = isFleetMode ? 50 : 33;
     if (timeMs - lastWifiStreamTime < frameIntervalMs) return;
     lastWifiStreamTime = timeMs;

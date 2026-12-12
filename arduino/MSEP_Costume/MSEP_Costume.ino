@@ -4466,6 +4466,77 @@ void setup() {
 // ============================================================================
 // MAIN LOOP: AUTO-SWITCHES BETWEEN SIMULATOR STREAM & ESP-NOW PARADE FLEET
 // ============================================================================
+// Live Wi-Fi Command-Based Streaming State (Opcode 0x10 — ~18 bytes/packet, 60 FPS local render)
+static bool liveCommandActive = false;
+static uint32_t liveCommandLastRxMs = 0;
+static uint8_t liveCommandEffectId = 0;
+static CRGB liveCommandColor = CRGB(255, 214, 110);
+static uint16_t liveCommandBpm = 120;
+static int8_t liveCommandDir = 1;
+static uint32_t liveCommandElapsedMs = 0;
+static uint8_t liveCommandFlags = 0;
+
+void renderLiveCommandFrame(uint32_t now) {
+    uint32_t tMs = liveCommandElapsedMs + (now - liveCommandLastRxMs);
+    float beatMs = 60000.0f / (float)max((uint16_t)20, liveCommandBpm);
+    float normTime = (float)tMs / beatMs;
+    CRGB baseCol = (liveCommandFlags & 0x02) ? liveCommandColor : STANDARD_FLEET_COLORS[(myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0];
+    uint16_t count = isCurrentFloatMatrix16x16() ? 256 : FRONT_LEDS;
+
+    fill_solid(leds, MAX_LEDS_CAPACITY, CRGB::Black);
+    for (uint16_t i = 0; i < count; i++) {
+        uint8_t row = i / 16;
+        uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
+        float nx = (float)col / 15.0f;
+        float ny = (float)row / 15.0f;
+        float u = 0.0f;
+        CRGB c = baseCol;
+
+        if (liveCommandEffectId == 0) {
+            c = CRGB::Black;
+        } else if (liveCommandEffectId == 1) {
+            c = baseCol;
+        } else if (liveCommandEffectId == 2) {
+            c = baseCol;
+            if (random8() < 14) c = CRGB::White;
+        } else if (liveCommandEffectId == 3) {
+            uint8_t br = 70 + (uint8_t)(185.0f * (0.5f + 0.5f * sinf(normTime * 3.14159f)));
+            c.nscale8_video(br);
+        } else if (liveCommandEffectId == 4) {
+            float pos = (float)i / (float)max((uint16_t)1, count);
+            float head = fmodf(normTime * 0.4f, 1.0f);
+            if (liveCommandDir < 0) head = 1.0f - head;
+            float d = fabsf(pos - head);
+            if (d > 0.5f) d = 1.0f - d;
+            uint8_t br = (d < 0.12f) ? (uint8_t)(255.0f * (1.0f - d / 0.12f)) : 35;
+            c.nscale8_video(br);
+        } else if (liveCommandEffectId == 5) {
+            c = CHSV((uint8_t)((tMs / 12) + (i * 255 / max((uint16_t)1, count))), 255, 255);
+        } else if (liveCommandEffectId == 6) {
+            bool on = ((int)(normTime * 2.0f) % 2) == 0;
+            c = on ? baseCol : CRGB::Black;
+        } else {
+            if (liveCommandEffectId == 7) u = 1.0f - ny;
+            else if (liveCommandEffectId == 8) u = ny;
+            else if (liveCommandEffectId == 9) u = nx;
+            else if (liveCommandEffectId == 10) u = 1.0f - nx;
+            else if (liveCommandEffectId == 11) u = (nx + (1.0f - ny)) * 0.5f;
+            else if (liveCommandEffectId == 12) u = ((1.0f - nx) + (1.0f - ny)) * 0.5f;
+            else if (liveCommandEffectId == 13) u = (nx + ny) * 0.5f;
+            else if (liveCommandEffectId == 14) u = ((1.0f - nx) + ny) * 0.5f;
+            else u = fminf(1.0f, hypotf(nx - 0.5f, ny - 0.5f) / 0.71f);
+            if (liveCommandDir < 0) u = 1.0f - u;
+            float p = fmodf(normTime * 0.25f, 1.0f);
+            bool lit = (p < 0.5f) ? (u <= (p / 0.5f)) : (u > ((p - 0.5f) / 0.5f));
+            c = lit ? baseCol : CRGB::Black;
+        }
+        leds[i] = c;
+    }
+    duplicateFrontToBack(true);
+    FastLED.show();
+    delay(15);
+}
+
 void loop() {
     uint32_t now = millis();
     static bool fullPowerUnlocked = false;
@@ -4871,6 +4942,25 @@ void loop() {
                     pIdx = 8;
                     frameAccepted = true;
                 }
+            } else if (buffer[4] == 0x10 && len >= 18) {
+                // Opcode 0x10: Low-Bandwidth Command-Based Fleet Streaming (~18 bytes)
+                uint8_t targetFloatId = buffer[5];
+                if (targetFloatId == 0 || targetFloatId == myFloatNumber) {
+                    uint8_t flags = buffer[17];
+                    if (flags & 0x01) {
+                        liveCommandActive = true;
+                        liveCommandLastRxMs = now;
+                        liveCommandEffectId = buffer[6];
+                        liveCommandColor = CRGB(buffer[7], buffer[8], buffer[9]);
+                        liveCommandBpm = ((uint16_t)buffer[10] << 8) | buffer[11];
+                        liveCommandDir = (buffer[12] == 0xFF) ? -1 : 1;
+                        liveCommandElapsedMs = ((uint32_t)buffer[13] << 24) | ((uint32_t)buffer[14] << 16) | ((uint32_t)buffer[15] << 8) | (uint32_t)buffer[16];
+                        liveCommandFlags = flags;
+                    } else {
+                        liveCommandActive = false;
+                    }
+                }
+                continue;
             } else if (buffer[4] == 0x03 && len >= 6) {
                 // Opcode 0x03: Corral Roll Call & Radar Diagnostics
                 uint8_t cmd = buffer[5];
@@ -5009,6 +5099,8 @@ void loop() {
                 currentStandaloneMode = previousStandaloneMode;
                 Serial.printf("[FLEET] %u ms Fleet Routine finished -> auto-returned to individual program.\n", FLEET_ROUTINE_TOTAL_MS);
             }
+        } else if (liveCommandActive && (now - liveCommandLastRxMs) < 2000) {
+            renderLiveCommandFrame(now);
         } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
             runAutonomousShowSequence(now);
         } else {
