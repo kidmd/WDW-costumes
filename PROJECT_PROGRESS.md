@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 12, 2026 - Yesterday's Exact 8 Active Float Defaults Restored (`19-23` Lightning Bug & `11-13_00-04` Honor America)
+- **Restored Yesterday's Exact Active Lineup (`presets/`, `presets/fleet_lineup.json`, `simulator/app.js`):**
+  - Switched all 7 floats back to the exact presets in use yesterday before UI work began: Float 1 Front (`2026-12-03_14-07`, 38 windows), Float 1 Back (`2026-12-03_20-43`, 50 windows), Float 2 (`2026-12-05_19-23`, 20 windows), Float 3 (`2026-12-05_14-33`, 42 windows), Float 4 (`2026-12-05_15-33`, 31 windows), Float 5 (`2026-12-05_16-09`, 94 windows), Float 6 (`pete_s_dragon_nostril_smoke_16x16.json`, 56 windows), and Float 7 (`2026-11-13_00-04`, 41 windows — matching `include/fleet_palettes.h`).
+  - Removed the legacy Float 7 override in `loadFleetConfigFromStorage()` that had been forcing `2026-11-15_22-30` over `2026-11-13_00-04`, bumped the one-time sync key to `msep_fleet_yesterday_sync_v1_done`, and kept all other presets archived in `presets/archive/`.
+
 ### December 12, 2026 - Pre-Session Float Defaults Restored (`d3ed8ce`) & Float 2 Front/Back Lock
 - **Restored Pre-Session Float Presets (`presets/`, `presets/archive/`, `presets/fleet_lineup.json`, `simulator/app.js`):**
   - Rolled all 7 floats back to the exact pre-session (`d3ed8ce`) defaults: Float 1 Front (`2026-12-03_14-07`), Float 1 Back (`2026-12-03_20-43`), Float 2 (`lightning_bug_float_2.json`), Float 3 (`2026-12-04_12-58`), Float 4 (`2026-12-05_13-27`), Float 5 (`2026-12-04_14-42`), Float 6 (`pete_s_dragon_nostril_smoke_16x16.json`), and Float 7 (`2026-11-15_22-30`), archiving all other presets into `presets/archive/`.
