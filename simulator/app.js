@@ -11352,6 +11352,10 @@ function renderFleetBlocksEditor() {
                             <option value="${c.name}" ${colorMode === c.name ? 'selected' : ''}>🟡 ${c.name}</option>
                         `).join('')}
                     </select>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <label style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 2px;">Speed (BPM):</label>
+                    <input type="number" class="fleet-block-bpm-input" data-index="${idx}" min="20" max="300" step="5" value="${block.params?.speedBpm || block.params?.pulseSpeedBpm || 120}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 6px; font-size: 11px;">
                 </div>`}
             </div>
             <div class="fleet-block-btn-row">
@@ -12727,6 +12731,18 @@ function initFleetManager() {
                 if (activeFleetShow.blocks[idx]) {
                     if (!activeFleetShow.blocks[idx].params) activeFleetShow.blocks[idx].params = {};
                     activeFleetShow.blocks[idx].params.colorMode = colSelect.value;
+                    isFleetShowDirty = true;
+                    updateFleetShowUI();
+                }
+            }
+            const bpmInput = e.target.closest('.fleet-block-bpm-input');
+            if (bpmInput && activeFleetShow) {
+                const idx = parseInt(bpmInput.getAttribute('data-index'));
+                const val = Math.max(20, Math.min(300, parseInt(bpmInput.value, 10) || 120));
+                if (activeFleetShow.blocks[idx]) {
+                    if (!activeFleetShow.blocks[idx].params) activeFleetShow.blocks[idx].params = {};
+                    activeFleetShow.blocks[idx].params.speedBpm = val;
+                    activeFleetShow.blocks[idx].params.pulseSpeedBpm = val;
                     isFleetShowDirty = true;
                     updateFleetShowUI();
                 }
