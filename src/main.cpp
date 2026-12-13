@@ -4505,7 +4505,11 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
     uint8_t floatIdx = (myFloatNumber == 8) ? 3 : ((myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0);
     uint32_t clockMs = blk.sharedClockMs + (now - rxMs);
     int32_t staggerOffset = computeShirtStaggerOffsetMs(floatIdx, blk.staggerMode, blk.staggerMs, clockMs, blk.bpm);
-    uint32_t effTimeMs = ((int32_t)clockMs > staggerOffset) ? (uint32_t)((int32_t)clockMs - staggerOffset) : 0;
+    bool isClassicFleet = (blk.effectId >= EFF_FLEET_WAVE_FORWARD && blk.effectId <= EFF_FLEET_SPARKLE_CASCADE);
+    uint16_t classicDurMs = (blk.staggerMs > 0) ? blk.staggerMs : 3000;
+    uint32_t effTimeMs = isClassicFleet
+        ? clockMs
+        : (((int32_t)clockMs > staggerOffset) ? (uint32_t)((int32_t)clockMs - staggerOffset) : 0);
 
     // Resolve Palette Mode (0..4)
     CRGB themeCol = STANDARD_FLEET_COLORS[floatIdx % 7];
@@ -4525,6 +4529,13 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
         colB = CRGB(255, 200, 120);
     }
 
+    auto evalBlkPixel = [&](uint16_t idx, uint16_t tot, float nx, float ny, bool isFairy) -> CRGB {
+        if (isClassicFleet) {
+            return evalClassicFleetMovePixel(blk.effectId, floatIdx, idx, tot, nx, effTimeMs, classicDurMs, blk.bpm, colA, colB);
+        }
+        return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy);
+    };
+
     bool doFront = (blk.layerMask & LAYER_FRONT_PANEL) != 0;
     bool doBack  = (blk.layerMask & LAYER_BACK_PANEL) != 0;
     bool doFairy = (blk.layerMask & LAYER_FAIRY_LIGHTS) != 0;
@@ -4539,7 +4550,7 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
             uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
             float nx = (float)col / 15.0f;
             float ny = (float)row / 15.0f;
-            CRGB c = evalSharedEffectPixel(blk.effectId, i, count, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, false);
+            CRGB c = evalBlkPixel(i, count, nx, ny, false);
             if (blk.envelope < 255) c.nscale8_video(blk.envelope);
             leds[i] = c;
         }
@@ -4553,7 +4564,7 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
             uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
             float nx = (float)col / 15.0f;
             float ny = (float)row / 15.0f;
-            CRGB c = evalSharedEffectPixel(blk.effectId, i, 256, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, false);
+            CRGB c = evalBlkPixel(i, 256, nx, ny, false);
             if (blk.envelope < 255) c.nscale8_video(blk.envelope);
             leds[281 + i] = c;
         }
@@ -4562,8 +4573,8 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
     if (doFairy && MAX_LEDS_CAPACITY >= 562) {
         for (uint16_t k = 0; k < 25; k++) {
             float fy = 1.0f - ((float)k / 24.0f);
-            CRGB cR = evalSharedEffectPixel(blk.effectId, 256 + k, 562, 0.12f, fy, effTimeMs, blk.bpm, blk.direction, colA, colB, true);
-            CRGB cL = evalSharedEffectPixel(blk.effectId, 537 + k, 562, 0.88f, fy, effTimeMs, blk.bpm, blk.direction, colA, colB, true);
+            CRGB cR = evalBlkPixel(256 + k, 562, 0.12f, fy, true);
+            CRGB cL = evalBlkPixel(537 + k, 562, 0.88f, fy, true);
             if (blk.envelope < 255) { cR.nscale8_video(blk.envelope); cL.nscale8_video(blk.envelope); }
             leds[256 + k] = cR;
             leds[537 + k] = cL;

@@ -386,3 +386,191 @@ static inline CRGB evalSharedEffectPixel(
             return colA;
     }
 }
+
+// Evaluate any of the 18 Classic Multi-Shirt Fleet Choreography Moves (IDs 50..67)
+// Uses floatIdx (0..6; Mickey #8 = 3), block elapsed tMs, and blockDurationMs (carried in staggerMs)
+static inline CRGB evalClassicFleetMovePixel(
+    uint8_t effectId,
+    uint8_t floatIdx,
+    uint16_t idx,
+    uint16_t totalLeds,
+    float nx,
+    uint32_t tMs,
+    uint16_t blockDurMs,
+    uint16_t bpm,
+    const CRGB& colA,
+    const CRGB& colB
+) {
+    float dur = (float)max((uint16_t)250, blockDurMs);
+    float p = fminf(1.0f, (float)tMs / dur);
+    float fPos = (float)floatIdx + nx; // Continuous 0.0..7.0 position across all 7 runners!
+    float beatMs = 60000.0f / (float)max((uint16_t)20, bpm);
+    float normTime = (float)tMs / beatMs;
+
+    switch (effectId) {
+        case EFF_FLEET_WAVE_FORWARD: {
+            float head = -1.5f + p * 10.0f;
+            float d = fabsf(fPos - head);
+            if (d > 2.2f) return CRGB::Black;
+            float inten = powf(1.0f - (d / 2.2f), 1.4f);
+            CRGB c = (d < 0.35f) ? msepBlendRgb(colA, CRGB::White, 0.55f) : colA;
+            c.nscale8_video((uint8_t)(inten * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_WAVE_REVERSE: {
+            float head = 8.5f - p * 10.0f;
+            float d = fabsf(fPos - head);
+            if (d > 2.2f) return CRGB::Black;
+            float inten = powf(1.0f - (d / 2.2f), 1.4f);
+            CRGB c = (d < 0.35f) ? msepBlendRgb(colA, CRGB::White, 0.55f) : colA;
+            c.nscale8_video((uint8_t)(inten * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_PULSE: {
+            float breath = 0.25f + 0.75f * (0.5f + 0.5f * sinf(normTime * 3.14159f));
+            CRGB c = (breath > 0.92f) ? msepBlendRgb(colA, CRGB::White, (breath - 0.92f) * 6.0f) : colA;
+            c.nscale8_video((uint8_t)(breath * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_SPARKLE_STORM: {
+            uint32_t tick = tMs / 45;
+            float h = msepHashF(idx * 53U + floatIdx * 19U + tick * 97U);
+            if (h > 0.76f) return CRGB::White;
+            if (h > 0.50f) return colA;
+            CRGB dim = colA;
+            dim.nscale8_video(40);
+            return dim;
+        }
+
+        case EFF_FLEET_CENTER_BURST: {
+            float rad = p * 4.5f;
+            float d = fabsf(fabsf(fPos - 3.5f) - rad);
+            if (d > 1.5f) return CRGB::Black;
+            float inten = 1.0f - (d / 1.5f);
+            CRGB c = (d < 0.35f) ? msepBlendRgb(colA, CRGB::White, 0.6f) : colA;
+            c.nscale8_video((uint8_t)(inten * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_CONVERGE_CENTER: {
+            float rad = (1.0f - p) * 4.0f;
+            float d = fabsf(fabsf(fPos - 3.5f) - rad);
+            if (d > 1.4f) return CRGB::Black;
+            float inten = 1.0f - (d / 1.4f);
+            CRGB c = colA;
+            c.nscale8_video((uint8_t)(inten * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_WIG_WAG: {
+            bool flip = ((int)(normTime * 1.5f) % 2) == 0;
+            bool isOdd = ((floatIdx % 2) == 0);
+            return (isOdd == flip) ? colA : colB;
+        }
+
+        case EFF_FLEET_BATON_CHASE: {
+            int activeFloat = (int)(p * 14.0f) % 7;
+            if ((int)floatIdx == activeFloat) return colA;
+            CRGB dim = colA;
+            dim.nscale8_video(22);
+            return dim;
+        }
+
+        case EFF_FLEET_PING_PONG_WAVE: {
+            float cycle = fmodf(p * 2.0f, 1.0f);
+            float head = (cycle < 0.5f) ? (cycle * 2.0f * 6.5f) : ((1.0f - (cycle - 0.5f) * 2.0f) * 6.5f);
+            float d = fabsf(fPos - head);
+            if (d > 1.8f) return CRGB::Black;
+            float inten = 1.0f - (d / 1.8f);
+            CRGB c = colA;
+            c.nscale8_video((uint8_t)(inten * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_COLOR_WASH_CHASE: {
+            float fillEdge = p * 7.5f;
+            if (fPos <= fillEdge) return colA;
+            CRGB dim = colB;
+            dim.nscale8_video(35);
+            return dim;
+        }
+
+        case EFF_FLEET_RAINBOW_SWEEP: {
+            uint8_t hue = (uint8_t)((int32_t)(fPos * 36.0f) - (int32_t)(normTime * 55.0f));
+            return CHSV(hue, 255, 255);
+        }
+
+        case EFF_FLEET_STROBE_ALL: {
+            bool on = ((tMs / 65) % 2) == 0;
+            return on ? CRGB::White : CRGB::Black;
+        }
+
+        case EFF_FLEET_SHIMMER_DRIFT: {
+            float wave = 0.35f + 0.65f * (0.5f + 0.5f * sinf(normTime * 2.2f - fPos * 1.4f + idx * 0.15f));
+            CRGB c = colA;
+            c.nscale8_video((uint8_t)(wave * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_GRAND_FINALE: {
+            if (p > 0.78f && ((tMs / 55) % 2 == 0)) return CRGB::White;
+            uint8_t hue = (uint8_t)((int32_t)(fPos * 42.0f) + (int32_t)(tMs / 6));
+            CRGB c = CHSV(hue, 255, 255);
+            if (msepHashF(idx * 37U + (tMs / 40) * 101U) > 0.84f) c = CRGB::White;
+            return c;
+        }
+
+        case EFF_FLEET_COLOR_COLLISION: {
+            if (p < 0.45f) {
+                float inP = p / 0.45f;
+                float headL = inP * 3.0f;
+                float headR = 6.0f - (inP * 3.0f);
+                float dL = fabsf((float)floatIdx - headL);
+                float dR = fabsf((float)floatIdx - headR);
+                float minD = fminf(dL, dR);
+                if (minD > 1.4f) return CRGB::Black;
+                float inten = 1.0f - (minD / 1.4f);
+                CRGB c = (dL < dR) ? colA : colB;
+                c.nscale8_video((uint8_t)(inten * 255.0f));
+                return c;
+            } else {
+                float outP = (p - 0.45f) / 0.55f;
+                float rad = outP * 4.2f;
+                float d = fabsf(fabsf((float)floatIdx - 3.0f) - rad);
+                if (d > 1.5f) return CRGB::Black;
+                float inten = (1.0f - d / 1.5f) * (1.0f - outP * 0.45f);
+                CRGB c = msepBlendRgb(CRGB::White, colA, outP);
+                c.nscale8_video((uint8_t)(fmaxf(0.0f, inten) * 255.0f));
+                return c;
+            }
+        }
+
+        case EFF_FLEET_CROSS_DISSOLVE: {
+            float wave = fminf(1.0f, fmaxf(0.0f, (p * 9.0f - fPos) * 0.5f));
+            return msepBlendRgb(colB, colA, wave);
+        }
+
+        case EFF_FLEET_RIPPLE_ECHO: {
+            // Mirror Pair Echo: (1&7) -> (2&6) -> (3&5) -> (4) and back
+            int distFromEdge = (floatIdx <= 3) ? floatIdx : (6 - floatIdx); // 0, 1, 2, 3
+            float ring = (0.5f + 0.5f * sinf(p * 12.566f - distFromEdge * 1.4f));
+            CRGB c = msepBlendRgb(colB, colA, ring);
+            c.nscale8_video((uint8_t)((0.15f + 0.85f * ring) * 255.0f));
+            return c;
+        }
+
+        case EFF_FLEET_SPARKLE_CASCADE: {
+            float head = p * 8.5f;
+            if (fPos > head) return CRGB::Black;
+            uint32_t tick = tMs / 55;
+            if (msepHashF(idx * 43U + floatIdx * 29U + tick * 89U) > 0.78f) return CRGB::White;
+            return colA;
+        }
+
+        default:
+            return colA;
+    }
+}

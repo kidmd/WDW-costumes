@@ -61,6 +61,26 @@ static const uint8_t EFF_WIPE_CENTER_OUT    = 40;
 static const uint8_t EFF_CURTAIN_WIPE       = 41;
 static const uint8_t EFF_RANDOM_DISSOLVE    = 42;
 
+// --- Classic Multi-Shirt Fleet Choreography Moves (50..67) ---
+static const uint8_t EFF_FLEET_WAVE_FORWARD     = 50;
+static const uint8_t EFF_FLEET_WAVE_REVERSE     = 51;
+static const uint8_t EFF_FLEET_PULSE            = 52;
+static const uint8_t EFF_FLEET_SPARKLE_STORM    = 53;
+static const uint8_t EFF_FLEET_CENTER_BURST     = 54;
+static const uint8_t EFF_FLEET_CONVERGE_CENTER  = 55;
+static const uint8_t EFF_FLEET_WIG_WAG          = 56;
+static const uint8_t EFF_FLEET_BATON_CHASE      = 57;
+static const uint8_t EFF_FLEET_PING_PONG_WAVE   = 58;
+static const uint8_t EFF_FLEET_COLOR_WASH_CHASE = 59;
+static const uint8_t EFF_FLEET_RAINBOW_SWEEP    = 60;
+static const uint8_t EFF_FLEET_STROBE_ALL       = 61;
+static const uint8_t EFF_FLEET_SHIMMER_DRIFT    = 62;
+static const uint8_t EFF_FLEET_GRAND_FINALE     = 63;
+static const uint8_t EFF_FLEET_COLOR_COLLISION  = 64;
+static const uint8_t EFF_FLEET_CROSS_DISSOLVE   = 65;
+static const uint8_t EFF_FLEET_RIPPLE_ECHO      = 66;
+static const uint8_t EFF_FLEET_SPARKLE_CASCADE  = 67;
+
 // --- Special Fleet Building-Block Directives (100..102) ---
 static const uint8_t EFF_PLAY_OWN_SIGNATURE = 100; // Run this float's own signature animation
 static const uint8_t EFF_RUN_SOLO_SHOW      = 101; // Resume/run this float's autonomous solo show

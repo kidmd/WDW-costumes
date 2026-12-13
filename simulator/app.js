@@ -29623,7 +29623,26 @@ async function sendLivePixelFrame(timeMs) {
                         cmd.staggerMode = bp.staggerMode || 0;
                         cmd.staggerMs = bp.staggerMs || 0;
                     } else {
-                        cmd.effectId = EFFECT_ID_MAP[b.type] ?? 3;
+                        const CLASSIC_FLEET_ID_MAP = {
+                            'blackout': 0,
+                            'wave_forward': 50, 'wave_reverse': 51, 'fleet_pulse': 52, 'sparkle_storm': 53,
+                            'center_burst': 54, 'converge_center': 55, 'wig_wag': 56, 'baton_chase': 57,
+                            'ping_pong_wave': 58, 'color_wash_chase': 59, 'rainbow_sweep': 60, 'strobe_all': 61,
+                            'shimmer_drift': 62, 'grand_finale': 63, 'color_collision': 64,
+                            'cross_dissolve_chase': 65, 'ripple_echo': 66, 'sparkle_cascade': 67
+                        };
+                        cmd.effectId = (CLASSIC_FLEET_ID_MAP[b.type] !== undefined) ? CLASSIC_FLEET_ID_MAP[b.type] : (EFFECT_ID_MAP[b.type] ?? 3);
+                        cmd.staggerMs = Math.max(250, Math.min(65000, Math.round((activeInfo.dur || 3.0) * 1000)));
+                        cmd.bpm = (b.params && (b.params.speedBpm || b.params.pulseSpeedBpm)) || Math.round(params.speedBpm || 120);
+                        const resolvedCol = (typeof resolveFleetBlockColor === 'function')
+                            ? resolveFleetBlockColor(b.params?.colorMode || 'cycle_random', activeInfo.index)
+                            : { r: 255, g: 195, b: 20 };
+                        const nextCol = (typeof FLEET_WAVE_STANDARD_COLORS !== 'undefined')
+                            ? FLEET_WAVE_STANDARD_COLORS[(activeInfo.index + 2) % FLEET_WAVE_STANDARD_COLORS.length]
+                            : { r: 40, g: 200, b: 255 };
+                        cmd.paletteMode = 2; // Dual Color A/B (exact block color + contrasting accent)
+                        cmd.colorA = [resolvedCol.r ?? 255, resolvedCol.g ?? 195, resolvedCol.b ?? 20];
+                        cmd.colorB = [nextCol.r ?? 40, nextCol.g ?? 200, nextCol.b ?? 255];
                     }
                 }
             } else if (activeLiveTestBlock) {
