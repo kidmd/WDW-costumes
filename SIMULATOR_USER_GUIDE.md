@@ -1155,6 +1155,13 @@ The fleet choreography engine features 19 specialized multi-float lighting block
   5. 🧚 **Pixie Dust Processional (20s):** Lyrical, enchanted starlight showcase featuring golden fairy dust waterfalls, silky cascade dissolves, starlight twinkle tempests, and gentle ambient stardust.
   Profiles are loaded dynamically via REST API from `presets/fleet_shows/*.json`.
 - **➕ Add Block (`#fleetAddBlockBtn`):** Pick any of the 19 block types from the palette and append it to the stack.
+- **🧱 Solo Effect Building Blocks (`#fleetBuildingBlocksPanel`):**
+  - Build custom multi-shirt cues using any of the 43 generic solo effects or 3 fleet directives (`Play Each Float's Own Signature`, `Run Each Float's Own Solo Show`, `Hold / Freeze Current Frame`), with **Target Shirts**, **Layer Target**, **Per-Shirt Stagger** (Unison, Forward 1➔7, Reverse 7➔1, Center-Out, Ping-Pong), **Palette Mode**, and **Wipe Playback Mode** (`#fleetBbWipeMode`):
+    - **🔁 Loop (Wipe On ↔ Wipe Off):** Continuous cycling wipe (default).
+    - **⬆️ Wipe On & Stay On (One-Shot):** Starts dark (including while waiting for Per-Shirt Stagger), sweeps on once across each costume, and locks 100% lit for the rest of the block.
+    - **⬇️ Wipe Off & Stay Off (One-Shot):** Starts 100% lit (including while waiting for Per-Shirt Stagger), sweeps cleanly off once, and stays dark until the next block.
+    - Applies to all 12 wipe/reveal effects (`wipe_bottom_up`, `wipe_top_down`, `wipe_left_right`, `wipe_right_left`, all 4 diagonals, `wipe_center_out`, `color_wipe`, `curtain_wipe`, and `random_dissolve`).
+  - **⚡ Low-Bandwidth Command Sync (28B vs 8KB):** When checked, sends 28-byte Opcode `0x11` packets (with `wipeMode` packed into `flags` bits 2–3) for 60 FPS local rendering on updated firmware. When unchecked, streams raw RGB frames directly from the simulator so new wipe modes preview immediately on any ESP32 without reflashing.
 - **Dynamic Block Stack Editor (`#fleetBlocksStackContainer`):**
   - Displays each block's name, type, start time, duration, and parameter controls (speed BPM, trail length, color modes).
   - Reorder blocks with **▲ Up** and **▼ Down** buttons.

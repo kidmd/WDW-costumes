@@ -2161,7 +2161,7 @@ function getSpatialMetrics() {
     return recomputeSpatialMetrics(leds);
 }
 
-function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, direction, baseR, baseG, baseB) {
+function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, direction, baseR, baseG, baseB, wipeMode = 0) {
     const beatMs = 60000 / Math.max(20, bpm || 120);
     const normTime = timeMs / beatMs;
     const dir = direction || 1;
@@ -2366,51 +2366,125 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 u = Math.min(1.0, Math.hypot(dx, dy) / 0.72);
             }
             if (dir < 0) u = 1.0 - u;
-            const cycleMs = Math.max(1200, beatMs * 4);
-            const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+            const wm = parseInt(wipeMode || 0, 10);
             let lit = false;
             let edge = false;
-            if (p < 0.42) {
-                const head = p / 0.42;
-                lit = (u <= head);
-                edge = Math.abs(u - head) < 0.045;
-            } else if (p < 0.58) {
-                lit = true;
-            } else if (p < 0.92) {
-                const tail = (p - 0.58) / 0.34;
-                lit = (u > tail);
-                edge = Math.abs(u - tail) < 0.045;
+            if (wm === 1) {
+                // One-shot: Wipe On & Stay On
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                if (timeMs <= 0) {
+                    lit = false;
+                } else {
+                    const head = Math.min(1.0, timeMs / wipeDurMs);
+                    if (head >= 1.0) {
+                        lit = true;
+                    } else {
+                        lit = (u <= head);
+                        edge = Math.abs(u - head) < 0.045;
+                    }
+                }
+            } else if (wm === 2) {
+                // One-shot: Wipe Off & Stay Off
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                if (timeMs <= 0) {
+                    lit = true;
+                } else {
+                    const tail = Math.min(1.0, timeMs / wipeDurMs);
+                    if (tail >= 1.0) {
+                        lit = false;
+                    } else {
+                        lit = (u > tail);
+                        edge = Math.abs(u - tail) < 0.045;
+                    }
+                }
             } else {
-                lit = false;
+                const cycleMs = Math.max(1200, beatMs * 4);
+                const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+                if (p < 0.42) {
+                    const head = p / 0.42;
+                    lit = (u <= head);
+                    edge = Math.abs(u - head) < 0.045;
+                } else if (p < 0.58) {
+                    lit = true;
+                } else if (p < 0.92) {
+                    const tail = (p - 0.58) / 0.34;
+                    lit = (u > tail);
+                    edge = Math.abs(u - tail) < 0.045;
+                } else {
+                    lit = false;
+                }
             }
             const boost = edge ? 95 : 0;
+            const offIntensity = (wm > 0) ? 0.0 : 0.05;
             return {
                 r: Math.min(255, baseR + boost),
                 g: Math.min(255, baseG + boost),
                 b: Math.min(255, baseB + boost),
-                intensity: lit ? 1.0 : (edge ? 0.55 : 0.05)
+                intensity: lit ? 1.0 : (edge ? 0.55 : offIntensity)
             };
         }
         case 'curtain_wipe': {
-            const cycleMs = beatMs * 4;
-            const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
-            const reveal = p < 0.5 ? (p * 2.0) : ((1.0 - p) * 2.0);
+            const wm = parseInt(wipeMode || 0, 10);
             const distFromCenter = Math.abs(normPos - 0.5) * 2.0;
-            const lit = dir >= 0 ? (distFromCenter <= reveal) : (distFromCenter >= (1.0 - reveal));
-            const edge = Math.abs(distFromCenter - (dir >= 0 ? reveal : (1.0 - reveal))) < 0.06;
+            let lit = false;
+            let edge = false;
+            if (wm === 1) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                if (timeMs <= 0) {
+                    lit = false;
+                } else {
+                    const reveal = Math.min(1.0, timeMs / wipeDurMs);
+                    if (reveal >= 1.0) {
+                        lit = true;
+                    } else {
+                        lit = dir >= 0 ? (distFromCenter <= reveal) : (distFromCenter >= (1.0 - reveal));
+                        edge = Math.abs(distFromCenter - (dir >= 0 ? reveal : (1.0 - reveal))) < 0.06;
+                    }
+                }
+            } else if (wm === 2) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                if (timeMs <= 0) {
+                    lit = true;
+                } else {
+                    const closeP = Math.min(1.0, timeMs / wipeDurMs);
+                    if (closeP >= 1.0) {
+                        lit = false;
+                    } else {
+                        const remain = 1.0 - closeP;
+                        lit = dir >= 0 ? (distFromCenter < remain) : (distFromCenter > closeP);
+                        edge = Math.abs(distFromCenter - (dir >= 0 ? remain : closeP)) < 0.06;
+                    }
+                }
+            } else {
+                const cycleMs = beatMs * 4;
+                const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+                const reveal = p < 0.5 ? (p * 2.0) : ((1.0 - p) * 2.0);
+                lit = dir >= 0 ? (distFromCenter <= reveal) : (distFromCenter >= (1.0 - reveal));
+                edge = Math.abs(distFromCenter - (dir >= 0 ? reveal : (1.0 - reveal))) < 0.06;
+            }
             return {
                 r: edge ? Math.min(255, baseR + 90) : baseR,
                 g: edge ? Math.min(255, baseG + 90) : baseG,
                 b: edge ? Math.min(255, baseB + 90) : baseB,
-                intensity: lit ? 1.0 : 0.07
+                intensity: lit ? 1.0 : (wm > 0 ? 0.0 : 0.07)
             };
         }
         case 'random_dissolve': {
-            const cycleMs = beatMs * 4;
-            const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+            const wm = parseInt(wipeMode || 0, 10);
             const thresh = hash(index + 1);
-            const lit = p < 0.5 ? (thresh <= p * 2.0) : (thresh <= (1.0 - p) * 2.0);
-            return { r: baseR, g: baseG, b: baseB, intensity: lit ? 0.95 : 0.06 };
+            let lit = false;
+            if (wm === 1) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                lit = (timeMs > 0) && (timeMs >= wipeDurMs || thresh <= (timeMs / wipeDurMs));
+            } else if (wm === 2) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                lit = (timeMs <= 0) || (timeMs < wipeDurMs && thresh > (timeMs / wipeDurMs));
+            } else {
+                const cycleMs = beatMs * 4;
+                const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
+                lit = p < 0.5 ? (thresh <= p * 2.0) : (thresh <= (1.0 - p) * 2.0);
+            }
+            return { r: baseR, g: baseG, b: baseB, intensity: lit ? 0.95 : (wm > 0 ? 0.0 : 0.06) };
         }
         case 'lightning_bug': {
             const cycleMs = Math.max(1200, beatMs * 3);
@@ -5164,7 +5238,7 @@ function getCostumeNormalizedLoopCoord(index, progression = 'waterfall') {
 }
 window.getCostumeNormalizedLoopCoord = getCostumeNormalizedLoopCoord;
 
-function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, isGroupOverride = false, directionOverride = null, progressionOverride = null, palette = null) {
+function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, isGroupOverride = false, directionOverride = null, progressionOverride = null, palette = null, wipeMode = 0) {
     const activePalette = (Array.isArray(palette) && palette.length > 0) ? palette : (c ? [c] : null);
     const activeProgression = progressionOverride || (params && params.waveProgression) || 'waterfall';
     const beatMs = 60000 / Math.max(20, bpm || params.speedBpm || 120);
@@ -5757,8 +5831,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
         }
         case 'write_on_off': // Legacy preset alias -> unified into color_wipe
         case 'color_wipe': {
-            const totalCycleMs = beatMs * 4;
-            const progress = (timeMs % totalCycleMs) / totalCycleMs;
+            const wm = parseInt(wipeMode || 0, 10);
             let effRank;
             if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
                 effRank = getCostumeNormalizedLoopCoord(index, activeProgression) * totalLeds;
@@ -5770,23 +5843,33 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     : ((dir === -1) ? (totalLeds - 1 - index) : index);
             }
             let lit = false;
-            if (progress < 0.40) {
-                lit = effRank <= (progress / 0.40) * totalLeds;
-            } else if (progress < 0.58) {
-                lit = true;
-            } else if (progress < 0.88) {
-                lit = effRank > ((progress - 0.58) / 0.30) * totalLeds;
+            if (wm === 1) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                lit = (timeMs > 0) && (timeMs >= wipeDurMs || effRank <= (timeMs / wipeDurMs) * totalLeds);
+            } else if (wm === 2) {
+                const wipeDurMs = Math.max(600, beatMs * 2);
+                lit = (timeMs <= 0) || (timeMs < wipeDurMs && effRank > (timeMs / wipeDurMs) * totalLeds);
             } else {
-                lit = false;
+                const totalCycleMs = beatMs * 4;
+                const progress = (timeMs % totalCycleMs) / totalCycleMs;
+                if (progress < 0.40) {
+                    lit = effRank <= (progress / 0.40) * totalLeds;
+                } else if (progress < 0.58) {
+                    lit = true;
+                } else if (progress < 0.88) {
+                    lit = effRank > ((progress - 0.58) / 0.30) * totalLeds;
+                } else {
+                    lit = false;
+                }
             }
-            const eff = lit ? 1.0 : 0.06;
+            const eff = lit ? 1.0 : (wm > 0 ? 0.0 : 0.06);
             if (effHasColor) {
                 r = Math.floor(effC.r * eff); g = Math.floor(effC.g * eff); b = Math.floor(effC.b * eff);
             } else {
                 const rgb = hslToRgb(baseH / 360, 0.95, 0.50 * eff);
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
-            brightness = lit ? 1.0 : 0.15;
+            brightness = lit ? 1.0 : (wm > 0 ? 0.0 : 0.15);
             break;
         }
         case 'pixie_dust': {
@@ -6007,7 +6090,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             const fallbackG = effHasColor ? effC.g : hslToRgb(baseH / 360, 0.95, 0.50).g;
             const fallbackB = effHasColor ? effC.b : hslToRgb(baseH / 360, 0.95, 0.50).b;
             const normPos = getCostumeNormalizedLoopCoord(index, activeProgression);
-            const res = evalNewCatalogEffect(pattern, normPos, index, totalLeds, timeMs, bpm || params.speedBpm || 120, dir, fallbackR, fallbackG, fallbackB);
+            const res = evalNewCatalogEffect(pattern, normPos, index, totalLeds, timeMs, bpm || params.speedBpm || 120, dir, fallbackR, fallbackG, fallbackB, wipeMode);
             if (res) {
                 r = Math.floor(res.r * res.intensity);
                 g = Math.floor(res.g * res.intensity);
@@ -8425,7 +8508,8 @@ const FLEET_BLOCK_DEFS = {
             bpm: 120,
             direction: 1,
             staggerMode: 1,
-            staggerMs: 180
+            staggerMs: 180,
+            wipeMode: 0
         }
     },
     'cross_dissolve_chase': {
@@ -8564,15 +8648,18 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
         else if (pMode === 3) { useCol = hslToRgb((fIdx * 51) % 360, 100, 50); }
         else if (pMode === 4) { useCol = { r: 255, g: 232, b: 185 }; }
 
-        const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal);
+        const wipeMode = parseInt(bp.wipeMode || 0, 10);
+        const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal, wipeMode);
         let env = 1.0;
-        if (activeInfo.localT < 0.20) env = activeInfo.localT / 0.20;
-        else if ((activeInfo.dur - activeInfo.localT) < 0.20) env = Math.max(0, (activeInfo.dur - activeInfo.localT) / 0.20);
+        if (wipeMode === 0) {
+            if (activeInfo.localT < 0.20) env = activeInfo.localT / 0.20;
+            else if ((activeInfo.dur - activeInfo.localT) < 0.20) env = Math.max(0, (activeInfo.dur - activeInfo.localT) / 0.20);
+        }
         return {
             r: Math.round((res.r || 0) * env),
             g: Math.round((res.g || 0) * env),
             b: Math.round((res.b || 0) * env),
-            alpha: (res.alpha !== undefined ? res.alpha : 1.0) * env
+            alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0)) * env
         };
     }
 
@@ -11320,8 +11407,9 @@ function renderFleetBlocksEditor() {
             const lMap = { 7: 'All Layers', 3: 'Panels', 4: 'Fairy Only', 1: 'Front', 2: 'Back' };
             const stMap = { 0: 'Unison', 1: `Fwd ${bp.staggerMs || 0}ms`, 2: `Rev ${bp.staggerMs || 0}ms`, 3: `Center ${bp.staggerMs || 0}ms`, 4: `Bounce ${bp.staggerMs || 0}ms` };
             const pMap = { 0: 'Float Theme', 1: 'Color A', 2: 'Dual A/B', 3: 'Rainbow', 4: 'Starlight' };
+            const wMap = { 1: ' • ⬆️ Wipe On & Hold', 2: ' • ⬇️ Wipe Off & Hold' };
             return `<div style="font-size: 9.5px; color: #79c0ff; background: rgba(56, 139, 253, 0.10); border: 1px solid rgba(56, 139, 253, 0.25); border-radius: 4px; padding: 3px 6px; margin-bottom: 5px;">
-                ${sMap[bp.shirtMask] || ('Mask ' + bp.shirtMask)} • ${lMap[bp.layerMask] || 'All'} • ${stMap[bp.staggerMode] || 'Unison'} • ${pMap[bp.paletteMode] || 'Theme'}
+                ${sMap[bp.shirtMask] || ('Mask ' + bp.shirtMask)} • ${lMap[bp.layerMask] || 'All'} • ${stMap[bp.staggerMode] || 'Unison'} • ${pMap[bp.paletteMode] || 'Theme'}${wMap[parseInt(bp.wipeMode || 0, 10)] || ''}
             </div>`;
         })() : '';
 
@@ -11828,9 +11916,10 @@ void render30sFleetRoutine(uint32_t elapsedMs) {
                 const effId = (typeof EFFECT_ID_MAP !== 'undefined' && EFFECT_ID_MAP[bp.effect] !== undefined) ? EFFECT_ID_MAP[bp.effect] : 3;
                 const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
                 const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
+                const blkFlags = 0x01 | ((parseInt(bp.wipeMode || 0, 10) & 0x03) << 2);
                 cpp += `\n${prefix} (elapsedMs < ${endMs}) {
         // Block ${idx + 1}: Building Block [${bp.effect || 'steady_sparkle'}] (${(startMs/1000).toFixed(1)}s - ${(endMs/1000).toFixed(1)}s)
-        FleetCommandBlock blk = { ${bp.shirtMask ?? 255}, ${effId}, ${bp.layerMask ?? 7}, ${bp.paletteMode ?? 0}, CRGB(${cA.r},${cA.g},${cA.b}), CRGB(${cB.r},${cB.g},${cB.b}), ${bp.bpm || 120}, ${bp.direction || 1}, ${bp.staggerMode || 0}, ${bp.staggerMs || 0}, (uint32_t)(elapsedMs - ${startMs}), 255, 0x01 };
+        FleetCommandBlock blk = { ${bp.shirtMask ?? 255}, ${effId}, ${bp.layerMask ?? 7}, ${bp.paletteMode ?? 0}, CRGB(${cA.r},${cA.g},${cA.b}), CRGB(${cB.r},${cB.g},${cB.b}), ${bp.bpm || 120}, ${bp.direction || 1}, ${bp.staggerMode || 0}, ${bp.staggerMs || 0}, (uint32_t)(elapsedMs - ${startMs}), 255, 0x${blkFlags.toString(16).padStart(2, '0')} };
         renderFleetBuildingBlock(blk, millis(), millis());
         return;
     }`;
@@ -29450,6 +29539,7 @@ function getFleetBuildingBlockFormConfig() {
     const paletteMode = parseInt(document.getElementById('fleetBbPaletteMode')?.value || '0', 10);
     const colorA = document.getElementById('fleetBbColorA')?.value || '#ffc107';
     const colorB = document.getElementById('fleetBbColorB')?.value || '#28c8ff';
+    const wipeMode = parseInt(document.getElementById('fleetBbWipeMode')?.value || '0', 10);
     return {
         effect: eff,
         shirtMask,
@@ -29459,6 +29549,7 @@ function getFleetBuildingBlockFormConfig() {
         paletteMode,
         colorA,
         colorB,
+        wipeMode,
         bpm: Math.round(params.speedBpm || 120),
         direction: params.direction || 1
     };
@@ -29499,7 +29590,8 @@ async function sendFleetBuildingBlockLiveNow() {
                     direction: cfg.direction,
                     staggerMode: cfg.staggerMode,
                     staggerMs: cfg.staggerMs,
-                    sharedClockMs: Math.floor(performance.now()),
+                    wipeMode: cfg.wipeMode || 0,
+                    sharedClockMs: 0,
                     envelope: 255,
                     active: true
                 }]
@@ -29541,6 +29633,7 @@ function editFleetBuildingBlock(idx) {
     setVal('fleetBbPaletteMode', bp.paletteMode ?? 0);
     setVal('fleetBbColorA', bp.colorA || '#ffc107');
     setVal('fleetBbColorB', bp.colorB || '#28c8ff');
+    setVal('fleetBbWipeMode', bp.wipeMode ?? 0);
 
     const btn = document.getElementById('fleetBbAddBlockBtn');
     if (btn) {
@@ -29614,6 +29707,7 @@ async function sendLivePixelFrame(timeMs) {
                 direction: params.direction || 1,
                 staggerMode: 0,
                 staggerMs: 0,
+                wipeMode: 0,
                 sharedClockMs: Math.floor(timeMs),
                 envelope: 255,
                 active: true
@@ -29638,6 +29732,7 @@ async function sendLivePixelFrame(timeMs) {
                         cmd.direction = bp.direction || 1;
                         cmd.staggerMode = bp.staggerMode || 0;
                         cmd.staggerMs = bp.staggerMs || 0;
+                        cmd.wipeMode = bp.wipeMode || 0;
                     } else {
                         const CLASSIC_FLEET_ID_MAP = {
                             'blackout': 0,
@@ -29675,6 +29770,8 @@ async function sendLivePixelFrame(timeMs) {
                 cmd.direction = bp.direction || 1;
                 cmd.staggerMode = bp.staggerMode || 0;
                 cmd.staggerMs = bp.staggerMs || 0;
+                cmd.wipeMode = bp.wipeMode || 0;
+                cmd.sharedClockMs = Math.max(0, Math.floor(performance.now() - (bp.startedAt || 0)));
             }
 
             const res = await fetch('/api/stream_command', {

@@ -4529,11 +4529,12 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
         colB = CRGB(255, 200, 120);
     }
 
+    uint8_t wipeMode = (blk.flags >> 2) & 0x03;
     auto evalBlkPixel = [&](uint16_t idx, uint16_t tot, float nx, float ny, bool isFairy) -> CRGB {
         if (isClassicFleet) {
             return evalClassicFleetMovePixel(blk.effectId, floatIdx, idx, tot, nx, effTimeMs, classicDurMs, blk.bpm, colA, colB);
         }
-        return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy);
+        return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy, wipeMode);
     };
 
     bool doFront = (blk.layerMask & LAYER_FRONT_PANEL) != 0;

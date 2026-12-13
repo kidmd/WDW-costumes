@@ -1322,6 +1322,8 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                     flags = 0x01 if cmd.get("active", True) else 0x00
                     if cmd.get("holdBaselineWhenUnmasked", False):
                         flags |= 0x02
+                    wipe_mode = max(0, min(3, int(cmd.get("wipeMode", 0))))
+                    flags |= (wipe_mode & 0x03) << 2
 
                     pkt = bytearray([
                         ord("M"), ord("S"), ord("E"), ord("P"), 0x11,

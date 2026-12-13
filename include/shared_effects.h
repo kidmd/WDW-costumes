@@ -76,7 +76,8 @@ static inline CRGB evalSharedEffectPixel(
     int8_t dir,
     const CRGB& colA,
     const CRGB& colB,
-    bool isFairy
+    bool isFairy,
+    uint8_t wipeMode = 0
 ) {
     float beatMs = 60000.0f / (float)max((uint16_t)20, bpm);
     float normTime = (float)tMs / beatMs;
@@ -322,10 +323,20 @@ static inline CRGB evalSharedEffectPixel(
         }
 
         // --- Wipes & Sweeps (31..42) ---
+        // wipeMode: 0 = Loop (On <-> Off), 1 = One-Shot Wipe On & Stay On, 2 = One-Shot Wipe Off & Stay Off
         case EFF_COLOR_WIPE: {
-            float p = fmodf(normTime * 0.25f, 1.0f);
             float pos = (dir < 0) ? (1.0f - normPos) : normPos;
-            bool lit = (p < 0.5f) ? (pos <= p * 2.0f) : (pos > (p - 0.5f) * 2.0f);
+            bool lit = false;
+            if (wipeMode == 1) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                lit = (tMs > 0) && ((float)tMs >= wipeDurMs || pos <= ((float)tMs / wipeDurMs));
+            } else if (wipeMode == 2) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                lit = (tMs == 0) || ((float)tMs < wipeDurMs && pos > ((float)tMs / wipeDurMs));
+            } else {
+                float p = fmodf(normTime * 0.25f, 1.0f);
+                lit = (p < 0.5f) ? (pos <= p * 2.0f) : (pos > (p - 0.5f) * 2.0f);
+            }
             return lit ? colA : CRGB::Black;
         }
 
@@ -350,19 +361,47 @@ static inline CRGB evalSharedEffectPixel(
             else                                      u = fminf(1.0f, hypotf(nx - 0.5f, ny - 0.5f) / 0.72f);
 
             if (dir < 0) u = 1.0f - u;
-            float p = fmodf(normTime * 0.25f, 1.0f);
             bool lit = false;
             bool edge = false;
-            if (p < 0.42f) {
-                float head = p / 0.42f;
-                lit = (u <= head);
-                edge = fabsf(u - head) < 0.055f;
-            } else if (p < 0.58f) {
-                lit = true;
+            if (wipeMode == 1) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                if (tMs == 0) {
+                    lit = false;
+                } else {
+                    float head = fminf(1.0f, (float)tMs / wipeDurMs);
+                    if (head >= 1.0f) {
+                        lit = true;
+                    } else {
+                        lit = (u <= head);
+                        edge = fabsf(u - head) < 0.055f;
+                    }
+                }
+            } else if (wipeMode == 2) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                if (tMs == 0) {
+                    lit = true;
+                } else {
+                    float tail = fminf(1.0f, (float)tMs / wipeDurMs);
+                    if (tail >= 1.0f) {
+                        lit = false;
+                    } else {
+                        lit = (u > tail);
+                        edge = fabsf(u - tail) < 0.055f;
+                    }
+                }
             } else {
-                float head = (p - 0.58f) / 0.42f;
-                lit = (u > head);
-                edge = fabsf(u - head) < 0.055f;
+                float p = fmodf(normTime * 0.25f, 1.0f);
+                if (p < 0.42f) {
+                    float head = p / 0.42f;
+                    lit = (u <= head);
+                    edge = fabsf(u - head) < 0.055f;
+                } else if (p < 0.58f) {
+                    lit = true;
+                } else {
+                    float head = (p - 0.58f) / 0.42f;
+                    lit = (u > head);
+                    edge = fabsf(u - head) < 0.055f;
+                }
             }
             if (!lit) return CRGB::Black;
             return edge ? msepBlendRgb(colA, CRGB::White, 0.45f) : colA;
@@ -370,15 +409,42 @@ static inline CRGB evalSharedEffectPixel(
 
         case EFF_CURTAIN_WIPE: {
             float d = fabsf(nx - 0.5f) * 2.0f;
-            float p = fmodf(normTime * 0.30f, 1.0f);
-            float head = (p < 0.5f) ? (p * 2.0f) : (2.0f - p * 2.0f);
-            return (d <= head) ? colA : CRGB::Black;
+            bool lit = false;
+            if (wipeMode == 1) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                if (tMs == 0) lit = false;
+                else {
+                    float head = fminf(1.0f, (float)tMs / wipeDurMs);
+                    lit = (head >= 1.0f) ? true : ((dir >= 0) ? (d <= head) : (d >= (1.0f - head)));
+                }
+            } else if (wipeMode == 2) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                if (tMs == 0) lit = true;
+                else {
+                    float closeP = fminf(1.0f, (float)tMs / wipeDurMs);
+                    lit = (closeP >= 1.0f) ? false : ((dir >= 0) ? (d < (1.0f - closeP)) : (d > closeP));
+                }
+            } else {
+                float p = fmodf(normTime * 0.30f, 1.0f);
+                float head = (p < 0.5f) ? (p * 2.0f) : (2.0f - p * 2.0f);
+                lit = (d <= head);
+            }
+            return lit ? colA : CRGB::Black;
         }
 
         case EFF_RANDOM_DISSOLVE: {
-            float p = fmodf(normTime * 0.25f, 1.0f);
             float thr = msepHashF(idx * 97U + 13U);
-            bool lit = (p < 0.5f) ? (thr <= p * 2.0f) : (thr > (p - 0.5f) * 2.0f);
+            bool lit = false;
+            if (wipeMode == 1) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                lit = (tMs > 0) && ((float)tMs >= wipeDurMs || thr <= ((float)tMs / wipeDurMs));
+            } else if (wipeMode == 2) {
+                float wipeDurMs = fmaxf(600.0f, beatMs * 2.0f);
+                lit = (tMs == 0) || ((float)tMs < wipeDurMs && thr > ((float)tMs / wipeDurMs));
+            } else {
+                float p = fmodf(normTime * 0.25f, 1.0f);
+                lit = (p < 0.5f) ? (thr <= p * 2.0f) : (thr > (p - 0.5f) * 2.0f);
+            }
             return lit ? colA : CRGB::Black;
         }
 

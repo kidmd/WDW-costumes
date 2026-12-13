@@ -93,6 +93,19 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - One-Shot Wipe Playback Modes for Fleet Building Blocks (`Wipe On & Stay On` / `Wipe Off & Stay Off`)
+- **Building Block Wipe Mode Selector (`simulator/index.html`, `simulator/app.js`, `simulator.py`):**
+  - Added a **Wipe Playback Mode** dropdown (`#fleetBbWipeMode`) to the Fleet Building Blocks panel with three modes:
+    - `0` — **🔁 Loop (Wipe On ↔ Wipe Off)** (default, existing behavior).
+    - `1` — **⬆️ Wipe On & Stay On (One-Shot)** — starts dark (including while waiting for Per-Shirt Stagger), sweeps across the costume once, and locks 100% lit for the rest of the block without fading out.
+    - `2` — **⬇️ Wipe Off & Stay Off (One-Shot)** — starts 100% lit (including while waiting for Per-Shirt Stagger), sweeps cleanly to dark once, and stays completely off until the next block.
+  - Supported across all 12 wipe/reveal effects: all 9 synced directional wipes (`wipe_bottom_up`, `wipe_top_down`, `wipe_left_right`, `wipe_right_left`, 4 diagonals, `wipe_center_out`), `color_wipe`, `curtain_wipe`, and `random_dissolve`.
+  - Packed `wipeMode` into spare bits 2–3 (`(wipeMode & 0x03) << 2`) of the existing 28-byte Opcode `0x11` `flags` byte in `simulator.py` and in exported C++ `FleetCommandBlock` literals (zero packet size change, 100% backward-compatible).
+  - Updated `⚡ Test Live Now` and live test streaming to anchor `sharedClockMs` at `0ms` from trigger time so one-shot wipes start cleanly from the beginning.
+- **Firmware & Arduino Sync (`include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
+  - Extended `evalSharedEffectPixel()` with `uint8_t wipeMode = 0` and wired `(blk.flags >> 2) & 0x03` in `renderFleetBuildingBlock()` across both PlatformIO (`src/main.cpp`) and Arduino IDE (`arduino/MSEP_Costume/MSEP_Costume.ino`).
+  - Verified clean compilation via `pio run -e esp32dev` (RAM 16.3%, Flash 65.9%), `node --check simulator/app.js`, and `python -m py_compile simulator.py`.
+
 ### December 12, 2026 - Fleet Building Blocks v2 (All 43 Generic Solo Effects + Opcode `0x11` 28-Byte Sync)
 - **Shared 43-Effect Firmware Engine (`include/effect_ids.h`, `include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
   - Created a single canonical effect ID table (`include/effect_ids.h`, 43 generic solo effects + 3 Fleet directives: `PLAY_OWN_SIGNATURE`, `RUN_SOLO_SHOW`, `HOLD_FRAME`) and shared FastLED evaluator (`include/shared_effects.h`) mirrored to Arduino IDE (`arduino/MSEP_Costume/`).

@@ -1241,6 +1241,14 @@
                                         <input type="color" id="fleetBbColorB" value="#28c8ff" style="width: 100%; height: 24px; background: #161b22; border: 1px solid #30363d; border-radius: 4px; cursor: pointer;">
                                     </div>
                                 </div>
+                                <div>
+                                    <div style="color: #8b949e; font-size: 9.5px; margin-bottom: 2px;">Wipe Playback Mode (for Wipes / Curtain / Dissolve):</div>
+                                    <select id="fleetBbWipeMode" style="width: 100%; background: #161b22; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 4px; font-size: 10px;">
+                                        <option value="0">🔁 Loop (Wipe On ↔ Wipe Off)</option>
+                                        <option value="1">⬆️ Wipe On &amp; Stay On (One-Shot)</option>
+                                        <option value="2">⬇️ Wipe Off &amp; Stay Off (One-Shot)</option>
+                                    </select>
+                                </div>
                                 <div style="display: flex; gap: 5px; margin-top: 2px;">
                                     <button type="button" id="fleetBbLiveTestBtn" onclick="sendFleetBuildingBlockLiveNow()" class="action-btn accent" style="flex: 1; font-size: 10px; padding: 5px 6px; font-weight: 600;" title="Send this exact 28-byte building block to all shirts now">⚡ Test Live Now</button>
                                     <button type="button" id="fleetBbAddBlockBtn" onclick="addFleetBuildingBlockToShow()" class="action-btn" style="flex: 1; font-size: 10px; padding: 5px 6px; border-color: #2ea043; color: #3fb950; font-weight: 600;" title="Append this building block to the 30s Fleet Show timeline">➕ Add to Show</button>
