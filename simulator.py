@@ -1648,7 +1648,7 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
 
             # Prefer installed python -m esptool; fallback to PlatformIO tool-esptoolpy
             pio_esptool = os.path.join(os.path.expanduser("~"), ".platformio", "packages", "tool-esptoolpy", "esptool.py")
-            def build_cmd(baud_rate):
+            def build_cmd(baud_rate, before_mode="default-reset"):
                 base = [sys.executable, "-m", "esptool"]
                 try:
                     import esptool  # noqa: F401
@@ -1659,24 +1659,31 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                     "--chip", "esp32",
                     "--port", port,
                     "--baud", str(baud_rate),
-                    "--before", "default_reset",
-                    "--after", "hard_reset",
-                    "write_flash", "-z",
-                    "--flash_mode", "dio",
-                    "--flash_freq", "40m",
-                    "--flash_size", "detect",
+                    "--before", before_mode,
+                    "--after", "hard-reset",
+                    "write-flash", "-z",
+                    "--flash-mode", "dio",
+                    "--flash-freq", "40m",
+                    "--flash-size", "detect",
                     "0x1000", boot_bin,
                     "0x8000", part_bin,
                     "0x10000", app_bin,
                 ]
 
             t0 = time.time()
-            used_baud = 921600
-            proc = subprocess.run(build_cmd(921600), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
+            used_baud = 460800
+            # Try 460800 baud with no-reset first if user parked board via BOOT+EN, or default-reset for auto-reset boards:
+            # 1) Try default-reset at 460800 (matches platformio.ini; zero serial noise)
+            proc = subprocess.run(build_cmd(460800, "default-reset"), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
             if proc.returncode != 0:
-                # Fallback to 460800 baud for picky USB cables
-                used_baud = 460800
-                proc = subprocess.run(build_cmd(460800), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
+                combined_err = (proc.stderr or "") + (proc.stdout or "")
+                if "Wrong boot mode" in combined_err or "Failed to connect" in combined_err:
+                    # Board may already be parked in Download Mode (BOOT+EN); connect without resetting!
+                    proc = subprocess.run(build_cmd(460800, "no-reset"), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
+                if proc.returncode != 0:
+                    # Final rock-solid fallback at 115200 baud (still compressed -z)
+                    used_baud = 115200
+                    proc = subprocess.run(build_cmd(115200, "default-reset"), cwd=BASE_DIR, capture_output=True, text=True, timeout=90)
             elapsed = round(time.time() - t0, 1)
 
             if proc.returncode != 0:
