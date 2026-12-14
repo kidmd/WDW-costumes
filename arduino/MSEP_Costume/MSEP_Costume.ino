@@ -4580,11 +4580,11 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
     bool isFadeEff = (blk.effectId == EFF_PULSE || blk.effectId == EFF_HEARTBEAT || blk.effectId == EFF_DIM_GLOW || blk.effectId == EFF_TWO_TONE_FADE);
     bool isSnapEff = (blk.effectId == EFF_PHOTO_MODE);
 
-    auto evalBlkPixel = [&](uint16_t idx, uint16_t tot, float nx, float ny, bool isFairy) -> CRGB {
+    auto evalBlkPixel = [&](uint16_t idx, uint16_t tot, float nx, float ny, bool isFairy, const CRGB& pixColA) -> CRGB {
         if (isClassicFleet) {
-            return evalClassicFleetMovePixel(blk.effectId, floatIdx, idx, tot, nx, effTimeMs, classicDurMs, blk.bpm, colA, colB);
+            return evalClassicFleetMovePixel(blk.effectId, floatIdx, idx, tot, nx, effTimeMs, classicDurMs, blk.bpm, pixColA, colB);
         }
-        CRGB solidCol = (blk.paletteMode == PALETTE_DUAL_AB && (idx & 1)) ? colB : colA;
+        CRGB solidCol = (blk.paletteMode == PALETTE_DUAL_AB && (idx & 1)) ? colB : pixColA;
         if (wipeMode == 1 && !isWipeEff) {
             if (waiting) return CRGB::Black;
             if (isSnapEff) return solidCol;
@@ -4596,7 +4596,7 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
                 c.nscale8_video((uint8_t)(ease * 255.0f));
                 return c;
             }
-            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy, 0);
+            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, pixColA, colB, isFairy, 0);
             if (effTimeMs < 180) c.nscale8_video((uint8_t)((effTimeMs * 255UL) / 180UL));
             return c;
         }
@@ -4613,11 +4613,11 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
             }
             if (!waiting && effTimeMs >= 300) return CRGB::Black;
             uint32_t animT = waiting ? clockMs : effTimeMs;
-            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, animT, blk.bpm, blk.direction, colA, colB, isFairy, 0);
+            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, animT, blk.bpm, blk.direction, pixColA, colB, isFairy, 0);
             if (!waiting) c.nscale8_video((uint8_t)(((300UL - effTimeMs) * 255UL) / 300UL));
             return c;
         }
-        return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy, wipeMode);
+        return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, pixColA, colB, isFairy, wipeMode);
     };
 
     bool doFront = (blk.layerMask & LAYER_FRONT_PANEL) != 0;
@@ -4625,48 +4625,133 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
     bool doFairy = (blk.layerMask & LAYER_FAIRY_LIGHTS) != 0;
 
     fill_solid(leds, MAX_LEDS_CAPACITY, CRGB::Black);
-    uint16_t count = isCurrentFloatMatrix16x16() ? 256 : FRONT_LEDS;
 
-    // 1. Front Panel (0..count-1)
-    if (doFront) {
-        for (uint16_t i = 0; i < count && i < MAX_LEDS_CAPACITY; i++) {
-            uint8_t row = i / 16;
-            uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
+    if (isCurrentFloatMatrix16x16()) {
+        int activeCount = getMatrixActiveLedCount();
+        uint8_t winCount = 51;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+        winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+        winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[floatIdx]);
+#endif
+        bool isPirateShipMat = (myFloatNumber == 5);
+        for (int a = 0; a < activeCount && a < 256; a++) {
+            uint8_t physIdx = getMatrixPhysicalIndex(a);
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+
+            // Fetch this pixel's authentic artwork color (preserving dark rgb(0,0,0) sky/water/smoke cells!)
+            CRGB artCol = themeCol;
+#if defined(HAS_CUSTOM_PALETTE) && HAS_CUSTOM_PALETTE
+            #if defined(COMPILED_FLOAT_ID)
+            if (myFloatNumber == COMPILED_FLOAT_ID) {
+                artCol = ARTWORK_PALETTE[a];
+            } else {
+                #if defined(HAS_DEFAULT_FLOAT_PALETTES) && HAS_DEFAULT_FLOAT_PALETTES
+                artCol = DEFAULT_FLOAT_PALETTES[floatIdx][a];
+                #endif
+            }
+            #else
+            artCol = ARTWORK_PALETTE[a];
+            #endif
+#elif defined(HAS_DEFAULT_FLOAT_PALETTES) && HAS_DEFAULT_FLOAT_PALETTES
+            artCol = DEFAULT_FLOAT_PALETTES[floatIdx][a];
+#endif
+            // Keep off-artwork cells (Pirate Ship water, Pete's Dragon smoke/sky, dark background) strictly OFF!
+            if (artCol == CRGB(0, 0, 0)) continue;
+            if (isPirateShipMat && a < winCount && isPirateShipOceanWindow(row, col)) continue;
+
             float nx = (float)col / 15.0f;
             float ny = (float)row / 15.0f;
-            CRGB c = evalBlkPixel(i, count, nx, ny, false);
+            CRGB pixColA = (blk.paletteMode == PALETTE_FLOAT_THEME) ? artCol : colA;
+            CRGB c = evalBlkPixel((uint16_t)a, (uint16_t)activeCount, nx, ny, false, pixColA);
             if (blk.envelope < 255) c.nscale8_video(blk.envelope);
-            leds[i] = c;
-        }
-    }
 
-    // 2. Back Panel (281..536 in 562-LED mode, or mirrored when doBack && !doFront)
+            // Apply authentic window vs backlight brightness calibration
+            if (isPirateShipMat) {
+                if (a < winCount) {
+                    applyPirateShipDimmedWindow(c, 50);
+                    c.nscale8_video(128);
+                } else {
+                    c.nscale8_video(242);
+                }
+            } else {
+                c.nscale8_video((a < winCount) ? 128 : 64);
+            }
+#if !COMPILED_COLOR_ORDER_IS_GRB
+            uint8_t tmpR = c.r; c.r = c.g; c.g = tmpR;
+#endif
+            if (doFront && physIdx < MAX_LEDS_CAPACITY) {
+                leds[physIdx] = c;
+            }
 #if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
-    if (doBack && MAX_LEDS_CAPACITY >= 537) {
-        for (uint16_t i = 0; i < 256; i++) {
-            uint8_t row = i / 16;
-            uint8_t col = (row % 2 == 0) ? (15 - (i % 16)) : (i % 16);
-            float nx = (float)col / 15.0f;
-            float ny = (float)row / 15.0f;
-            CRGB c = evalBlkPixel(i, 256, nx, ny, false);
-            if (blk.envelope < 255) c.nscale8_video(blk.envelope);
-            leds[281 + i] = c;
+            #if defined(HAS_FLOAT1_BACK_MATRIX) && HAS_FLOAT1_BACK_MATRIX
+            if (doBack && myFloatNumber != 1 && (281 + (int)physIdx) < MAX_LEDS_CAPACITY) {
+                leds[281 + (int)physIdx] = c;
+            }
+            #else
+            if (doBack && (281 + (int)physIdx) < MAX_LEDS_CAPACITY) {
+                leds[281 + (int)physIdx] = c;
+            }
+            #endif
+#endif
+        }
+
+#if ((defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)) && defined(HAS_FLOAT1_BACK_MATRIX) && HAS_FLOAT1_BACK_MATRIX
+        // Float 1 Dual-Panel Back (Casey Jr. Locomotive on 281..536)
+        if (doBack && myFloatNumber == 1) {
+            for (int j = 0; j < FLOAT1_BACK_MATRIX_ACTIVE_COUNT; j++) {
+                uint8_t bPhys = pgm_read_byte(&FLOAT1_BACK_MATRIX_INDICES[j]);
+                if ((281 + (int)bPhys) >= MAX_LEDS_CAPACITY) continue;
+                CRGB bArt(
+                    pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r),
+                    pgm_read_byte(&FLOAT1_BACK_PALETTE[j].g),
+                    pgm_read_byte(&FLOAT1_BACK_PALETTE[j].b)
+                );
+                if (bArt == CRGB(0, 0, 0)) continue;
+                uint8_t row = bPhys / 16;
+                uint8_t col = (row % 2 == 0) ? (15 - (bPhys % 16)) : (bPhys % 16);
+                float nx = (float)col / 15.0f;
+                float ny = (float)row / 15.0f;
+                CRGB pixColA = (blk.paletteMode == PALETTE_FLOAT_THEME) ? bArt : colA;
+                CRGB cb = evalBlkPixel((uint16_t)j, (uint16_t)FLOAT1_BACK_MATRIX_ACTIVE_COUNT, nx, ny, false, pixColA);
+                if (blk.envelope < 255) cb.nscale8_video(blk.envelope);
+                cb.nscale8_video((j < FLOAT1_BACK_MATRIX_WINDOW_COUNT) ? 128 : 64);
+#if !COMPILED_COLOR_ORDER_IS_GRB
+                uint8_t tmpBR = cb.r; cb.r = cb.g; cb.g = tmpBR;
+#endif
+                leds[281 + (int)bPhys] = cb;
+            }
+        }
+#endif
+    } else {
+        uint16_t count = FRONT_LEDS;
+        if (doFront) {
+            for (uint16_t i = 0; i < count && i < MAX_LEDS_CAPACITY; i++) {
+                float nx = (float)i / (float)max((uint16_t)1, (uint16_t)(count - 1));
+                CRGB c = evalBlkPixel(i, count, nx, 0.5f, false, colA);
+                if (blk.envelope < 255) c.nscale8_video(blk.envelope);
+                leds[i] = c;
+            }
+        }
+        if (doBack) {
+            duplicateFrontToBack(true);
         }
     }
+
     // 3. 50 Side Fairy Lights (256..280 Right, 537..561 Left)
+#if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
     if (doFairy && MAX_LEDS_CAPACITY >= 562) {
         for (uint16_t k = 0; k < 25; k++) {
             float fy = 1.0f - ((float)k / 24.0f);
-            CRGB cR = evalBlkPixel(256 + k, 562, 0.12f, fy, true);
-            CRGB cL = evalBlkPixel(537 + k, 562, 0.88f, fy, true);
+            CRGB fColR = (blk.paletteMode == PALETTE_FLOAT_THEME) ? getFloatFairyBulbColor(myFloatNumber, 1, k) : colA;
+            CRGB fColL = (blk.paletteMode == PALETTE_FLOAT_THEME) ? getFloatFairyBulbColor(myFloatNumber, 2, k) : colA;
+            CRGB cR = evalBlkPixel(256 + k, 562, 0.12f, fy, true, fColR);
+            CRGB cL = evalBlkPixel(537 + k, 562, 0.88f, fy, true, fColL);
             if (blk.envelope < 255) { cR.nscale8_video(blk.envelope); cL.nscale8_video(blk.envelope); }
-            leds[256 + k] = cR;
-            leds[537 + k] = cL;
+            leds[256 + k] = toFairyWireColor(cR);
+            leds[537 + k] = toFairyWireColor(cL);
         }
-    }
-#else
-    if (doBack) {
-        duplicateFrontToBack(true);
     }
 #endif
 

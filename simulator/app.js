@@ -8630,7 +8630,7 @@ function hslToRgb(h, s, l) {
 }
 
 // Evaluate LED color for a runner during active 30s fleet show
-function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null) {
+function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null, artworkColor = null) {
     const activeInfo = getActiveFleetBlock(elapsedSec);
     if (!activeInfo) return { r: 0, g: 0, b: 0, alpha: 0.0 };
 
@@ -8686,11 +8686,14 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
             };
         }
 
+        if (!isFairy && artworkColor && artworkColor.r === 0 && artworkColor.g === 0 && artworkColor.b === 0) {
+            return { r: 0, g: 0, b: 0, alpha: 0.0 };
+        }
         const pMode = parseInt(bp.paletteMode || 0, 10);
         const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
         const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
         const themeCol = (runner && runner.color && typeof hexToRgb === 'function') ? hexToRgb(runner.color) : cA;
-        let useCol = themeCol;
+        let useCol = (!isFairy && artworkColor) ? artworkColor : themeCol;
         let pal = null;
         if (pMode === 1) { useCol = cA; }
         else if (pMode === 2) { useCol = ((ledIndex % 2 === 0) ? cA : cB); pal = [cA, cB]; }
@@ -10166,7 +10169,7 @@ function renderFleetView(timeMs) {
                 }
                 // 3. Synchronized 30s Fleet Show (sweeps smoothly across BOTH matrix panels AND side fairy lights!)
                 if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
-                    return evalActiveFleetShowColor(i, floatData, pData, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX);
+                    return evalActiveFleetShowColor(i, floatData, pData, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX, isFairy ? null : baseColor);
                 }
                 // 4. Authentic 562-LED Individual Float Show / Baseline / Photo Mode / Standby
                 return computeLedColor(pixelIdx, 562, timeMs, isFairy ? null : baseColor);
@@ -10540,7 +10543,7 @@ function renderFleetView(timeMs) {
                         }
                         // During 30s Fleet Show: lock Mickey 1:1 onto Snail's exact slot (slot 3 / Float 4)!
                         if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
-                            return evalActiveFleetShowColor(snailSlot, fleetRunners[snailSlot], null, cell.matrixIdx, 256, timeMs, fleetShowElapsedSec, cell.nx);
+                            return evalActiveFleetShowColor(snailSlot, fleetRunners[snailSlot], null, cell.matrixIdx, 256, timeMs, fleetShowElapsedSec, cell.nx, cell.color);
                         }
                         // Baseline / Photo / Standby: Mickey's authentic 30s Camera Show!
                         return computeLedColor(cell.matrixIdx, 256, timeMs, cell.color);
@@ -29452,7 +29455,7 @@ function buildFleetShirtStreamPixels(slot, timeMs) {
             }
         }
         if (fleetShowActive && !isCorralStandbyActive && !isPhotoModeActive) {
-            return evalActiveFleetShowColor(syncSlot, fleetRunners[syncSlot], null, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX);
+            return evalActiveFleetShowColor(syncSlot, fleetRunners[syncSlot], null, pixelIdx, totalCount, timeMs, fleetShowElapsedSec, normX, isFairy ? null : baseColor);
         }
         return computeLedColor(pixelIdx, totalCount, timeMs, isFairy ? null : baseColor);
     };

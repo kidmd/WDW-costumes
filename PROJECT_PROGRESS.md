@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - Authentic Per-Pixel Artwork Colors & Active Masking in Fleet Building Blocks
+- **Firmware & Arduino Fix (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Updated `renderFleetBuildingBlock()` for 16×16 matrix floats to iterate exclusively over each float's active artwork LEDs (`getMatrixActiveLedCount()` / `getMatrixPhysicalIndex()`), strictly skipping `CRGB(0,0,0)` dark cells (Pirate Ship ocean water, Pete's Dragon nostril smoke/sky, and dark background cells) instead of lighting all 256 raw matrix LEDs.
+  - When `paletteMode == PALETTE_FLOAT_THEME` (`0`), each panel LED now uses its true per-pixel artwork color (`ARTWORK_PALETTE` / `DEFAULT_FLOAT_PALETTES`, plus `FLOAT1_BACK_PALETTE` for Casey Jr. on Float 1's back panel) and each fairy bulb uses `getFloatFairyBulbColor()` wrapped in `toFairyWireColor()`, with authentic window vs backlight brightness scaling and GRB color-order handling.
+- **Simulator Parity (`simulator/app.js`):**
+  - Passed each pixel's real `artworkColor` into `evalActiveFleetShowColor()` so `Own Float Theme` Building Blocks display authentic per-pixel artwork colors and keep dark water/smoke/sky cells strictly off on the 7-shirt canvas.
+
 ### December 13, 2026 - Streamlined Fleet Tab Right Pane (Dedicated Choreography Editor)
 - **Fleet Tab Cleanup (`simulator/index.html`):**
   - Removed the redundant 7-Runner Baseline Presets individual float cards (`#fleetRunnersContainer`) and bulk-override buttons from the Fleet tab right pane so the entire pane stays focused on Fleet Show choreography and Building Blocks.
