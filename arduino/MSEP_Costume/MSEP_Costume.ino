@@ -5301,9 +5301,11 @@ void loop() {
         Serial.println("[MODE] Live stream ended. Resuming standalone mode.");
     }
 
-    // 4. If simulator is NOT streaming, run the selected standalone mode!
+    // 4. If simulator is NOT streaming raw pixels, prioritize live 28B Command Sync (Opcode 0x11), then standalone mode!
     if (!isLiveStreaming) {
-        if (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC) {
+        if (liveCommandActive && (now - liveCommandLastRxMs) < 2500) {
+            renderFleetBuildingBlock(liveCmdBlock, now, liveCommandLastRxMs);
+        } else if (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC) {
             renderCastlePhotoMode();
             FastLED.show();
             digitalWrite(STATUS_LED_PIN, HIGH);
@@ -5349,8 +5351,6 @@ void loop() {
                 currentStandaloneMode = previousStandaloneMode;
                 Serial.printf("[FLEET] %u ms Fleet Routine finished -> auto-returned to individual program.\n", FLEET_ROUTINE_TOTAL_MS);
             }
-        } else if (liveCommandActive && (now - liveCommandLastRxMs) < 2500) {
-            renderFleetBuildingBlock(liveCmdBlock, now, liveCommandLastRxMs);
         } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
             runAutonomousShowSequence(now);
         } else {
