@@ -27,6 +27,24 @@ except Exception as e:
     print(f"[WARN] Could not enable SO_BROADCAST on UDP socket: {e}")
 UDP_STREAM_PORT = 4210
 
+def get_lan_broadcast_ips(target_ip):
+    """Return list of UDP destinations; when broadcasting to 255.255.255.255, also include the local LAN /24 broadcast (e.g. 192.168.1.255) so VPNs like Tailscale cannot swallow the packet."""
+    dests = [target_ip]
+    if target_ip == "255.255.255.255":
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("192.168.1.1", 80))
+            local_ip = s.getsockname()[0]
+            s.close()
+            parts = local_ip.split(".")
+            if len(parts) == 4 and parts[0] in ("192", "10", "172"):
+                bcast = f"{parts[0]}.{parts[1]}.{parts[2]}.255"
+                if bcast not in dests:
+                    dests.append(bcast)
+        except Exception:
+            pass
+    return dests
+
 DEFAULT_PORT = 8000
 FLASH_IN_PROGRESS = False
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1353,7 +1371,11 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                         (elapsed_ms >> 8) & 0xFF, elapsed_ms & 0xFF,
                         flags
                     ])
-                udp_socket.sendto(bytes(pkt), (target_ip, UDP_STREAM_PORT))
+                for dest_ip in get_lan_broadcast_ips(target_ip):
+                    try:
+                        udp_socket.sendto(bytes(pkt), (dest_ip, UDP_STREAM_PORT))
+                    except Exception:
+                        pass
                 total_bytes += len(pkt)
 
             self.send_response(200)
