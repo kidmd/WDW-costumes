@@ -399,13 +399,13 @@
         
         <div class="selected-info-box">
             <div class="selected-title-group">
-                <div class="selected-icon" id="armedIcon">🚂</div>
+                <div class="selected-icon" id="armedIcon">🥁</div>
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="selected-name" id="armedName">Float 1: The Train</span>
+                        <span class="selected-name" id="armedName">Float 1: Title Drum (Front) / Casey Jr. (Back)</span>
                         <span class="role-pill leader" id="armedRolePill">👑 Master Leader</span>
                     </div>
-                    <div class="selected-desc" id="armedDesc">Casey Jr. · Pulls the parade & broadcasts ESP-NOW master sync clock.</div>
+                    <div class="selected-desc" id="armedDesc">Dual-panel Leader: Title Drum on front chest + Casey Jr. Train on back panel. Broadcasts ESP-NOW master sync clock.</div>
                 </div>
             </div>
 
@@ -466,21 +466,21 @@
     const FLEET_ROSTER = [
         {
             id: 1,
-            name: "The Train",
+            name: "Title Drum (Front) / Casey Jr. (Back)",
             role: "LEADER",
-            tag: "CASEY JR.",
-            icon: "🚂",
-            color: "#ff5e3a",
-            desc: "Pulls the parade & broadcasts ESP-NOW master sync clock. Tapping BOOT triggers the fleet show!"
+            tag: "DRUM + TRAIN",
+            icon: "🥁",
+            color: "#ffb703",
+            desc: "Dual-panel Leader: Title Drum marquee on front chest + Casey Jr. Locomotive on back panel. Broadcasts ESP-NOW master sync clock!"
         },
         {
             id: 2,
-            name: "The Title Drum",
+            name: "Lightning Bug",
             role: "FOLLOWER",
-            tag: "THE DRUM",
-            icon: "🥁",
-            color: "#f1e05a",
-            desc: "Follows Casey Jr. with warm golden amber sparkles and traveling waves."
+            tag: "LIGHTNING BUG",
+            icon: "🪲",
+            color: "#c8ff00",
+            desc: "Vibrant chartreuse/lime firefly glow, fluttering propeller, and playful lightning-bug flashes."
         },
         {
             id: 3,
@@ -561,11 +561,11 @@
                 card.style.boxShadow = `0 0 16px ${f.color}40`;
             }
 
-            const isLeader = f.role === 'LEADER';
+            const isLeader = f.role === 'LEADER' || f.role === 'CO-LEADER';
             const isGeneric = f.role === 'GENERIC';
             const isTest = f.role === 'TEST';
             const roleClass = isLeader ? 'leader' : 'follower';
-            const roleText = isLeader ? '👑 Leader' : (isTest ? '✨ Test' : (isGeneric ? '🎲 Auto' : '📡 Follower'));
+            const roleText = f.role === 'LEADER' ? '👑 Leader' : (f.role === 'CO-LEADER' ? '👑 Co-Leader' : (isTest ? '✨ Test' : (isGeneric ? '🎲 Auto' : '📡 Follower')));
 
             card.innerHTML = `
                 <div class="float-header">
@@ -604,12 +604,12 @@
         armedName.textContent = flt.id === 99 ? flt.name : (flt.id > 0 ? `Float ${flt.id}: ${flt.name}` : flt.name);
         armedDesc.textContent = flt.desc;
 
-        if (flt.role === 'LEADER') {
+        if (flt.role === 'LEADER' || flt.role === 'CO-LEADER') {
             armedRolePill.className = 'role-pill leader';
             armedRolePill.style.background = '';
             armedRolePill.style.color = '';
             armedRolePill.style.borderColor = '';
-            armedRolePill.textContent = '👑 Master Leader';
+            armedRolePill.textContent = flt.role === 'CO-LEADER' ? '👑 Co-Leader' : '👑 Master Leader';
         } else if (flt.role === 'TEST') {
             armedRolePill.className = 'role-pill follower';
             armedRolePill.style.background = 'rgba(241, 224, 90, 0.2)';
