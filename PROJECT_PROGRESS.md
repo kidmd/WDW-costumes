@@ -93,18 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
-### December 13, 2026 - One-Shot Wipe Playback Modes for Fleet Building Blocks (`Wipe On & Stay On` / `Wipe Off & Stay Off`)
-- **Building Block Wipe Mode Selector (`simulator/index.html`, `simulator/app.js`, `simulator.py`):**
-  - Added a **Wipe Playback Mode** dropdown (`#fleetBbWipeMode`) to the Fleet Building Blocks panel with three modes:
-    - `0` — **🔁 Loop (Wipe On ↔ Wipe Off)** (default, existing behavior).
-    - `1` — **⬆️ Wipe On & Stay On (One-Shot)** — starts dark (including while waiting for Per-Shirt Stagger), sweeps across the costume once, and locks 100% lit for the rest of the block without fading out.
-    - `2` — **⬇️ Wipe Off & Stay Off (One-Shot)** — starts 100% lit (including while waiting for Per-Shirt Stagger), sweeps cleanly to dark once, and stays completely off until the next block.
-  - Supported across all 12 wipe/reveal effects: all 9 synced directional wipes (`wipe_bottom_up`, `wipe_top_down`, `wipe_left_right`, `wipe_right_left`, 4 diagonals, `wipe_center_out`), `color_wipe`, `curtain_wipe`, and `random_dissolve`.
-  - Packed `wipeMode` into spare bits 2–3 (`(wipeMode & 0x03) << 2`) of the existing 28-byte Opcode `0x11` `flags` byte in `simulator.py` and in exported C++ `FleetCommandBlock` literals (zero packet size change, 100% backward-compatible).
-  - Updated `⚡ Test Live Now` and live test streaming to anchor `sharedClockMs` at `0ms` from trigger time so one-shot wipes start cleanly from the beginning.
-- **Firmware & Arduino Sync (`include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
-  - Extended `evalSharedEffectPixel()` with `uint8_t wipeMode = 0` and wired `(blk.flags >> 2) & 0x03` in `renderFleetBuildingBlock()` across both PlatformIO (`src/main.cpp`) and Arduino IDE (`arduino/MSEP_Costume/MSEP_Costume.ino`).
-  - Verified clean compilation via `pio run -e esp32dev` (RAM 16.3%, Flash 65.9%), `node --check simulator/app.js`, and `python -m py_compile simulator.py`.
+### December 13, 2026 - Universal Playback / On-Off Modes for All Fleet Building Blocks (`Turn On & Stay On` / `Turn Off & Stay Off`)
+- **Universal Building Block Playback / On-Off Mode (`simulator/index.html`, `simulator/app.js`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
+  - Expanded `#fleetBbWipeMode` (packed into spare bits 2–3 of the 28-byte Opcode `0x11` `flags` byte) to work universally across **all 43 solo effects + Own Signature / Solo Show directives**:
+    - `0` — **🔁 Normal / Loop (Cycle)** (default).
+    - `1` — **⬆️ Turn On & Stay On**: waits completely dark until each float's Per-Shirt Stagger arrives, then sweeps ON (12 wipes/curtain/dissolve), smoothly cosine-fades ON (`pulse`, `heartbeat`, `dim_glow`, `two_tone_fade`), snaps solid ON (`photo_mode`), or ignites and holds the live effect (`steady_sparkle`, `pixie_dust`, `rainbow_cycle`, `play_own_signature`, etc.) for the entire rest of the block.
+    - `2` — **⬇️ Turn Off & Stay Off**: starts lit/active across all targeted floats, then extinguishes each float one by one in stagger order (wipe off, smooth fade off, instant snap off, or clean live fade-out) and holds completely dark until the next block.
+  - Mirrored 1:1 across PlatformIO (`src/main.cpp`, `include/shared_effects.h`) and Arduino IDE (`arduino/MSEP_Costume/MSEP_Costume.ino`, `arduino/MSEP_Costume/shared_effects.h`).
+  - Verified clean compilation via `pio run -e esp32dev` and `node --check simulator/app.js`.
 
 ### December 12, 2026 - Fleet Building Blocks v2 (All 43 Generic Solo Effects + Opcode `0x11` 28-Byte Sync)
 - **Shared 43-Effect Firmware Engine (`include/effect_ids.h`, `include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**

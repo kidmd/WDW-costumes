@@ -1156,12 +1156,15 @@ The fleet choreography engine features 19 specialized multi-float lighting block
   Profiles are loaded dynamically via REST API from `presets/fleet_shows/*.json`.
 - **➕ Add Block (`#fleetAddBlockBtn`):** Pick any of the 19 block types from the palette and append it to the stack.
 - **🧱 Solo Effect Building Blocks (`#fleetBuildingBlocksPanel`):**
-  - Build custom multi-shirt cues using any of the 43 generic solo effects or 3 fleet directives (`Play Each Float's Own Signature`, `Run Each Float's Own Solo Show`, `Hold / Freeze Current Frame`), with **Target Shirts**, **Layer Target**, **Per-Shirt Stagger** (Unison, Forward 1➔7, Reverse 7➔1, Center-Out, Ping-Pong), **Palette Mode**, and **Wipe Playback Mode** (`#fleetBbWipeMode`):
-    - **🔁 Loop (Wipe On ↔ Wipe Off):** Continuous cycling wipe (default).
-    - **⬆️ Wipe On & Stay On (One-Shot):** Starts dark (including while waiting for Per-Shirt Stagger), sweeps on once across each costume, and locks 100% lit for the rest of the block.
-    - **⬇️ Wipe Off & Stay Off (One-Shot):** Starts 100% lit (including while waiting for Per-Shirt Stagger), sweeps cleanly off once, and stays dark until the next block.
-    - Applies to all 12 wipe/reveal effects (`wipe_bottom_up`, `wipe_top_down`, `wipe_left_right`, `wipe_right_left`, all 4 diagonals, `wipe_center_out`, `color_wipe`, `curtain_wipe`, and `random_dissolve`).
-  - **⚡ Low-Bandwidth Command Sync (28B vs 8KB):** When checked, sends 28-byte Opcode `0x11` packets (with `wipeMode` packed into `flags` bits 2–3) for 60 FPS local rendering on updated firmware. When unchecked, streams raw RGB frames directly from the simulator so new wipe modes preview immediately on any ESP32 without reflashing.
+  - Build custom multi-shirt cues using any of the 43 generic solo effects or 3 fleet directives (`Play Each Float's Own Signature`, `Run Each Float's Own Solo Show`, `Hold / Freeze Current Frame`), with **Target Shirts**, **Layer Target**, **Per-Shirt Stagger** (Unison, Forward 1➔7, Reverse 7➔1, Center-Out, Ping-Pong), **Palette Mode**, and **Playback / On-Off Mode** (`#fleetBbWipeMode`):
+    - **🔁 Normal / Loop (Cycle):** Standard continuous animation (default).
+    - **⬆️ Turn On & Stay On (Wipe / Fade / Snap On):** Works universally across **all** effects! Shirts stay completely dark until their stagger turn arrives, then:
+      - *12 Wipes / Curtain / Dissolve:* Sweep ON once and lock 100% lit.
+      - *Glows / Fades (`pulse`, `heartbeat`, `dim_glow`, `two_tone_fade`):* Smoothly cosine-fade from 0% → 100% and stay 100% lit.
+      - *Solid (`photo_mode`):* Snap instantly ON in your chosen palette (Own Float Theme, Uniform Color A, Dual A/B, Rainbow per Shirt, or Starlight White) and stay solid ON.
+      - *All other live effects (`steady_sparkle`, `pixie_dust`, `rainbow_cycle`, `confetti`, `play_own_signature`, `run_solo_show`, etc.):* Ignite in stagger order and stay running that live effect for the entire block.
+    - **⬇️ Turn Off & Stay Off (Wipe / Fade / Snap Off):** Starts 100% lit (or running the live effect) across all targeted floats, then extinguishes each float one by one in stagger order (wiping off, smoothly fading off, snapping off, or fading out of the live effect) and stays completely dark until the next block.
+  - **⚡ Low-Bandwidth Command Sync (28B vs 8KB):** When checked, sends 28-byte Opcode `0x11` packets (with Playback / On-Off Mode packed into `flags` bits 2–3) for 60 FPS local rendering on updated firmware.
 - **Dynamic Block Stack Editor (`#fleetBlocksStackContainer`):**
   - Displays each block's name, type, start time, duration, and parameter controls (speed BPM, trail length, color modes).
   - Reorder blocks with **▲ Up** and **▼ Down** buttons.

@@ -4477,13 +4477,9 @@ static FleetCommandBlock liveCmdBlock = {
 };
 
 void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32_t rxMs) {
-    // Special directives (100..102)
+    // Special directive: Hold / Freeze Frame
     if (blk.effectId == EFF_HOLD_FRAME) {
         delay(15);
-        return;
-    }
-    if (blk.effectId == EFF_PLAY_OWN_SIGNATURE || blk.effectId == EFF_RUN_SOLO_SHOW) {
-        runAutonomousShowSequence(now);
         return;
     }
 
@@ -4505,11 +4501,25 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
     uint8_t floatIdx = (myFloatNumber == 8) ? 3 : ((myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0);
     uint32_t clockMs = blk.sharedClockMs + (now - rxMs);
     int32_t staggerOffset = computeShirtStaggerOffsetMs(floatIdx, blk.staggerMode, blk.staggerMs, clockMs, blk.bpm);
+    bool waiting = (staggerOffset > 0) && ((int32_t)clockMs < staggerOffset);
     bool isClassicFleet = (blk.effectId >= EFF_FLEET_WAVE_FORWARD && blk.effectId <= EFF_FLEET_SPARKLE_CASCADE);
     uint16_t classicDurMs = (blk.staggerMs > 0) ? blk.staggerMs : 3000;
     uint32_t effTimeMs = isClassicFleet
         ? clockMs
         : (((int32_t)clockMs > staggerOffset) ? (uint32_t)((int32_t)clockMs - staggerOffset) : 0);
+    uint8_t wipeMode = (blk.flags >> 2) & 0x03;
+
+    // Special directives (100..101): Play Own Signature / Run Solo Show (obey On/Off stagger gate!)
+    if (blk.effectId == EFF_PLAY_OWN_SIGNATURE || blk.effectId == EFF_RUN_SOLO_SHOW) {
+        if ((wipeMode == 1 && waiting) || (wipeMode == 2 && !waiting && effTimeMs >= 300)) {
+            fill_solid(leds, MAX_LEDS_CAPACITY, CRGB::Black);
+            FastLED.show();
+            delay(15);
+            return;
+        }
+        runAutonomousShowSequence(now);
+        return;
+    }
 
     // Resolve Palette Mode (0..4)
     CRGB themeCol = STANDARD_FLEET_COLORS[floatIdx % 7];
@@ -4529,10 +4539,47 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
         colB = CRGB(255, 200, 120);
     }
 
-    uint8_t wipeMode = (blk.flags >> 2) & 0x03;
+    float beatMs = 60000.0f / (float)max((uint16_t)20, blk.bpm);
+    bool isWipeEff = (blk.effectId >= EFF_COLOR_WIPE && blk.effectId <= EFF_RANDOM_DISSOLVE);
+    bool isFadeEff = (blk.effectId == EFF_PULSE || blk.effectId == EFF_HEARTBEAT || blk.effectId == EFF_DIM_GLOW || blk.effectId == EFF_TWO_TONE_FADE);
+    bool isSnapEff = (blk.effectId == EFF_PHOTO_MODE);
+
     auto evalBlkPixel = [&](uint16_t idx, uint16_t tot, float nx, float ny, bool isFairy) -> CRGB {
         if (isClassicFleet) {
             return evalClassicFleetMovePixel(blk.effectId, floatIdx, idx, tot, nx, effTimeMs, classicDurMs, blk.bpm, colA, colB);
+        }
+        CRGB solidCol = (blk.paletteMode == PALETTE_DUAL_AB && (idx & 1)) ? colB : colA;
+        if (wipeMode == 1 && !isWipeEff) {
+            if (waiting) return CRGB::Black;
+            if (isSnapEff) return solidCol;
+            if (isFadeEff) {
+                float fadeDurMs = fmaxf(500.0f, beatMs * 1.5f);
+                float p = fminf(1.0f, (float)effTimeMs / fadeDurMs);
+                float ease = 0.5f - 0.5f * cosf(p * 3.1415926f);
+                CRGB c = solidCol;
+                c.nscale8_video((uint8_t)(ease * 255.0f));
+                return c;
+            }
+            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy, 0);
+            if (effTimeMs < 180) c.nscale8_video((uint8_t)((effTimeMs * 255UL) / 180UL));
+            return c;
+        }
+        if (wipeMode == 2 && !isWipeEff) {
+            if (isSnapEff) return waiting ? solidCol : CRGB::Black;
+            if (isFadeEff) {
+                if (waiting) return solidCol;
+                float fadeDurMs = fmaxf(500.0f, beatMs * 1.5f);
+                float p = fminf(1.0f, (float)effTimeMs / fadeDurMs);
+                float ease = 0.5f + 0.5f * cosf(p * 3.1415926f);
+                CRGB c = solidCol;
+                c.nscale8_video((uint8_t)(ease * 255.0f));
+                return c;
+            }
+            if (!waiting && effTimeMs >= 300) return CRGB::Black;
+            uint32_t animT = waiting ? clockMs : effTimeMs;
+            CRGB c = evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, animT, blk.bpm, blk.direction, colA, colB, isFairy, 0);
+            if (!waiting) c.nscale8_video((uint8_t)(((300UL - effTimeMs) * 255UL) / 300UL));
+            return c;
         }
         return evalSharedEffectPixel(blk.effectId, idx, tot, nx, ny, effTimeMs, blk.bpm, blk.direction, colA, colB, isFairy, wipeMode);
     };

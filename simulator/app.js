@@ -8618,13 +8618,11 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
             if (!isBackPanel && !(layerMask & 1)) return { r: 0, g: 0, b: 0, alpha: 0.0 };
         }
         const effName = bp.effect || 'steady_sparkle';
-        if (effName === 'play_own_signature' || effName === 'run_solo_show') {
-            return computeLedColor(ledIndex, totalLeds, timeMs, null);
-        }
         if (effName === 'off') return { r: 0, g: 0, b: 0, alpha: 0.0 };
 
         const stMode = parseInt(bp.staggerMode || 0, 10);
         const stMs = parseInt(bp.staggerMs || 0, 10);
+        const clockMs = activeInfo.localT * 1000;
         let offsetMs = 0;
         const fIdx = Math.min(6, Math.max(0, runnerIndex));
         if (stMode === 1) offsetMs = fIdx * stMs;
@@ -8635,7 +8633,25 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
             const rev = (Math.floor((elapsedSec * 1000) / cyc) % 2) === 1;
             offsetMs = rev ? (6 - fIdx) * stMs : fIdx * stMs;
         }
-        const effTimeMs = Math.max(0, (activeInfo.localT * 1000) - offsetMs);
+        const waiting = (offsetMs > 0) && (clockMs < offsetMs);
+        const effTimeMs = (clockMs > offsetMs) ? (clockMs - offsetMs) : 0;
+        const wipeMode = parseInt(bp.wipeMode || 0, 10);
+        const beatMs = 60000 / Math.max(20, bp.bpm || 120);
+
+        if (effName === 'play_own_signature' || effName === 'run_solo_show') {
+            if (wipeMode === 1 && waiting) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+            if (wipeMode === 2 && !waiting && effTimeMs >= 300) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+            const sigRes = computeLedColor(ledIndex, totalLeds, timeMs, null);
+            let gate = 1.0;
+            if (wipeMode === 1) gate = Math.min(1.0, effTimeMs / 180);
+            else if (wipeMode === 2 && !waiting) gate = Math.max(0.0, 1.0 - (effTimeMs / 300));
+            return {
+                r: Math.round((sigRes.r || 0) * gate),
+                g: Math.round((sigRes.g || 0) * gate),
+                b: Math.round((sigRes.b || 0) * gate),
+                alpha: (sigRes.alpha !== undefined ? sigRes.alpha : 1.0) * gate
+            };
+        }
 
         const pMode = parseInt(bp.paletteMode || 0, 10);
         const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
@@ -8648,7 +8664,58 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
         else if (pMode === 3) { useCol = hslToRgb((fIdx * 51) % 360, 100, 50); }
         else if (pMode === 4) { useCol = { r: 255, g: 232, b: 185 }; }
 
-        const wipeMode = parseInt(bp.wipeMode || 0, 10);
+        const isWipeEff = (
+            effName === 'color_wipe' || effName === 'write_on_off' ||
+            effName === 'curtain_wipe' || effName === 'random_dissolve' ||
+            effName.startsWith('wipe_')
+        );
+        const isFadeEff = (effName === 'pulse' || effName === 'heartbeat' || effName === 'dim_glow' || effName === 'two_tone_fade');
+        const isSnapEff = (effName === 'photo_mode');
+
+        if (wipeMode === 1 && !isWipeEff) {
+            if (waiting) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+            if (isSnapEff) {
+                return { r: useCol.r, g: useCol.g, b: useCol.b, alpha: 1.0 };
+            }
+            if (isFadeEff) {
+                const fadeDurMs = Math.max(500, beatMs * 1.5);
+                const p = Math.min(1.0, effTimeMs / fadeDurMs);
+                const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+                return { r: Math.round(useCol.r * ease), g: Math.round(useCol.g * ease), b: Math.round(useCol.b * ease), alpha: ease };
+            }
+            const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal, 0);
+            const ramp = Math.min(1.0, effTimeMs / 180);
+            return {
+                r: Math.round((res.r || 0) * ramp),
+                g: Math.round((res.g || 0) * ramp),
+                b: Math.round((res.b || 0) * ramp),
+                alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0)) * ramp
+            };
+        }
+
+        if (wipeMode === 2 && !isWipeEff) {
+            if (isSnapEff) {
+                return waiting ? { r: useCol.r, g: useCol.g, b: useCol.b, alpha: 1.0 } : { r: 0, g: 0, b: 0, alpha: 0.0 };
+            }
+            if (isFadeEff) {
+                if (waiting) return { r: useCol.r, g: useCol.g, b: useCol.b, alpha: 1.0 };
+                const fadeDurMs = Math.max(500, beatMs * 1.5);
+                const p = Math.min(1.0, effTimeMs / fadeDurMs);
+                const ease = 0.5 + 0.5 * Math.cos(p * Math.PI);
+                return { r: Math.round(useCol.r * ease), g: Math.round(useCol.g * ease), b: Math.round(useCol.b * ease), alpha: ease };
+            }
+            if (!waiting && effTimeMs >= 300) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+            const animT = waiting ? clockMs : effTimeMs;
+            const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, animT, useCol, true, true, bp.direction || 1, 'waterfall', pal, 0);
+            const ramp = waiting ? 1.0 : Math.max(0.0, 1.0 - (effTimeMs / 300));
+            return {
+                r: Math.round((res.r || 0) * ramp),
+                g: Math.round((res.g || 0) * ramp),
+                b: Math.round((res.b || 0) * ramp),
+                alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0)) * ramp
+            };
+        }
+
         const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal, wipeMode);
         let env = 1.0;
         if (wipeMode === 0) {
@@ -11407,7 +11474,7 @@ function renderFleetBlocksEditor() {
             const lMap = { 7: 'All Layers', 3: 'Panels', 4: 'Fairy Only', 1: 'Front', 2: 'Back' };
             const stMap = { 0: 'Unison', 1: `Fwd ${bp.staggerMs || 0}ms`, 2: `Rev ${bp.staggerMs || 0}ms`, 3: `Center ${bp.staggerMs || 0}ms`, 4: `Bounce ${bp.staggerMs || 0}ms` };
             const pMap = { 0: 'Float Theme', 1: 'Color A', 2: 'Dual A/B', 3: 'Rainbow', 4: 'Starlight' };
-            const wMap = { 1: ' • ⬆️ Wipe On & Hold', 2: ' • ⬇️ Wipe Off & Hold' };
+            const wMap = { 1: ' • ⬆️ On & Stay On', 2: ' • ⬇️ Off & Stay Off' };
             return `<div style="font-size: 9.5px; color: #79c0ff; background: rgba(56, 139, 253, 0.10); border: 1px solid rgba(56, 139, 253, 0.25); border-radius: 4px; padding: 3px 6px; margin-bottom: 5px;">
                 ${sMap[bp.shirtMask] || ('Mask ' + bp.shirtMask)} • ${lMap[bp.layerMask] || 'All'} • ${stMap[bp.staggerMode] || 'Unison'} • ${pMap[bp.paletteMode] || 'Theme'}${wMap[parseInt(bp.wipeMode || 0, 10)] || ''}
             </div>`;
