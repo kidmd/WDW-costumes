@@ -28,6 +28,7 @@ except Exception as e:
 UDP_STREAM_PORT = 4210
 
 DEFAULT_PORT = 8000
+FLASH_IN_PROGRESS = False
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SIMULATOR_DIR = os.path.join(BASE_DIR, "simulator")
 PRESETS_DIR = os.path.join(BASE_DIR, "presets")
@@ -583,17 +584,10 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
 
-            ready = False
+            # Do NOT open serial.Serial() during polling — opening CP210x toggles DTR/RTS
+            # (resetting the ESP32) and races with esptool during flashing, causing false "Wedged" errors.
+            ready = bool(port)
             error_msg = None
-            if port:
-                try:
-                    import serial
-                    s = serial.Serial(port, 115200, timeout=0.1)
-                    s.close()
-                    ready = True
-                except Exception as ex:
-                    ready = False
-                    error_msg = str(ex)
 
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -601,6 +595,7 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "connected": bool(port),
                 "ready": ready,
+                "flashing": bool(FLASH_IN_PROGRESS),
                 "port": port,
                 "error": error_msg,
                 "all_ports": all_ports
@@ -1606,6 +1601,8 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
 
     def handle_fast_flash_prebuilt(self):
         """Ultra-fast USB flash of a pre-compiled firmware/firmware_float*.bin via esptool at 921600 baud (~6-8s, zero compile)."""
+        global FLASH_IN_PROGRESS
+        FLASH_IN_PROGRESS = True
         try:
             content_length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
@@ -1711,6 +1708,8 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+        finally:
+            FLASH_IN_PROGRESS = False
 
     def handle_build_fleet_binaries(self):
         try:
