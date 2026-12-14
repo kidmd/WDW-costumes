@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 14, 2026 - Per-Block Fleet Show Transitions (`Cut`, `Fade`, and `Crossfade`)
+- **Fleet Show Transition Engine (`simulator/app.js`):**
+  - Added per-block **`Transition`** selector (`⚡ Cut`, `🌅 Fade`, `🔀 Crossfade`) plus **`In (s)`** and **`Out (s)`** (`0.0s`–`5.0s`) controls directly onto every Choreography Stack block card (saved automatically in `presets/fleet_shows/*.json`).
+  - Implemented `computeFleetBlockEnvelope()` (silky cosine Fade In / Fade Out) and true zero-blackout **`🔀 Crossfade`** blending between adjacent Fleet Show blocks (`evalActiveFleetShowColor` + `evalSingleFleetBlockColor`).
+  - Wired live cosine `cmd.envelope` (`0..255`) into 28-byte Command Sync (`sendLivePixelFrame`) so smooth Fade In / Fade Out works immediately on physical ESP32 shirts without reflashing, and added matching C++ cosine envelope generation to `FleetCommandBlock` firmware export.
+
 ### December 13, 2026 - Dual Color A/B Zero-Blackout Color-Over-Color Wipes & Crossfades
 - **Seamless Color-to-Color Transitions (`simulator/app.js`, `include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
   - When a Fleet Building Block uses **Palette Mode = Dual Color A / B** (`paletteMode == 2`) with **Turn On & Stay On** (`wipeMode == 1`) or **Turn Off & Stay Off** (`wipeMode == 2`), `Col B` now acts as the persistent starting/background color and `Col A` wipes, crossfades, or snaps directly over `Col B` with **zero blackout** in between blocks (e.g., Red Diagonal Wipe ➔ Blue Center-Out Wipe directly over Red).

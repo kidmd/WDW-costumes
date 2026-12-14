@@ -1167,6 +1167,10 @@ The fleet choreography engine features 19 specialized multi-float lighting block
   - **⚡ Low-Bandwidth Command Sync (28B vs 8KB):** When checked, sends 28-byte Opcode `0x11` packets (with Playback / On-Off Mode packed into `flags` bits 2–3) for 60 FPS local rendering on updated firmware.
 - **Dynamic Block Stack Editor (`#fleetBlocksStackContainer`):**
   - Displays each block's name, type, start time, duration, and parameter controls (speed BPM, trail length, color modes).
+  - **Per-Block Transitions (`Transition`, `In (s)`, `Out (s)`):** Every Fleet Show block (both Building Blocks and classic choreography blocks) includes a transition selector:
+    - **⚡ Cut:** Crisp instant transition (`0.0s`).
+    - **🌅 Fade:** Silky cosine Fade In / Fade Out envelope (`0.0s`–`5.0s`, auto-defaults to `0.6s` on selection), synced live to the 28-byte ESP32 `envelope` field and exported C++ firmware.
+    - **🔀 Crossfade:** Seamlessly alpha-blends the end of the previous block directly into the start of the current block over `In (s)` seconds (auto-defaults to `0.8s`) with zero dip to black.
   - Reorder blocks with **▲ Up** and **▼ Down** buttons.
   - Duplicate blocks with **⎘ Duplicate**.
   - Delete blocks with **✕ Delete**.

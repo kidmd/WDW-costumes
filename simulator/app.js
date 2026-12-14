@@ -8648,10 +8648,65 @@ function hslToRgb(h, s, l) {
     };
 }
 
-// Evaluate LED color for a runner during active 30s fleet show
+// Compute smooth cosine transition envelope (0.0..1.0) for a Fleet Show block's Fade In / Fade Out
+function computeFleetBlockEnvelope(block, localT, dur, skipFadeIn = false) {
+    if (!block) return 1.0;
+    const trans = block.transition || 'cut';
+    const fadeIn = Math.max(0, parseFloat(block.fadeIn) || 0);
+    const fadeOut = Math.max(0, parseFloat(block.fadeOut) || 0);
+    let env = 1.0;
+    if (!skipFadeIn && trans !== 'cut' && fadeIn > 0 && localT < fadeIn) {
+        const p = Math.max(0, Math.min(1, localT / fadeIn));
+        env *= (0.5 - 0.5 * Math.cos(p * Math.PI));
+    }
+    if (trans !== 'cut' && fadeOut > 0 && (dur - localT) < fadeOut) {
+        const p = Math.max(0, Math.min(1, (dur - localT) / fadeOut));
+        env *= (0.5 - 0.5 * Math.cos(p * Math.PI));
+    }
+    return Math.max(0.0, Math.min(1.0, env));
+}
+
+// Evaluate LED color for a runner during active 30s fleet show (with Fade In / Fade Out / Crossfade support)
 function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null, artworkColor = null) {
     const activeInfo = getActiveFleetBlock(elapsedSec);
     if (!activeInfo) return { r: 0, g: 0, b: 0, alpha: 0.0 };
+
+    const curBlock = activeInfo.block;
+    const trans = (curBlock && curBlock.transition) ? curBlock.transition : 'cut';
+    const fadeIn = Math.max(0, parseFloat(curBlock && curBlock.fadeIn) || 0);
+    const isCrossfade = (trans === 'crossfade' && activeInfo.index > 0 && fadeIn > 0 && activeInfo.localT < fadeIn);
+
+    const curCol = evalSingleFleetBlockColor(activeInfo, runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX, artworkColor);
+
+    if (isCrossfade && activeFleetShow && Array.isArray(activeFleetShow.blocks)) {
+        const prevBlock = activeFleetShow.blocks[activeInfo.index - 1];
+        if (prevBlock) {
+            const prevDur = Math.max(0.1, prevBlock.duration || 1.0);
+            const prevInfo = { block: prevBlock, index: activeInfo.index - 1, start: prevBlock.startTime || 0, dur: prevDur, localT: prevDur };
+            const prevCol = evalSingleFleetBlockColor(prevInfo, runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, (prevBlock.startTime || 0) + prevDur, overrideNormX, artworkColor);
+            const w = 0.5 - 0.5 * Math.cos(Math.max(0, Math.min(1, activeInfo.localT / fadeIn)) * Math.PI);
+            const envOut = computeFleetBlockEnvelope(curBlock, activeInfo.localT, activeInfo.dur, true);
+            return {
+                r: Math.round(((prevCol.r || 0) * (1 - w) + (curCol.r || 0) * w) * envOut),
+                g: Math.round(((prevCol.g || 0) * (1 - w) + (curCol.g || 0) * w) * envOut),
+                b: Math.round(((prevCol.b || 0) * (1 - w) + (curCol.b || 0) * w) * envOut),
+                alpha: (((prevCol.alpha || 0) * (1 - w) + (curCol.alpha || 0) * w)) * envOut
+            };
+        }
+    }
+
+    const env = computeFleetBlockEnvelope(curBlock, activeInfo.localT, activeInfo.dur, false);
+    if (env >= 0.999) return curCol;
+    return {
+        r: Math.round((curCol.r || 0) * env),
+        g: Math.round((curCol.g || 0) * env),
+        b: Math.round((curCol.b || 0) * env),
+        alpha: (curCol.alpha !== undefined ? curCol.alpha : 1.0) * env
+    };
+}
+
+// Evaluate raw (pre-transition) LED color for a single Fleet Show block
+function evalSingleFleetBlockColor(activeInfo, runnerIndex, runner, presetData, ledIndex, totalLeds, timeMs, elapsedSec, overrideNormX = null, artworkColor = null) {
 
     // Handle Fleet Building Block (43 Solo Effects + Shirt Mask / Stagger / Layer / Palette)
     if (activeInfo.block && activeInfo.block.type === 'building_block') {
@@ -8804,16 +8859,11 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
         }
 
         const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, useCol, true, true, bp.direction || 1, 'waterfall', pal, wipeMode);
-        let env = 1.0;
-        if (wipeMode === 0) {
-            if (activeInfo.localT < 0.20) env = activeInfo.localT / 0.20;
-            else if ((activeInfo.dur - activeInfo.localT) < 0.20) env = Math.max(0, (activeInfo.dur - activeInfo.localT) / 0.20);
-        }
         return {
-            r: Math.round((res.r || 0) * env),
-            g: Math.round((res.g || 0) * env),
-            b: Math.round((res.b || 0) * env),
-            alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0)) * env
+            r: Math.round(res.r || 0),
+            g: Math.round(res.g || 0),
+            b: Math.round(res.b || 0),
+            alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0))
         };
     }
 
@@ -11599,6 +11649,24 @@ function renderFleetBlocksEditor() {
                     <label style="font-size: 9.5px; color: var(--text-muted); display: block; margin-bottom: 2px;">Speed (BPM):</label>
                     <input type="number" class="fleet-block-bpm-input" data-index="${idx}" min="20" max="300" step="5" value="${block.params?.speedBpm || block.params?.pulseSpeedBpm || 120}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 6px; font-size: 11px;">
                 </div>`}
+                <div style="grid-column: 1 / -1; display: grid; grid-template-columns: 1.35fr 0.8fr 0.8fr; gap: 5px; margin-top: 2px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.08);">
+                    <div>
+                        <label style="font-size: 9px; color: var(--text-muted); display: block; margin-bottom: 1px;">Transition:</label>
+                        <select class="fleet-block-trans-select" data-index="${idx}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 4px; font-size: 10px;">
+                            <option value="cut" ${(block.transition || 'cut') === 'cut' ? 'selected' : ''}>⚡ Cut</option>
+                            <option value="fade" ${block.transition === 'fade' ? 'selected' : ''}>🌅 Fade</option>
+                            <option value="crossfade" ${block.transition === 'crossfade' ? 'selected' : ''}>🔀 Crossfade</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 9px; color: var(--text-muted); display: block; margin-bottom: 1px;">In (s):</label>
+                        <input type="number" class="fleet-block-fadein-input" data-index="${idx}" min="0" max="5.0" step="0.1" value="${(parseFloat(block.fadeIn) || 0).toFixed(1)}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 5px; font-size: 10.5px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 9px; color: var(--text-muted); display: block; margin-bottom: 1px;">Out (s):</label>
+                        <input type="number" class="fleet-block-fadeout-input" data-index="${idx}" min="0" max="5.0" step="0.1" value="${(parseFloat(block.fadeOut) || 0).toFixed(1)}" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 3px 5px; font-size: 10.5px;">
+                    </div>
+                </div>
             </div>
             <div class="fleet-block-btn-row">
                 <button type="button" class="fleet-block-mini-btn btn-move-up" data-index="${idx}" title="Move Up (Earlier)" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>▲</button>
@@ -12071,9 +12139,14 @@ void render30sFleetRoutine(uint32_t elapsedMs) {
                 const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
                 const cB = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorB || '#28c8ff') : null) || { r: 40, g: 200, b: 255 };
                 const blkFlags = 0x01 | ((parseInt(bp.wipeMode || 0, 10) & 0x03) << 2);
+                const fadeInMs = (block.transition && block.transition !== 'cut') ? Math.round((parseFloat(block.fadeIn) || 0) * 1000) : 0;
+                const fadeOutMs = (block.transition && block.transition !== 'cut') ? Math.round((parseFloat(block.fadeOut) || 0) * 1000) : 0;
+                const envExpr = (fadeInMs > 0 || fadeOutMs > 0)
+                    ? `({ uint32_t _lt = (uint32_t)(elapsedMs - ${startMs}); float _e = 1.0f; ${fadeInMs > 0 ? `if (_lt < ${fadeInMs}UL) _e *= (0.5f - 0.5f * cosf(((float)_lt / ${fadeInMs}.0f) * 3.1415926f)); ` : ''}${fadeOutMs > 0 ? `if (${durMs}UL - _lt < ${fadeOutMs}UL) _e *= (0.5f - 0.5f * cosf(((float)(${durMs}UL - _lt) / ${fadeOutMs}.0f) * 3.1415926f)); ` : ''}(uint8_t)(fmaxf(0.0f, fminf(1.0f, _e)) * 255.0f); })`
+                    : '255';
                 cpp += `\n${prefix} (elapsedMs < ${endMs}) {
         // Block ${idx + 1}: Building Block [${bp.effect || 'steady_sparkle'}] (${(startMs/1000).toFixed(1)}s - ${(endMs/1000).toFixed(1)}s)
-        FleetCommandBlock blk = { ${bp.shirtMask ?? 255}, ${effId}, ${bp.layerMask ?? 7}, ${bp.paletteMode ?? 0}, CRGB(${cA.r},${cA.g},${cA.b}), CRGB(${cB.r},${cB.g},${cB.b}), ${bp.bpm || 120}, ${bp.direction || 1}, ${bp.staggerMode || 0}, ${bp.staggerMs || 0}, (uint32_t)(elapsedMs - ${startMs}), 255, 0x${blkFlags.toString(16).padStart(2, '0')} };
+        FleetCommandBlock blk = { ${bp.shirtMask ?? 255}, ${effId}, ${bp.layerMask ?? 7}, ${bp.paletteMode ?? 0}, CRGB(${cA.r},${cA.g},${cA.b}), CRGB(${cB.r},${cB.g},${cB.b}), ${bp.bpm || 120}, ${bp.direction || 1}, ${bp.staggerMode || 0}, ${bp.staggerMs || 0}, (uint32_t)(elapsedMs - ${startMs}), ${envExpr}, 0x${blkFlags.toString(16).padStart(2, '0')} };
         renderFleetBuildingBlock(blk, millis(), millis());
         return;
     }`;
@@ -12987,6 +13060,56 @@ function initFleetManager() {
                     activeFleetShow.blocks[idx].params.speedBpm = val;
                     activeFleetShow.blocks[idx].params.pulseSpeedBpm = val;
                     isFleetShowDirty = true;
+                    updateFleetShowUI();
+                }
+            }
+            const transSel = e.target.closest('.fleet-block-trans-select');
+            if (transSel && activeFleetShow) {
+                const idx = parseInt(transSel.getAttribute('data-index'));
+                const blk = activeFleetShow.blocks[idx];
+                if (blk) {
+                    const mode = transSel.value;
+                    blk.transition = mode;
+                    if (mode === 'cut') {
+                        blk.fadeIn = 0.0;
+                        blk.fadeOut = 0.0;
+                    } else if (mode === 'fade') {
+                        if (!(parseFloat(blk.fadeIn) > 0) && !(parseFloat(blk.fadeOut) > 0)) {
+                            blk.fadeIn = 0.6;
+                            blk.fadeOut = 0.6;
+                        }
+                    } else if (mode === 'crossfade') {
+                        if (!(parseFloat(blk.fadeIn) > 0)) blk.fadeIn = 0.8;
+                    }
+                    isFleetShowDirty = true;
+                    renderFleetBlocksEditor();
+                    updateFleetShowUI();
+                    if (currentView === 'fleet') renderTimelineLayers();
+                }
+            }
+            const fadeInInput = e.target.closest('.fleet-block-fadein-input');
+            if (fadeInInput && activeFleetShow) {
+                const idx = parseInt(fadeInInput.getAttribute('data-index'));
+                const blk = activeFleetShow.blocks[idx];
+                if (blk) {
+                    const v = Math.max(0, Math.min(5.0, parseFloat(fadeInInput.value) || 0));
+                    blk.fadeIn = Math.round(v * 10) / 10;
+                    if (blk.fadeIn > 0 && (!blk.transition || blk.transition === 'cut')) blk.transition = 'fade';
+                    isFleetShowDirty = true;
+                    renderFleetBlocksEditor();
+                    updateFleetShowUI();
+                }
+            }
+            const fadeOutInput = e.target.closest('.fleet-block-fadeout-input');
+            if (fadeOutInput && activeFleetShow) {
+                const idx = parseInt(fadeOutInput.getAttribute('data-index'));
+                const blk = activeFleetShow.blocks[idx];
+                if (blk) {
+                    const v = Math.max(0, Math.min(5.0, parseFloat(fadeOutInput.value) || 0));
+                    blk.fadeOut = Math.round(v * 10) / 10;
+                    if (blk.fadeOut > 0 && (!blk.transition || blk.transition === 'cut')) blk.transition = 'fade';
+                    isFleetShowDirty = true;
+                    renderFleetBlocksEditor();
                     updateFleetShowUI();
                 }
             }
@@ -29921,6 +30044,10 @@ async function sendLivePixelFrame(timeMs) {
                 if (activeInfo && activeInfo.block) {
                     const b = activeInfo.block;
                     cmd.sharedClockMs = Math.floor((activeInfo.localT || 0) * 1000);
+                    if (typeof computeFleetBlockEnvelope === 'function') {
+                        const envF = computeFleetBlockEnvelope(b, activeInfo.localT || 0, activeInfo.dur || 1.0, false);
+                        cmd.envelope = Math.max(0, Math.min(255, Math.round(envF * 255)));
+                    }
                     if (b.type === 'building_block' && b.params) {
                         const bp = b.params;
                         const cA = (typeof hexToRgb === 'function' ? hexToRgb(bp.colorA || '#ffc107') : null) || { r: 255, g: 193, b: 7 };
