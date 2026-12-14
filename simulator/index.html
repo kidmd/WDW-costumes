@@ -1301,52 +1301,27 @@
                             <span style="font-size: 10.5px; font-weight: 600; color: #8b949e;">CHOREOGRAPHY STACK:</span>
                             <span id="fleetBlockCountText" style="font-size: 10px; color: var(--text-muted);">12 Blocks</span>
                         </div>
-                        <div id="fleetBlocksStackContainer" style="display: flex; flex-direction: column; gap: 6px; max-height: 380px; overflow-y: auto; padding-right: 2px;">
+                        <div id="fleetBlocksStackContainer" style="display: flex; flex-direction: column; gap: 6px; padding-right: 2px;">
                             <!-- Populated dynamically by app.js -->
                         </div>
 
                     </div>
 
-                    <!-- SECTION 2: 7-Runner Costume Lineup & Presets -->
-                    <div class="control-section" style="padding-bottom: 16px;">
-                        <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
-                            <span>7-Runner Baseline Presets</span>
-                            <button type="button" id="fleetJumpToRadarBtn" class="action-btn" style="font-size: 10px; padding: 2px 7px; border-color: #1f6feb; color: #58a6ff; display: inline-flex; align-items: center; gap: 4px;" title="Jump to Pre-Race Corral Roll Call & Fleet Radar">🛰️ Corral Radar</button>
-                        </div>
-                        <p style="font-size: 11px; color: var(--text-muted); line-height: 1.4; margin-bottom: 8px;">
-                            Individual costume programs executed when the 30s fleet show is not active. Double-click any card or press "Edit in Single View" to customize its artwork and LED animations.
-                        </p>
-
-                        <!-- Global Lineup Actions -->
-                        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+                    <!-- Compact Collapsed Fleet Utilities (Radar & Bundle Backup) -->
+                    <details class="wb-card-details" style="margin-top: 4px; margin-bottom: 14px;">
+                        <summary class="wb-card-details-summary">
+                            <span>⚙️ Fleet Utilities (Radar &amp; Backup)</span>
+                            <span class="wb-summary-pill">Tools</span>
+                        </summary>
+                        <div class="wb-card-details-body" style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px;">
+                            <button type="button" id="fleetJumpToRadarBtn" class="action-btn" style="width: 100%; font-size: 10.5px; padding: 6px; border-color: #1f6feb; color: #58a6ff;" title="Jump to Pre-Race Corral Roll Call & Fleet Radar">🛰️ Open Corral Radar</button>
                             <div style="display: flex; gap: 6px;">
-                                <button type="button" id="fleetAssignAllCurrentBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px 6px;" title="Copy current single-shirt editor design to all 7 runners">
-                                    📋 Assign Editor to All
-                                </button>
-                                <button type="button" id="fleetResetDefaultsBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px 6px;" title="Restore official 7-float Electrical Parade roster presets">
-                                    🔁 Parade Defaults
-                                </button>
-                            </div>
-                            <button type="button" id="fleetSaveConfigBtn" class="action-btn accent" style="width: 100%; font-size: 11px; padding: 7px; background: linear-gradient(135deg, #1f6feb, #388bfd); border-color: #388bfd; font-weight: 600;" title="Check that all floats are saved, then save the full Parade Fleet suite">
-                                💾 Save Parade Fleet
-                            </button>
-                            <!-- Master Fleet Bundle Suite Controls -->
-                            <div style="display: flex; gap: 6px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 6px; margin-top: 2px;">
-                                <button type="button" id="fleetExportBundleBtn" class="action-btn" style="flex: 1; font-size: 10.5px; padding: 6px 6px; background: linear-gradient(135deg, #1f6feb, #388bfd); color: #fff; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" title="Export all 7 costume designs, LED coordinates, zone groups, standalone cues, and 30s fleet choreography to a single master JSON file">
-                                    📥 Export Fleet Bundle
-                                </button>
-                                <button type="button" id="fleetImportBundleBtn" class="action-btn" style="flex: 1; font-size: 10.5px; padding: 6px 6px; background: linear-gradient(135deg, #8957e5, #a371f7); color: #fff; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" title="Import a full 7-float master parade configuration JSON bundle">
-                                    📂 Import Fleet Bundle
-                                </button>
+                                <button type="button" id="fleetExportBundleBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px; background: linear-gradient(135deg, #1f6feb, #388bfd); color: #fff; font-weight: 600;" title="Export full 7-float master parade configuration JSON bundle">📥 Export Bundle</button>
+                                <button type="button" id="fleetImportBundleBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px; background: linear-gradient(135deg, #8957e5, #a371f7); color: #fff; font-weight: 600;" title="Import a full 7-float master parade configuration JSON bundle">📂 Import Bundle</button>
                                 <input type="file" id="fleetImportBundleFileInput" accept=".json,application/json" style="display: none;">
                             </div>
                         </div>
-
-                        <!-- 7 Runner Slot Cards -->
-                        <div id="fleetRunnersContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
-                            <!-- Populated dynamically by app.js -->
-                        </div>
-                    </div>
+                    </details>
 
 
                 </div>

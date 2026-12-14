@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - Streamlined Fleet Tab Right Pane (Dedicated Choreography Editor)
+- **Fleet Tab Cleanup (`simulator/index.html`):**
+  - Removed the redundant 7-Runner Baseline Presets individual float cards (`#fleetRunnersContainer`) and bulk-override buttons from the Fleet tab right pane so the entire pane stays focused on Fleet Show choreography and Building Blocks.
+  - Removed the `380px` height cap on `#fleetBlocksStackContainer` so the Choreography Stack scrolls naturally with full breathing room, and tucked Corral Radar + Fleet Bundle Export/Import into a compact collapsed `⚙️ Fleet Utilities` drawer at the bottom.
+
 ### December 13, 2026 - Fast Flash Pre-Built ROM Button on Deploy Tab (~6s USB Flash at 921,600 Baud)
 - **Fast Pre-Built ROM USB Flasher (`simulator.py`, `simulator/index.html`, `simulator/app.js`):**
   - Added `/api/fast_flash_prebuilt` endpoint in `simulator.py` using `esptool` with compressed writes (`-z`) at `921600` baud (with automatic `460800` baud fallback) to flash pre-compiled `firmware/firmware_float1..7.bin`, `firmware.bin`, or `firmware_panel_test.bin` directly in ~6–8 seconds with zero compile wait and automatic DTR/RTS bootloader reset.
