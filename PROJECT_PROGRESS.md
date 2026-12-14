@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - Dual Color A/B Zero-Blackout Color-Over-Color Wipes & Crossfades
+- **Seamless Color-to-Color Transitions (`simulator/app.js`, `include/shared_effects.h`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
+  - When a Fleet Building Block uses **Palette Mode = Dual Color A / B** (`paletteMode == 2`) with **Turn On & Stay On** (`wipeMode == 1`) or **Turn Off & Stay Off** (`wipeMode == 2`), `Col B` now acts as the persistent starting/background color and `Col A` wipes, crossfades, or snaps directly over `Col B` with **zero blackout** in between blocks (e.g., Red Diagonal Wipe ➔ Blue Center-Out Wipe directly over Red).
+  - Supported across all 12 wipes/reveals (`wipe_*`, `color_wipe`, `curtain_wipe`, `random_dissolve`), smooth fades (`pulse`, `heartbeat`, `dim_glow`, `two_tone_fade`), and instant snap (`photo_mode`), with 1:1 parity across simulator, PlatformIO firmware, and Arduino sketch.
+
 ### December 13, 2026 - Authentic Per-Pixel Artwork Colors & Active Masking in Fleet Building Blocks
 - **Firmware & Arduino Fix (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Updated `renderFleetBuildingBlock()` for 16×16 matrix floats to iterate exclusively over each float's active artwork LEDs (`getMatrixActiveLedCount()` / `getMatrixPhysicalIndex()`), strictly skipping `CRGB(0,0,0)` dark cells (Pirate Ship ocean water, Pete's Dragon nostril smoke/sky, and dark background cells) instead of lighting all 256 raw matrix LEDs.

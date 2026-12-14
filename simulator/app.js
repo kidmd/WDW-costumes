@@ -2161,7 +2161,7 @@ function getSpatialMetrics() {
     return recomputeSpatialMetrics(leds);
 }
 
-function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, direction, baseR, baseG, baseB, wipeMode = 0) {
+function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, direction, baseR, baseG, baseB, wipeMode = 0, bgCol = null) {
     const beatMs = 60000 / Math.max(20, bpm || 120);
     const normTime = timeMs / beatMs;
     const dir = direction || 1;
@@ -2415,6 +2415,14 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
             }
             const boost = edge ? 95 : 0;
+            if (!lit && bgCol && wm > 0) {
+                return {
+                    r: Math.min(255, bgCol.r + (edge ? 60 : 0)),
+                    g: Math.min(255, bgCol.g + (edge ? 60 : 0)),
+                    b: Math.min(255, bgCol.b + (edge ? 60 : 0)),
+                    intensity: 1.0
+                };
+            }
             const offIntensity = (wm > 0) ? 0.0 : 0.05;
             return {
                 r: Math.min(255, baseR + boost),
@@ -2462,6 +2470,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 lit = dir >= 0 ? (distFromCenter <= reveal) : (distFromCenter >= (1.0 - reveal));
                 edge = Math.abs(distFromCenter - (dir >= 0 ? reveal : (1.0 - reveal))) < 0.06;
             }
+            if (!lit && bgCol && wm > 0) {
+                return { r: bgCol.r, g: bgCol.g, b: bgCol.b, intensity: 1.0 };
+            }
             return {
                 r: edge ? Math.min(255, baseR + 90) : baseR,
                 g: edge ? Math.min(255, baseG + 90) : baseG,
@@ -2483,6 +2494,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const cycleMs = beatMs * 4;
                 const p = ((timeMs % cycleMs) + cycleMs) % cycleMs / cycleMs;
                 lit = p < 0.5 ? (thresh <= p * 2.0) : (thresh <= (1.0 - p) * 2.0);
+            }
+            if (!lit && bgCol && wm > 0) {
+                return { r: bgCol.r, g: bgCol.g, b: bgCol.b, intensity: 0.95 };
             }
             return { r: baseR, g: baseG, b: baseB, intensity: lit ? 0.95 : (wm > 0 ? 0.0 : 0.06) };
         }
@@ -5238,7 +5252,7 @@ function getCostumeNormalizedLoopCoord(index, progression = 'waterfall') {
 }
 window.getCostumeNormalizedLoopCoord = getCostumeNormalizedLoopCoord;
 
-function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, isGroupOverride = false, directionOverride = null, progressionOverride = null, palette = null, wipeMode = 0) {
+function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, isGroupOverride = false, directionOverride = null, progressionOverride = null, palette = null, wipeMode = 0, bgCol = null) {
     const activePalette = (Array.isArray(palette) && palette.length > 0) ? palette : (c ? [c] : null);
     const activeProgression = progressionOverride || (params && params.waveProgression) || 'waterfall';
     const beatMs = 60000 / Math.max(20, bpm || params.speedBpm || 120);
@@ -5886,6 +5900,11 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     lit = false;
                 }
             }
+            if (!lit && bgCol && wm > 0) {
+                r = bgCol.r; g = bgCol.g; b = bgCol.b;
+                brightness = 1.0;
+                break;
+            }
             const eff = lit ? 1.0 : (wm > 0 ? 0.0 : 0.06);
             if (effHasColor) {
                 r = Math.floor(effC.r * eff); g = Math.floor(effC.g * eff); b = Math.floor(effC.b * eff);
@@ -6114,7 +6133,7 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             const fallbackG = effHasColor ? effC.g : hslToRgb(baseH / 360, 0.95, 0.50).g;
             const fallbackB = effHasColor ? effC.b : hslToRgb(baseH / 360, 0.95, 0.50).b;
             const normPos = getCostumeNormalizedLoopCoord(index, activeProgression);
-            const res = evalNewCatalogEffect(pattern, normPos, index, totalLeds, timeMs, bpm || params.speedBpm || 120, dir, fallbackR, fallbackG, fallbackB, wipeMode);
+            const res = evalNewCatalogEffect(pattern, normPos, index, totalLeds, timeMs, bpm || params.speedBpm || 120, dir, fallbackR, fallbackG, fallbackB, wipeMode, bgCol);
             if (res) {
                 r = Math.floor(res.r * res.intensity);
                 g = Math.floor(res.g * res.intensity);
@@ -8707,6 +8726,38 @@ function evalActiveFleetShowColor(runnerIndex, runner, presetData, ledIndex, tot
         );
         const isFadeEff = (effName === 'pulse' || effName === 'heartbeat' || effName === 'dim_glow' || effName === 'two_tone_fade');
         const isSnapEff = (effName === 'photo_mode');
+        const isDualColorOver = (pMode === 2 && wipeMode > 0 && (isWipeEff || isFadeEff || isSnapEff));
+
+        if (isDualColorOver) {
+            // Dual Color A/B transition: Col A wipes/fades/snaps directly over Col B (zero blackout!)
+            if (isWipeEff) {
+                const res = evalGlobalPattern(effName, bp.bpm || 120, ledIndex, totalLeds, effTimeMs, cA, true, true, bp.direction || 1, 'waterfall', pal, wipeMode, cB);
+                return {
+                    r: Math.round(res.r || 0),
+                    g: Math.round(res.g || 0),
+                    b: Math.round(res.b || 0),
+                    alpha: (res.alpha !== undefined ? res.alpha : (res.brightness !== undefined ? res.brightness : 1.0))
+                };
+            }
+            if (isSnapEff) {
+                const col = (wipeMode === 1) ? (waiting ? cB : cA) : (waiting ? cA : cB);
+                return { r: col.r, g: col.g, b: col.b, alpha: 1.0 };
+            }
+            if (isFadeEff) {
+                const fromC = (wipeMode === 1) ? cB : cA;
+                const toC = (wipeMode === 1) ? cA : cB;
+                if (waiting) return { r: fromC.r, g: fromC.g, b: fromC.b, alpha: 1.0 };
+                const fadeDurMs = Math.max(500, beatMs * 1.5);
+                const p = Math.min(1.0, effTimeMs / fadeDurMs);
+                const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+                return {
+                    r: Math.round(fromC.r * (1 - ease) + toC.r * ease),
+                    g: Math.round(fromC.g * (1 - ease) + toC.g * ease),
+                    b: Math.round(fromC.b * (1 - ease) + toC.b * ease),
+                    alpha: 1.0
+                };
+            }
+        }
 
         if (wipeMode === 1 && !isWipeEff) {
             if (waiting) return { r: 0, g: 0, b: 0, alpha: 0.0 };

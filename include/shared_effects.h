@@ -77,7 +77,8 @@ static inline CRGB evalSharedEffectPixel(
     const CRGB& colA,
     const CRGB& colB,
     bool isFairy,
-    uint8_t wipeMode = 0
+    uint8_t wipeMode = 0,
+    bool wipeOverColB = false
 ) {
     float beatMs = 60000.0f / (float)max((uint16_t)20, bpm);
     float normTime = (float)tMs / beatMs;
@@ -337,7 +338,7 @@ static inline CRGB evalSharedEffectPixel(
                 float p = fmodf(normTime * 0.25f, 1.0f);
                 lit = (p < 0.5f) ? (pos <= p * 2.0f) : (pos > (p - 0.5f) * 2.0f);
             }
-            return lit ? colA : CRGB::Black;
+            return lit ? colA : ((wipeOverColB && wipeMode > 0) ? colB : CRGB::Black);
         }
 
         case EFF_WIPE_BOTTOM_UP:
@@ -403,7 +404,7 @@ static inline CRGB evalSharedEffectPixel(
                     edge = fabsf(u - head) < 0.055f;
                 }
             }
-            if (!lit) return CRGB::Black;
+            if (!lit) return (wipeOverColB && wipeMode > 0) ? colB : CRGB::Black;
             return edge ? msepBlendRgb(colA, CRGB::White, 0.45f) : colA;
         }
 
@@ -429,7 +430,7 @@ static inline CRGB evalSharedEffectPixel(
                 float head = (p < 0.5f) ? (p * 2.0f) : (2.0f - p * 2.0f);
                 lit = (d <= head);
             }
-            return lit ? colA : CRGB::Black;
+            return lit ? colA : ((wipeOverColB && wipeMode > 0) ? colB : CRGB::Black);
         }
 
         case EFF_RANDOM_DISSOLVE: {
@@ -445,7 +446,7 @@ static inline CRGB evalSharedEffectPixel(
                 float p = fmodf(normTime * 0.25f, 1.0f);
                 lit = (p < 0.5f) ? (thr <= p * 2.0f) : (thr > (p - 0.5f) * 2.0f);
             }
-            return lit ? colA : CRGB::Black;
+            return lit ? colA : ((wipeOverColB && wipeMode > 0) ? colB : CRGB::Black);
         }
 
         default:
