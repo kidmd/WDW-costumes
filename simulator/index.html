@@ -1403,6 +1403,29 @@
                             </button>
                         </div>
 
+                        <!-- Ultra-Fast Pre-Built ROM Flasher (~6s via esptool 921k baud, zero compile) -->
+                        <div style="margin-top: 10px; padding: 10px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; display: flex; flex-direction: column; gap: 6px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 11px; font-weight: 700; color: #38bdf8;">🚀 Fast Flash Pre-Built ROM</span>
+                                <span style="font-size: 9.5px; color: #6ee7b7; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 1px 6px; font-weight: 600;">~6s • 921k Baud</span>
+                            </div>
+                            <select id="fastFlashFloatSelect" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 5px; padding: 5px 6px; font-size: 11px;">
+                                <option value="1">🥁 Float 1: Title Drum (Front) / Casey Jr. (Back)</option>
+                                <option value="2">🪲 Float 2: Lightning Bug</option>
+                                <option value="3">🐢 Float 3: The Spinning Turtle</option>
+                                <option value="4">🐌 Float 4: The Spinning Snail</option>
+                                <option value="5">🏴‍☠️ Float 5: The Pirate Ship</option>
+                                <option value="6">🐉 Float 6: Pete's Dragon (Elliott)</option>
+                                <option value="7">🦅 Float 7: To Honor America</option>
+                                <option value="0">🎲 Generic / Auto Board</option>
+                                <option value="99">✨ Panel &amp; Bench Test (Warm White)</option>
+                            </select>
+                            <button id="fastFlashPrebuiltBtn" type="button" onclick="fastFlashPrebuiltRom()" class="action-btn primary" style="font-weight: 700; font-size: 12px; padding: 9px; background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                <span id="fastFlashPrebuiltBtnText">🚀 Fast Flash Pre-Built ROM (USB)</span>
+                            </button>
+                            <div id="fastFlashStatus" style="display: none; font-size: 10.5px; line-height: 1.35; padding: 5px 8px; border-radius: 5px; background: rgba(13, 17, 23, 0.8); border: 1px solid #30363d;"></div>
+                        </div>
+
 
                     </div>
 

@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - Fast Flash Pre-Built ROM Button on Deploy Tab (~6s USB Flash at 921,600 Baud)
+- **Fast Pre-Built ROM USB Flasher (`simulator.py`, `simulator/index.html`, `simulator/app.js`):**
+  - Added `/api/fast_flash_prebuilt` endpoint in `simulator.py` using `esptool` with compressed writes (`-z`) at `921600` baud (with automatic `460800` baud fallback) to flash pre-compiled `firmware/firmware_float1..7.bin`, `firmware.bin`, or `firmware_panel_test.bin` directly in ~6–8 seconds with zero compile wait and automatic DTR/RTS bootloader reset.
+  - Added a **🚀 Fast Flash Pre-Built ROM (~6s • 921k Baud)** selector and 1-click flash button right beneath the primary USB flash button on the Deploy tab (`#fastFlashFloatSelect`, `#fastFlashPrebuiltBtn`, `#fastFlashStatus`).
+
 ### December 13, 2026 - Pirate Ship (Float 5) Dark Water in Baseline/Photo Mode + Alternating Green Hull-Edge Windows & Fleet Binary Rebuild
 - **Pirate Ship Baseline & Photo Mode Fixes (`presets/pirate_ship_...json`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
   - Added explicit `isPirateShipOceanWindow(row, col)` masking so all 45 ocean/water windows (`R14–R15`, outer `R11–R12`, and alternating water gaps in `R13`) remain **strictly OFF (`CRGB::Black`)** in Baseline (`steady_sparkle`) and Photo Mode (`photo_mode` cue & Castle Photo Mode), lighting up **only** during `pirate_waves` (and optional `pirate_cannon` water reflections).

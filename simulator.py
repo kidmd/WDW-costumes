@@ -213,6 +213,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.handle_flash_wifi_receiver()
         elif parsed.path == "/api/flash_panel_test":
             self.handle_flash_panel_test()
+        elif parsed.path == "/api/fast_flash_prebuilt":
+            self.handle_fast_flash_prebuilt()
         elif parsed.path == "/api/export_fleet_routine":
             self.handle_export_fleet_routine()
         elif parsed.path == "/api/build_fleet_binaries":
@@ -1601,6 +1603,114 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
                 "success": False,
                 "error": str(e)
             }).encode("utf-8"))
+
+    def handle_fast_flash_prebuilt(self):
+        """Ultra-fast USB flash of a pre-compiled firmware/firmware_float*.bin via esptool at 921600 baud (~6-8s, zero compile)."""
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            payload = json.loads(body) if body.strip() else {}
+            float_id = int(payload.get("floatId", 1))
+
+            fw_dir = os.path.join(BASE_DIR, "firmware")
+            boot_bin = os.path.join(fw_dir, "bootloader.bin")
+            part_bin = os.path.join(fw_dir, "partitions.bin")
+            if float_id == 99:
+                app_bin = os.path.join(fw_dir, "firmware_panel_test.bin")
+                label = "Panel & Bench Test"
+            elif float_id == 0:
+                app_bin = os.path.join(fw_dir, "firmware.bin")
+                label = "Generic / Auto Board"
+            elif 1 <= float_id <= 7:
+                app_bin = os.path.join(fw_dir, f"firmware_float{float_id}.bin")
+                label = f"Float {float_id}"
+            else:
+                raise ValueError(f"Invalid floatId: {float_id}")
+
+            missing = [os.path.basename(p) for p in (boot_bin, part_bin, app_bin) if not os.path.exists(p)]
+            if missing:
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "success": False,
+                    "error": f"Missing pre-built ROM file(s): {', '.join(missing)}. Click 'Rebuild ROMs' first!"
+                }).encode("utf-8"))
+                return
+
+            port = get_connected_esp32_port()
+            if not port:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "success": False,
+                    "error": "No ESP32 USB serial port detected. Plug in your ESP32 with a USB data cable and try again."
+                }).encode("utf-8"))
+                return
+
+            # Prefer installed python -m esptool; fallback to PlatformIO tool-esptoolpy
+            pio_esptool = os.path.join(os.path.expanduser("~"), ".platformio", "packages", "tool-esptoolpy", "esptool.py")
+            def build_cmd(baud_rate):
+                base = [sys.executable, "-m", "esptool"]
+                try:
+                    import esptool  # noqa: F401
+                except Exception:
+                    if os.path.exists(pio_esptool):
+                        base = [sys.executable, pio_esptool]
+                return base + [
+                    "--chip", "esp32",
+                    "--port", port,
+                    "--baud", str(baud_rate),
+                    "--before", "default_reset",
+                    "--after", "hard_reset",
+                    "write_flash", "-z",
+                    "--flash_mode", "dio",
+                    "--flash_freq", "40m",
+                    "--flash_size", "detect",
+                    "0x1000", boot_bin,
+                    "0x8000", part_bin,
+                    "0x10000", app_bin,
+                ]
+
+            t0 = time.time()
+            used_baud = 921600
+            proc = subprocess.run(build_cmd(921600), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
+            if proc.returncode != 0:
+                # Fallback to 460800 baud for picky USB cables
+                used_baud = 460800
+                proc = subprocess.run(build_cmd(460800), cwd=BASE_DIR, capture_output=True, text=True, timeout=60)
+            elapsed = round(time.time() - t0, 1)
+
+            if proc.returncode != 0:
+                err_tail = (proc.stderr or proc.stdout or "esptool failed")[-600:]
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "success": False,
+                    "error": f"Flash failed on {port}: {err_tail}",
+                    "port": port,
+                    "elapsedSec": elapsed
+                }).encode("utf-8"))
+                return
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "label": label,
+                "binFile": os.path.basename(app_bin),
+                "port": port,
+                "baud": used_baud,
+                "elapsedSec": elapsed
+            }).encode("utf-8"))
+        except Exception as e:
+            self.send_response(500)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
 
     def handle_build_fleet_binaries(self):
         try:

@@ -28108,6 +28108,55 @@ async function triggerPanelTestFirmwareFlash() {
 window.triggerPanelTestFirmwareFlash = triggerPanelTestFirmwareFlash;
 
 const flashPanelTestBtn = document.getElementById('flashPanelTestBtn');
+async function fastFlashPrebuiltRom() {
+    const sel = document.getElementById('fastFlashFloatSelect');
+    const btn = document.getElementById('fastFlashPrebuiltBtn');
+    const btnText = document.getElementById('fastFlashPrebuiltBtnText');
+    const statusEl = document.getElementById('fastFlashStatus');
+    const floatId = parseInt(sel?.value || '1', 10);
+    const floatLabel = sel?.options?.[sel.selectedIndex]?.text || `Float ${floatId}`;
+
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.textContent = `⏳ Fast Flashing ${floatLabel.split(':')[0]}...`;
+    if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#38bdf8';
+        statusEl.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+        statusEl.textContent = `⚡ Connecting at 921,600 baud (zero compile, compressed write)...`;
+    }
+
+    try {
+        const res = await fetch('/api/fast_flash_prebuilt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ floatId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        const msg = `✅ Flashed ${data.binFile} on ${data.port} (${data.baud} baud) in ${data.elapsedSec}s!`;
+        if (statusEl) {
+            statusEl.style.color = '#3fb950';
+            statusEl.style.borderColor = '#2ea043';
+            statusEl.textContent = msg;
+        }
+        if (typeof showToast === 'function') showToast(msg);
+    } catch (err) {
+        const msg = `⚠️ ${err.message || err}`;
+        if (statusEl) {
+            statusEl.style.color = '#ff7b72';
+            statusEl.style.borderColor = '#f85149';
+            statusEl.textContent = msg;
+        }
+        if (typeof showToast === 'function') showToast(msg);
+    } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = '🚀 Fast Flash Pre-Built ROM (USB)';
+    }
+}
+window.fastFlashPrebuiltRom = fastFlashPrebuiltRom;
+
 if (flashPanelTestBtn) {
     flashPanelTestBtn.addEventListener('click', () => {
         triggerPanelTestFirmwareFlash();
