@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 13, 2026 - Pirate Ship (Float 5) Dark Water in Baseline/Photo Mode + Alternating Green Hull-Edge Windows & Fleet Binary Rebuild
+- **Pirate Ship Baseline & Photo Mode Fixes (`presets/pirate_ship_...json`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
+  - Added explicit `isPirateShipOceanWindow(row, col)` masking so all 45 ocean/water windows (`R14–R15`, outer `R11–R12`, and alternating water gaps in `R13`) remain **strictly OFF (`CRGB::Black`)** in Baseline (`steady_sparkle`) and Photo Mode (`photo_mode` cue & Castle Photo Mode), lighting up **only** during `pirate_waves` (and optional `pirate_cannon` water reflections).
+  - Lit **every other window along the bottom edge of the hull** in vivid emerald green (`R13 C04, C06, C10, C12` plus `R12 C03, C12, C14`, alongside backlit green `R13 C03, C08, C13`) so the hull outline reads crisply against the dark water in baseline and photo modes.
+  - Fixed `eff == 5` (`photo_mode` cue in `runAutonomousShowSequence`) in `FLEET_BUILD` to read `DEFAULT_FLOAT_PALETTES[floatIdx][i]` instead of falling back to a single flat hero color across all pixels.
+- **Fleet Binary Pre-Compilation (`build_fleet_binaries.py`):**
+  - Synchronized `include/fleet_palettes.h` and `arduino/MSEP_Costume/fleet_palettes.h` and pre-compiled all 7 float binaries (`firmware/firmware_float1.bin` – `firmware_float7.bin`) for instant zero-compile Web Flashing.
+
 ### December 13, 2026 - Universal Playback / On-Off Modes for All Fleet Building Blocks (`Turn On & Stay On` / `Turn Off & Stay Off`)
 - **Universal Building Block Playback / On-Off Mode (`simulator/index.html`, `simulator/app.js`, `simulator.py`, `src/main.cpp`, `arduino/MSEP_Costume/`):**
   - Expanded `#fleetBbWipeMode` (packed into spare bits 2–3 of the 28-byte Opcode `0x11` `flags` byte) to work universally across **all 43 solo effects + Own Signature / Solo Show directives**:

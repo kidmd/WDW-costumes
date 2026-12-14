@@ -3050,7 +3050,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const isOceanCell = isWindow && (
                     (row === 15) ||
                     (row === 14) ||
-                    (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col === 12 || col >= 14)) ||
+                    (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col >= 14)) ||
                     (row === 12 && (col === 0 || col === 15)) ||
                     (row === 11 && col <= 1)
                 );
@@ -3802,7 +3802,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const isOceanCell = (cellRole === 'window') && (
                 (row === 15) ||
                 (row === 14) ||
-                (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col === 12 || col >= 14)) ||
+                (row === 13 && (col <= 2 || col === 5 || col === 7 || col === 9 || col === 11 || col >= 14)) ||
                 (row === 12 && (col === 0 || col === 15)) ||
                 (row === 11 && col <= 1)
             );
@@ -5277,13 +5277,13 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 const rgb = hslToRgb(baseH / 360, 0.95, 0.50);
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
-            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
-            // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
+            let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Pirate Ship (Float 5) baseline compensation: keep ocean water strictly OFF, dim ship windowed LEDs (~15% HW), boost backlit LEDs (95% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
-            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+            if (isPirateMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let pCell = null;
                 if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
                     const mIdx = (index >= 281) ? (index - 281) : (index % 256);
@@ -5295,14 +5295,22 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
-                if (pCell && pCell.role === 'backlight') {
-                    backlightBoost = 3.8;
-                } else if (pCell && pCell.role === 'window') {
-                    // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
-                    if (r > 180 && g > 100 && b < 40) {
-                        g = Math.min(255, Math.round(r * 0.92));
+                if (pCell && pCell.role === 'window') {
+                    const pr = pCell.row, pc = pCell.col;
+                    const isOceanWin = (pr === 15) || (pr === 14) ||
+                        (pr === 13 && (pc <= 2 || pc === 5 || pc === 7 || pc === 9 || pc === 11 || pc >= 14)) ||
+                        (pr === 12 && (pc === 0 || pc === 15)) || (pr === 11 && pc <= 1);
+                    if (isOceanWin) {
+                        r = 0; g = 0; b = 0; brightness = 0.0; isOffBase = true;
+                    } else if (!isOffBase) {
+                        // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
+                        if (r > 180 && g > 100 && b < 40) {
+                            g = Math.min(255, Math.round(r * 0.92));
+                        }
+                        brightness *= 0.44;
                     }
-                    brightness *= 0.44;
+                } else if (pCell && pCell.role === 'backlight' && !isOffBase) {
+                    backlightBoost = 3.8;
                 }
             }
             if (!isOffBase && sparkles[index] > 0) {
@@ -5325,13 +5333,13 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 const rgb = hslToRgb(baseH / 360, 0.95, 0.50 * breath);
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
-            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
-            // Pirate Ship (Float 5) baseline compensation: dim ship windowed LEDs (~15% HW) and boost backlit LEDs (2.6x -> ~65% HW)
+            let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Pirate Ship (Float 5) baseline compensation: keep ocean water strictly OFF, dim ship windowed LEDs (~15% HW), boost backlit LEDs (95% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
-            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+            if (isPirateMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let pCell = null;
                 if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
                     const mIdx = (index >= 281) ? (index - 281) : (index % 256);
@@ -5343,14 +5351,22 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
-                if (pCell && pCell.role === 'backlight') {
-                    backlightBoost = 3.8;
-                } else if (pCell && pCell.role === 'window') {
-                    // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
-                    if (r > 180 && g > 100 && b < 40) {
-                        g = Math.min(255, Math.round(r * 0.92));
+                if (pCell && pCell.role === 'window') {
+                    const pr = pCell.row, pc = pCell.col;
+                    const isOceanWin = (pr === 15) || (pr === 14) ||
+                        (pr === 13 && (pc <= 2 || pc === 5 || pc === 7 || pc === 9 || pc === 11 || pc >= 14)) ||
+                        (pr === 12 && (pc === 0 || pc === 15)) || (pr === 11 && pc <= 1);
+                    if (isOceanWin) {
+                        r = 0; g = 0; b = 0; brightness = 0.0; isOffBase = true;
+                    } else if (!isOffBase) {
+                        // Compensate WS2812B low-PWM red-shift so dimmed golden-yellow rigging stays warm yellow
+                        if (r > 180 && g > 100 && b < 40) {
+                            g = Math.min(255, Math.round(r * 0.92));
+                        }
+                        brightness *= 0.44;
                     }
-                    brightness *= 0.44;
+                } else if (pCell && pCell.role === 'backlight' && !isOffBase) {
+                    backlightBoost = 3.8;
                 }
             }
             if (!isOffBase && sparkles[index] > 0) {
@@ -5486,13 +5502,13 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
             } else {
                 r = 255; g = 180; b = 50;
             }
-            const isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
-            // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode
+            let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode + strictly dark ocean water
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
-            if (isPirateMatrix && !isOffBase && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+            if (isPirateMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let pCell = null;
                 if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
                     const mIdx = (index >= 281) ? (index - 281) : (index % 256);
@@ -5504,13 +5520,21 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                     const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
-                if (pCell && pCell.role === 'backlight') {
-                    backlightBoost = 3.8;
-                } else if (pCell && pCell.role === 'window') {
-                    if (r > 180 && g > 100 && b < 40) {
-                        g = Math.min(255, Math.round(r * 0.92));
+                if (pCell && pCell.role === 'window') {
+                    const pr = pCell.row, pc = pCell.col;
+                    const isOceanWin = (pr === 15) || (pr === 14) ||
+                        (pr === 13 && (pc <= 2 || pc === 5 || pc === 7 || pc === 9 || pc === 11 || pc >= 14)) ||
+                        (pr === 12 && (pc === 0 || pc === 15)) || (pr === 11 && pc <= 1);
+                    if (isOceanWin) {
+                        r = 0; g = 0; b = 0; brightness = 0.0; isOffBase = true;
+                    } else if (!isOffBase) {
+                        if (r > 180 && g > 100 && b < 40) {
+                            g = Math.min(255, Math.round(r * 0.92));
+                        }
+                        brightness *= 0.44;
                     }
-                    brightness *= 0.44;
+                } else if (pCell && pCell.role === 'backlight' && !isOffBase) {
+                    backlightBoost = 3.8;
                 }
             }
             break;
@@ -6403,7 +6427,7 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
                 ((typeof currentGraphicType !== 'undefined' && (currentGraphicType === 'pirate_ship' || currentGraphicType === 'pirateshipsimple')) ||
                  (typeof activeSingleShirtRunnerSlot !== 'undefined' && activeSingleShirtRunnerSlot === 4));
-            if (isPirateMatrix && !(pr === 0 && pg === 0 && pb === 0) && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+            if (isPirateMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let pCell = null;
                 if (isFullCostume) {
                     const mIdx = (index >= 281) ? (index - 281) : (index % 256);
@@ -6415,24 +6439,33 @@ function computeLedColor(index, totalLeds, timeMs, overrideColor = null) {
                     const glowCells = btfMatrix16x16Cells.filter(cc => cc.role === 'backlight');
                     pCell = [...winCells, ...glowCells][index] || null;
                 }
-                if (pCell && pCell.role === 'backlight') {
+                if (pCell && pCell.role === 'window') {
+                    const wr = pCell.row, wc = pCell.col;
+                    const isOceanWin = (wr === 15) || (wr === 14) ||
+                        (wr === 13 && (wc <= 2 || wc === 5 || wc === 7 || wc === 9 || wc === 11 || wc >= 14)) ||
+                        (wr === 12 && (wc === 0 || wc === 15)) || (wr === 11 && wc <= 1);
+                    if (isOceanWin) {
+                        return { r: 0, g: 0, b: 0, alpha: 0.0 };
+                    }
+                    if (!(pr === 0 && pg === 0 && pb === 0)) {
+                        if (pr > 180 && pg > 100 && pb < 40) {
+                            pg = Math.min(255, Math.round(pr * 0.92));
+                        }
+                        const winBri = hwBright * 0.44;
+                        return {
+                            r: Math.floor(pr * winBri),
+                            g: Math.floor(pg * winBri),
+                            b: Math.floor(pb * winBri),
+                            alpha: winBri
+                        };
+                    }
+                } else if (pCell && pCell.role === 'backlight' && !(pr === 0 && pg === 0 && pb === 0)) {
                     return {
                         r: Math.floor(pr * hwBright),
                         g: Math.floor(pg * hwBright),
                         b: Math.floor(pb * hwBright),
                         alpha: hwBright,
                         backlightBoost: 3.8
-                    };
-                } else if (pCell && pCell.role === 'window') {
-                    if (pr > 180 && pg > 100 && pb < 40) {
-                        pg = Math.min(255, Math.round(pr * 0.92));
-                    }
-                    const winBri = hwBright * 0.44;
-                    return {
-                        r: Math.floor(pr * winBri),
-                        g: Math.floor(pg * winBri),
-                        b: Math.floor(pb * winBri),
-                        alpha: winBri
                     };
                 }
             }

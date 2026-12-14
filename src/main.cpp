@@ -590,6 +590,15 @@ void broadcastPhotoModePacket(uint8_t mode) {
     sendEspNowBurst(packet, 5, false);
 }
 
+// Pirate Ship (Float 5) ocean/water window mask (strictly OFF in Baseline & Photo Mode; only lit in pirate_waves / cannon reflections)
+inline bool isPirateShipOceanWindow(uint8_t row, uint8_t col) {
+    return (row == 15) ||
+           (row == 14) ||
+           (row == 13 && (col <= 2 || col == 5 || col == 7 || col == 9 || col == 11 || col >= 14)) ||
+           (row == 12 && (col == 0 || col == 15)) ||
+           (row == 11 && col <= 1);
+}
+
 // Compensate WS2812B low-PWM red-shift on dimmed golden-yellow rigging windows (lift G to ~92% of R before dimming)
 inline void applyPirateShipDimmedWindow(CRGB &c, uint8_t scale8Val) {
     if (c.r > 180 && c.g > 100 && c.b < 40) {
@@ -601,7 +610,7 @@ inline void applyPirateShipDimmedWindow(CRGB &c, uint8_t scale8Val) {
 inline void applyPirateShipPhotoBalance(int activeCount) {
     if (myFloatNumber == 5 && isCurrentFloatMatrix16x16()) {
         matrixBacklightScaleOverride = 242; // 95% HW backlit ship silhouette matching baseline
-        uint8_t winCount = 94;
+        uint8_t winCount = 65;
 #if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
         winCount = MATRIX_WINDOW_LED_COUNT;
 #elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
@@ -610,7 +619,12 @@ inline void applyPirateShipPhotoBalance(int activeCount) {
 #endif
         int limit = min(activeCount, (int)winCount);
         for (int i = 0; i < limit && i < MAX_LEDS_CAPACITY; i++) {
-            if (!(leds[i] == CRGB(0, 0, 0))) {
+            uint8_t physIdx = getMatrixPhysicalIndex(i);
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            if (isPirateShipOceanWindow(row, col)) {
+                leds[i] = CRGB::Black; // Keep ocean water strictly dark in Photo Mode
+            } else if (!(leds[i] == CRGB(0, 0, 0))) {
                 applyPirateShipDimmedWindow(leds[i], 50); // ~10% HW gold-compensated ship windows matching baseline
             }
         }
@@ -1998,13 +2012,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 isWindowed = (i < winCount);
             }
 
-            bool isOceanCell = isWindowed && (
-                (row == 15) ||
-                (row == 14) ||
-                (row == 13 && (col <= 2 || col == 5 || col == 7 || col == 9 || col == 11 || col == 12 || col >= 14)) ||
-                (row == 12 && (col == 0 || col == 15)) ||
-                (row == 11 && col <= 1)
-            );
+            bool isOceanCell = isWindowed && isPirateShipOceanWindow(row, col);
             if (isOceanCell) {
                 leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false);
             } else if (!isWindowed) {
@@ -2313,13 +2321,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 isWindowed = (i < winCount);
             }
 
-            bool isOceanCell = isWindowed && (
-                (row == 15) ||
-                (row == 14) ||
-                (row == 13 && (col <= 2 || col == 5 || col == 7 || col == 9 || col == 11 || col == 12 || col >= 14)) ||
-                (row == 12 && (col == 0 || col == 15)) ||
-                (row == 11 && col <= 1)
-            );
+            bool isOceanCell = isWindowed && isPirateShipOceanWindow(row, col);
 
             static const float CN_COLS[2] = { 8.5f, 11.5f };
             static const float CN_FIRE[2] = { 0.04f, 0.28f };
@@ -3315,15 +3317,22 @@ void renderAmbientFallback(uint32_t now) {
         leds[i] = baseColor;
         if (myFloatNumber == 5 && isCurrentFloatMatrix16x16()) {
             matrixBacklightScaleOverride = 242;
-            uint8_t winCount = 94;
+            uint8_t winCount = 65;
 #if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
             winCount = MATRIX_WINDOW_LED_COUNT;
 #elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
             uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
             winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
 #endif
-            if (i < winCount && !(baseColor == CRGB(0, 0, 0))) {
-                applyPirateShipDimmedWindow(leds[i], 50);
+            if (i < winCount) {
+                uint8_t physIdx = getMatrixPhysicalIndex(i);
+                uint8_t pRow = physIdx / 16;
+                uint8_t pCol = (pRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                if (isPirateShipOceanWindow(pRow, pCol)) {
+                    leds[i] = CRGB::Black;
+                } else if (!(baseColor == CRGB(0, 0, 0))) {
+                    applyPirateShipDimmedWindow(leds[i], 50);
+                }
             }
         }
 #elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
@@ -3572,14 +3581,10 @@ void renderAmbientFallback(uint32_t now) {
 #else
         // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky/ocean windows)
         bool isPirateShipMat = (myFloatNumber == 5 && isCurrentFloatMatrix16x16());
+        bool isPirateOcean = false;
         if (isPirateShipMat) {
             matrixBacklightScaleOverride = 242; // Boost Pirate Ship backlit LEDs (~95% HW) to balance dense ship windows
-        }
-        leds[i] = baseColor;
-        if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
-            leds[i] = getSparkleColor();
-        } else if (isPirateShipMat && !(baseColor == CRGB(0, 0, 0))) {
-            uint8_t winCount = 94;
+            uint8_t winCount = 65;
 #if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
             winCount = MATRIX_WINDOW_LED_COUNT;
 #elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
@@ -3587,7 +3592,31 @@ void renderAmbientFallback(uint32_t now) {
             winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
 #endif
             if (i < winCount) {
-                applyPirateShipDimmedWindow(leds[i], 50); // Dim Pirate Ship baseline windows (~10% HW) with gold low-PWM compensation
+                uint8_t physIdx = getMatrixPhysicalIndex(i);
+                uint8_t pRow = physIdx / 16;
+                uint8_t pCol = (pRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                if (isPirateShipOceanWindow(pRow, pCol)) {
+                    isPirateOcean = true;
+                }
+            }
+        }
+        if (isPirateOcean) {
+            leds[i] = CRGB::Black; // Keep Pirate Ship ocean water strictly OFF in baseline mode
+        } else {
+            leds[i] = baseColor;
+            if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
+                leds[i] = getSparkleColor();
+            } else if (isPirateShipMat && !(baseColor == CRGB(0, 0, 0))) {
+                uint8_t winCount = 65;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+                winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+#endif
+                if (i < winCount) {
+                    applyPirateShipDimmedWindow(leds[i], 50); // Dim Pirate Ship baseline windows (~10% HW) with gold low-PWM compensation
+                }
             }
         }
 #endif
@@ -3704,16 +3733,23 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
                 }
             } else if (eff == 5) { // photo_mode / off — solid artwork, zero sparkle
+                int photoCount = isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS;
+                uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
+                    if (i >= photoCount) {
+                        leds[i] = CRGB::Black;
+                    } else {
 #if defined(HAS_CUSTOM_PALETTE) && HAS_CUSTOM_PALETTE
-                    leds[i] = ARTWORK_PALETTE[i];
+                        leds[i] = ARTWORK_PALETTE[i];
+#elif defined(HAS_DEFAULT_FLOAT_PALETTES) && HAS_DEFAULT_FLOAT_PALETTES
+                        leds[i] = (i < 256) ? DEFAULT_FLOAT_PALETTES[floatIdx][i] : FLEET_ROSTER_INFO[floatIdx].color;
 #else
-                    uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
-                    leds[i] = FLEET_ROSTER_INFO[floatIdx].color;
+                        leds[i] = FLEET_ROSTER_INFO[floatIdx].color;
 #endif
+                    }
                     // No sparkle — perfect for photo moments
                 }
-                applyPirateShipPhotoBalance(isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS);
+                applyPirateShipPhotoBalance(photoCount);
             } else if (eff == 6) { // fireworks
                 renderFireworks(now);
             } else if (eff == 7) { // flash_slow — slow on/off blink (bpm controls speed)

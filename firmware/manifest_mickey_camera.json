@@ -1,0 +1,23 @@
+{
+  "name": "Mickey Photographer (4-Color Standalone)",
+  "version": "2026.12.07",
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": 4096
+        },
+        {
+          "path": "partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "firmware_mickey_camera.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}
