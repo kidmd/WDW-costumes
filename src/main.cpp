@@ -5035,6 +5035,9 @@ void renderFleetBuildingBlock(const FleetCommandBlock& blk, uint32_t now, uint32
             delay(15);
             return;
         }
+        if (blk.effectId == EFF_RUN_SOLO_SHOW && blk.sharedClockMs < 1500) {
+            autonomousShowStartTime = (now > blk.sharedClockMs) ? (now - blk.sharedClockMs) : now;
+        }
         runAutonomousShowSequence(now);
         return;
     }
@@ -5844,9 +5847,10 @@ void loop() {
                 }
                 render30sFleetRoutine(elapsedMs);
             } else {
-                // Routine complete! Return automatically to regular individual program
+                // Routine complete! Return automatically to regular individual program at t=0
+                autonomousShowStartTime = now;
                 currentStandaloneMode = previousStandaloneMode;
-                Serial.printf("[FLEET] %u ms Fleet Routine finished -> auto-returned to individual program.\n", FLEET_ROUTINE_TOTAL_MS);
+                Serial.printf("[FLEET] %u ms Fleet Routine finished -> restarted all solo shows at t=0.\n", FLEET_ROUTINE_TOTAL_MS);
             }
         } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
             runAutonomousShowSequence(now);

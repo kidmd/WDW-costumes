@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Synchronized Solo Show t=0 Restart After 30s Fleet Show
+- **End-of-Show Solo Restart & Live-Stream Sync (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Fixed Fleet Live Stream idle fallback in `simulator/app.js`: when the 30s Fleet Show finishes (`fleetShowActive == false`), the simulator now sends `effectId: 101` (`EFF_RUN_SOLO_SHOW`) with `sharedClockMs` anchored to `fleetSoloEpochMs` (reset to `0` in `stopFleetShow()`) instead of falling back to `steady_sparkle` at `120` BPM.
+  - Updated `renderFleetRunner()` in `simulator/app.js` to compute `sequenceTime` from `timeMs - fleetSoloEpochMs`, restarting all 7 floats cleanly at `t = 0.0s` of their solo shows in the Simulator.
+  - Updated `src/main.cpp` and `arduino/MSEP_Costume/MSEP_Costume.ino` so both ROM-based `SHOW_MODE_FLEET_30S_ROUTINE` completion and live-streamed `EFF_RUN_SOLO_SHOW` (`sharedClockMs < 1500`) reset `autonomousShowStartTime = now`, keeping all 7 floats synchronized at the start of their solo shows while listening for the next Fleet Show.
+
 ### December 16, 2026 - Two 30-Second EPCOT 10K Fleet Show Presets (A/B Test Suite)
 - **New Building-Block Fleet Show Presets (`presets/fleet_shows/epcot_grand_processional_30s.json`, `presets/fleet_shows/epcot_center_bloom_encore_30s.json`):**
   - Built two distinct 30.0-second 4-act parade routines tailored for WDW 10K dark-road visibility (100 yards, 30 yards, and 5–15 yards phone video):

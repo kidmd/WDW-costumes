@@ -8756,6 +8756,7 @@ const FLEET_BLOCK_DEFS = {
 let activeFleetShow = null;
 let fleetShowActive = false; // True only while one-shot 30s routine is playing
 let fleetShowElapsedSec = 0.0;
+let fleetSoloEpochMs = 0.0; // Shared t=0 anchor so all 7 solo shows restart together after 30s Fleet Show
 let fleetShowLastTimestamp = 0;
 let lastFleetTriggerTime = 0; // For 300ms software debounce
 let fleetShowCycleIndex = 0;
@@ -9518,6 +9519,7 @@ function startFleetShow() {
 function stopFleetShow() {
     fleetShowActive = false;
     fleetShowElapsedSec = 0.0;
+    fleetSoloEpochMs = performance.now();
     updateFleetShowUI();
     updateTimelinePlayBtn();
     if (typeof baroqueSynth !== 'undefined') {
@@ -10455,7 +10457,7 @@ function renderFleetView(timeMs) {
                     sequenceMode = rCues.length > 0;
                     sequenceCues = rCues;
                     sequenceLoopDuration = rLoop;
-                    sequenceTime = ((timeMs / 1000.0) % Math.max(1, rLoop));
+                    sequenceTime = (Math.max(0, (timeMs - fleetSoloEpochMs) / 1000.0) % Math.max(1, rLoop));
                     activePattern = (pData && pData.settings && pData.settings.pattern) || 'steady_sparkle';
                     params.speedBpm = (pData && pData.settings && pData.settings.speedBpm) || 48;
                     params.direction = (pData && pData.settings && pData.settings.direction !== undefined) ? pData.settings.direction : 1;
@@ -30203,7 +30205,7 @@ async function sendLivePixelFrame(timeMs) {
             let cmd = {
                 version: 2,
                 shirtMask: 255,
-                effectId: EFFECT_ID_MAP[activePattern] ?? 3,
+                effectId: (!fleetShowActive && !activeLiveTestBlock) ? 101 : (EFFECT_ID_MAP[activePattern] ?? 3),
                 layerMask: 7,
                 paletteMode: 0,
                 colorA: [255, 193, 7],
@@ -30213,7 +30215,7 @@ async function sendLivePixelFrame(timeMs) {
                 staggerMode: 0,
                 staggerMs: 0,
                 wipeMode: 0,
-                sharedClockMs: Math.floor(timeMs),
+                sharedClockMs: (!fleetShowActive && !activeLiveTestBlock) ? Math.max(0, Math.floor(timeMs - fleetSoloEpochMs)) : Math.floor(timeMs),
                 envelope: 255,
                 active: true
             };
