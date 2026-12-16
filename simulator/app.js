@@ -3976,10 +3976,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                         r: Math.round(210 + 45 * glow),
                         g: Math.round(240 + 15 * glow),
                         b: Math.round(45 + 90 * glow * glow),
-                        intensity: 0.05 + 0.95 * glow
+                        intensity: 0.14 + 0.86 * glow
                     };
                 }
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.05 };
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
             }
 
             let row = 8, col = 8;
@@ -4020,8 +4020,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const b = Math.min(255, Math.round(baseB + 115 * hot));
                 return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
             }
-            // Keep the rest of the bug (including green legs) at a low ambient level so the glowing tail pops!
-            const bodyInten = 0.22 - 0.06 * tailPulse;
+            // Keep the rest of the bug (including green legs) visibly ON at a dim ambient level (~38-50%) so the glowing tail pops!
+            const bodyInten = 0.50 - 0.12 * tailPulse;
             return { r: baseR, g: baseG, b: baseB, intensity: bodyInten };
         }
         case 'bug_propeller_flutter': {
@@ -4094,15 +4094,15 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
 
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             if (isFairy) {
-                // Groups of 3 vivid green footprints slowly marching around the outside, rest completely dark!
+                // Groups of 4 vivid green footprints (matching the 4 legs) slowly marching around the outside, rest completely dark!
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
                 const isLeft = (index >= 537);
                 const loopPos = isLeft ? (25 + step) : step;
                 const marchStepMs = Math.max(260, beatMs * 0.8);
                 let head = Math.floor(timeMs / marchStepMs) % 50;
                 if (dir < 0) head = (50 - head) % 50;
-                const rel = (loopPos - head + 50) % 10;
-                if (rel < 3) {
+                const rel = (loopPos - head + 50) % 12;
+                if (rel < 4) {
                     return { r: 10, g: 255, b: 35, intensity: 1.0 };
                 }
                 return { r: 0, g: 0, b: 0, intensity: 0.0 };
@@ -29463,7 +29463,7 @@ function buildLiveStreamPixelArray(timeMs) {
                 const alpha = ((col.alpha !== undefined) ? Math.max(0, Math.min(1, col.alpha)) : 1.0) * photoBrightnessScale * showEffectScale;
                 let bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
                 if (cell.role === 'backlight' && activeSingleShirtRunnerSlot === 1 && cell.row <= 9 && cell.col <= 5 && cell.color && cell.color.b > 150 && cell.color.r < 100) {
-                    bBoost = Math.max(bBoost, 3.68); // Match firmware 235/255 (~92%) boost through dense blue wing PLA
+                    bBoost = Math.max(bBoost, 4.0); // Match firmware 255/255 (100% full drive) through dense blue wing PLA
                 }
                 const scale = Math.min(1.0, ((cell.role === 'backlight') ? (0.25 * bBoost) : 0.50) * alpha);
                 const base = (destOffset + mIdx) * 3;

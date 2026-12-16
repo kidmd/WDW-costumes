@@ -372,12 +372,14 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 scaleVal = isSparkle ? 192 : 64;
             } else if (i >= winCount) {
                 scaleVal = activeBacklightScale; // Default 25% duty cycle (64), or effect-boosted backlight (e.g. 168 for Pirate backlit waves)
-                // Float 2 (Lightning Bug): boost dense blue PLA wing backlit cells so the entire blue wing glows vividly alongside the 4 blue windows!
+                // Float 2 (Lightning Bug): drive dense blue PLA wing backlit cells at 100% full power (windowed blue LEDs untouched!)
                 if (myFloatNumber == 2) {
                     uint8_t mRow = physIdx / 16;
                     uint8_t mCol = (mRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
                     if (mRow <= 9 && mCol <= 5 && c.b >= 12 && c.b > (uint16_t)c.r + 6 && c.b > (uint16_t)c.g + 6) {
-                        scaleVal = 235;
+                        scaleVal = 255;
+                        c.b = qadd8(c.b, 40);
+                        c.g = qadd8(c.g, 16);
                     }
                 }
             }
@@ -2476,9 +2478,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + 115.0f * hot) * inten);
                 leds[i] = CRGB(rr, gg, bb);
             } else {
-                // Keep the rest of the bug (including green legs) at a low ambient level so the glowing tail pops!
+                // Keep the rest of the bug (including green legs) visibly ON at a dim ambient level (~38-50%) so the glowing tail pops!
                 CRGB c = baseColor;
-                c.nscale8_video((uint8_t)((0.22f - 0.06f * tailPulse) * 255.0f));
+                c.nscale8_video((uint8_t)((0.50f - 0.12f * tailPulse) * 255.0f));
                 leds[i] = c;
             }
         } else if (effId == 56) { // bug_propeller_flutter (Whirling Propeller + Buzzing Blue Wing)
@@ -3202,12 +3204,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 else if (localP < 0.34f) glow = powf(1.0f - (localP - 0.08f) / 0.26f, 1.8f);
                 CRGB fc;
                 if (glow > 0.04f) {
-                    float baseDim = (effId == 55) ? 0.05f : 0.15f;
-                    float inten = baseDim + (1.0f - baseDim) * glow;
+                    float inten = 0.15f + 0.85f * glow;
                     fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
                 } else {
                     fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                    fc.nscale8_video((effId == 55) ? 14 : 38);
+                    fc.nscale8_video(38);
                 }
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 leds[idx] = fc;
@@ -3232,7 +3233,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
         }
     } else if (effId == 57 && NUM_LEDS >= 562) {
-        // Lightning Bug Marching Green Footprints: groups of 3 green LEDs slowly marching around the outside, rest completely dark!
+        // Lightning Bug Marching Green Footprints: groups of 4 green LEDs (matching the 4 legs) slowly marching around the outside, rest dark!
         allowDarkFairyThisFrame = true;
         uint32_t marchStepMs = max((uint32_t)260, (uint32_t)((beatMs * 8UL) / 10UL));
         int head = (int)((elapsed / marchStepMs) % 50UL);
@@ -3244,8 +3245,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
                     : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
                 int loopPos = (s == 0) ? (int)st : (25 + (int)st);
-                int rel = (loopPos - head + 50) % 10;
-                leds[idx] = (rel < 3) ? CRGB(10, 255, 35) : CRGB(0, 0, 0);
+                int rel = (loopPos - head + 50) % 12;
+                leds[idx] = (rel < 4) ? CRGB(10, 255, 35) : CRGB(0, 0, 0);
             }
         }
     }
