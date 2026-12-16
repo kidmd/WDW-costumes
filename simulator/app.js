@@ -4020,11 +4020,11 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const b = Math.min(255, Math.round(baseB + 115 * hot));
                 return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
             }
-            // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at ~68% of Photo Mode; preserve true yellow!
+            // Keep the rest of the bug 100% STEADY (no flashing) at ~45% so the glowing tail stands out; preserve true yellow!
             if (baseR > 200 && baseG > 150 && baseB < 60) {
-                return { r: 210, g: 255, b: 0, intensity: 0.68 };
+                return { r: 180, g: 255, b: 0, intensity: 0.45 };
             }
-            return { r: baseR, g: baseG, b: baseB, intensity: 0.68 };
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.45 };
         }
         case 'bug_propeller_flutter': {
             // Lightning Bug Effect 2: Whirling Beanie Propeller + Iridescent Buzzing Blue Wing + Lift-Off Fairy Breeze

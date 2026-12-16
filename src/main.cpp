@@ -2484,14 +2484,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + 115.0f * hot) * inten);
                 leds[i] = CRGB(rr, gg, bb);
             } else {
-                // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at a clearly visible dim level (~68% of Photo Mode)
-                // Compensate yellow body cells so TypicalLEDStrip green attenuation doesn't shift dim yellow toward red!
+                // Keep the rest of the bug 100% STEADY (no flashing) at a dimmer ~45% level so the glowing tail stands out!
+                // Compensate yellow body cells (R=180, G=255) so TypicalLEDStrip green attenuation keeps dim yellow true yellow.
                 CRGB c = baseColor;
                 if (c.r > 200 && c.g > 150 && c.b < 60) {
-                    c.r = 210;
+                    c.r = 180;
                     c.g = 255;
                 }
-                c.nscale8_video(174);
+                c.nscale8_video(115);
                 leds[i] = c;
             }
         } else if (effId == 56) { // bug_propeller_flutter (Whirling Propeller + Buzzing Blue Wing)
