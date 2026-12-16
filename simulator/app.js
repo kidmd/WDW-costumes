@@ -8322,7 +8322,7 @@ function renderSingleShirtView(timeMs) {
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
     { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
-    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json", defaultGraphic: "lightningbug_transparent" },
+    { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug_2026-12-16_00-50.json", defaultGraphic: "lightningbug_transparent" },
     { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json", defaultGraphic: "spinning_turtle" },
     { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json", defaultGraphic: "spinning_snail" },
     { slot: 4, num: "05", icon: "🏴‍☠️", fullName: "The Pirate Ship", name: "Pirate Ship", tag: "PIRATE", color: "#e63946", accent: "Red", role: "📡 Follower Float", preset: "server:pirate_ship_2026-12-16_00-46.json", defaultGraphic: "pirate_ship" },
@@ -12875,28 +12875,30 @@ async function loadFleetLineupFromStorage() {
             } catch (_) {}
             localStorage.setItem('msep_fleet_yesterday_sync_v1_done', 'true');
         }
-        const savedLineup = localStorage.getItem('msep_fleet_lineup');
-        if (savedLineup) {
-            const parsed = JSON.parse(savedLineup);
-            if (Array.isArray(parsed) && parsed.length === 7) {
-                fleetRunners = parsed.map((item, idx) => ({ ...DEFAULT_FLEET_ROSTER[idx], ...item }));
-            } else {
-                fleetRunners = JSON.parse(JSON.stringify(DEFAULT_FLEET_ROSTER));
+        // Single Source of Truth: ALWAYS load presets/fleet_lineup.json from server first so browser never uses stale archived localStorage filenames!
+        let loadedFromServer = false;
+        try {
+            const res = await fetch('/api/fleet_config?t=' + Date.now());
+            if (res.ok) {
+                const serverConfig = await res.json();
+                if (Array.isArray(serverConfig) && serverConfig.length === 7) {
+                    fleetRunners = serverConfig.map((item, idx) => ({ ...DEFAULT_FLEET_ROSTER[idx], ...item }));
+                    localStorage.setItem('msep_fleet_lineup', JSON.stringify(fleetRunners));
+                    loadedFromServer = true;
+                }
             }
-        } else {
-            try {
-                const res = await fetch('/api/fleet_config');
-                if (res.ok) {
-                    const serverConfig = await res.json();
-                    if (Array.isArray(serverConfig) && serverConfig.length === 7) {
-                        fleetRunners = serverConfig.map((item, idx) => ({ ...DEFAULT_FLEET_ROSTER[idx], ...item }));
-                    } else {
-                        fleetRunners = JSON.parse(JSON.stringify(DEFAULT_FLEET_ROSTER));
-                    }
+        } catch (e) {}
+
+        if (!loadedFromServer) {
+            const savedLineup = localStorage.getItem('msep_fleet_lineup');
+            if (savedLineup) {
+                const parsed = JSON.parse(savedLineup);
+                if (Array.isArray(parsed) && parsed.length === 7) {
+                    fleetRunners = parsed.map((item, idx) => ({ ...DEFAULT_FLEET_ROSTER[idx], ...item }));
                 } else {
                     fleetRunners = JSON.parse(JSON.stringify(DEFAULT_FLEET_ROSTER));
                 }
-            } catch (e) {
+            } else {
                 fleetRunners = JSON.parse(JSON.stringify(DEFAULT_FLEET_ROSTER));
             }
         }
@@ -26153,8 +26155,8 @@ async function loadGraphicPreset(type) {
     const presetFileMap = {
         'title_drum': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json',
         'casey_jr_train': 'casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json',
-        'lightningbug_transparent': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json',
-        'lightning_bug': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json',
+        'lightningbug_transparent': 'lightning_bug_2026-12-16_00-50.json',
+        'lightning_bug': 'lightning_bug_2026-12-16_00-50.json',
         'spinning_turtle': 'spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json',
         'spinning_snail': 'spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json',
         'spinning_snail_original': 'spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json',
