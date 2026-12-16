@@ -8323,7 +8323,7 @@ function renderSingleShirtView(timeMs) {
 // 7-SHIRT FLEET PARADE VIEW & PRESET MANAGER (NATURAL ATHLETIC PROPORTIONS)
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
-    { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
+    { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:title_drum_2026-12-16_09-59.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
     { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug_2026-12-16_01-47.json", defaultGraphic: "lightningbug_transparent" },
     { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json", defaultGraphic: "spinning_turtle" },
     { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json", defaultGraphic: "spinning_snail" },
@@ -26155,7 +26155,7 @@ async function loadGraphicPreset(type) {
     if (resetBtn) resetBtn.style.display = (type === 'builtin_dragon' || type === 'petes_dragon' || type === 'petes_dragon_transparent') ? 'none' : 'block';
 
     const presetFileMap = {
-        'title_drum': 'main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-03_14-07.json',
+        'title_drum': 'title_drum_2026-12-16_09-59.json',
         'casey_jr_train': 'casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json',
         'lightningbug_transparent': 'lightning_bug_2026-12-16_01-47.json',
         'lightning_bug': 'lightning_bug_2026-12-16_01-47.json',

@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Title Drum (Float 1) Upper-Left Flag Red Fix & ROM Rebuild
+- **Title Drum Flag Palette Fix (`presets/title_drum_2026-12-16_09-59.json`, `presets/fleet_lineup.json`, `simulator/app.js`, `firmware/firmware_float1.bin`):**
+  - Switched the 8 green cells in the upper-left flag (`2` windowed at `R02C00`, `R03C02` and `6` backlit in `R02–R03, C00–C03`) to Red `(239, 68, 68)` to match the all-red 3D-printed flag inlay across both Photo Mode and Baseline Ambient Sparkle (`steady_sparkle`).
+  - Archived the previous `2026-12-03_14-07` preset into `presets/archive/` and rebuilt `firmware/firmware_float1.bin`.
+
 ### December 16, 2026 - Lightning Bug Blue Wing Backlight Boost, Red/Yellow-Only Firefly Tail & Green Footprint March
 - **Lightning Bug Visual Tuning (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
   - **Blue Wing Backlight Boost:** Boosted Float 2 backlit blue wing cells (`row <= 9, col <= 5`) to `235/255` (~92% duty cycle) in `duplicateFrontToBack()` and live streaming so the full blue wing glows vividly through dense blue PLA alongside the 4 blue windows.
