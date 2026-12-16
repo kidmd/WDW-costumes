@@ -474,7 +474,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 bool isWin = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT);
                 bool isSmokeWin = (isWin && bRow <= 1 && bCol >= 6);
                 CRGB cb;
-                uint8_t bScale = isWin ? 76 : 64; // Independent of front panel's matrixBacklightScaleOverride; softer windowed LEDs so Casey Jr. doesn't overwhelm!
+                uint8_t bScale = isWin ? 128 : 64; // Independent of front panel's matrixBacklightScaleOverride!
                 if (activeBackEff == 45 && currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
                     // Casey Jr. 20s 3-Act + 3-Puff Encore Train Smoke:
                     // Act 1 Attempt 1 (100..3000ms): 3 slow center-out red chugs -> halfway puff
@@ -643,13 +643,21 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         cb.r = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r);
                         cb.g = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].g);
                         cb.b = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].b);
-                        if (isWin && cb.r > 160 && cb.g > 100 && cb.b < 80) {
-                            bScale = 60; // Tame bright yellow windowed LEDs in Photo & Baseline Sparkle modes
-                        }
                         if (currentStandaloneMode == SHOW_MODE_CORRAL_STANDBY) {
                             cb.nscale8_video(35);
-                        } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
-                            cb = CRGB(255, 250, 235);
+                        } else {
+                            if (isWin) {
+                                bScale = 84;
+                                if (cb.r > 160 && cb.g > 100 && cb.b < 110) {
+                                    // Warm golden yellow (strip blue & trim green) so dimmed yellow windows never look pale/white
+                                    cb.g = scale8(cb.g, 140);
+                                    cb.b = 0;
+                                    bScale = 72;
+                                }
+                            }
+                            if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
+                                cb = CRGB(255, 250, 235);
+                            }
                         }
                     }
                 } else {
