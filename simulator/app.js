@@ -16913,16 +16913,16 @@ function loadCinderellaShowTemplate() {
 }
 
 function loadMickeyPhotographerShowTemplate() {
-    sequenceLoopDuration = 30.0;
+    sequenceLoopDuration = 60.0;
     const loopInput = document.getElementById('sequenceLoopInput');
-    if (loopInput) loopInput.value = 30;
+    if (loopInput) loopInput.value = 60;
 
     sequenceCues = [
         {
             id: 'cue_mickey_1',
             name: "📸✨ Mickey's Classic Photo Shoot",
-            startTime: 0.0,
-            duration: 12.0,
+            startTime: 20.0,
+            duration: 10.0,
             targetType: 'global',
             groupId: '',
             groupName: '',
@@ -16934,8 +16934,8 @@ function loadMickeyPhotographerShowTemplate() {
         {
             id: 'cue_mickey_2',
             name: '📸⚡ Red-Carpet Paparazzi Burst',
-            startTime: 12.0,
-            duration: 8.0,
+            startTime: 50.0,
+            duration: 10.0,
             targetType: 'global',
             groupId: '',
             groupName: '',
@@ -16943,25 +16943,16 @@ function loadMickeyPhotographerShowTemplate() {
             speedBpm: 128,
             fadeIn: 0.3,
             fadeOut: 0.5
-        },
-        {
-            id: 'cue_mickey_3',
-            name: '📸🌟 Classic Park Portrait (Steady + Flash)',
-            startTime: 20.0,
-            duration: 10.0,
-            targetType: 'global',
-            groupId: '',
-            groupName: '',
-            effect: 'mickey_ambient_flash',
-            speedBpm: 110,
-            fadeIn: 0.5,
-            fadeOut: 0.5
         }
     ];
 
-    activePattern = 'mickey_photo_shoot';
+    activePattern = 'steady_sparkle';
+    if (typeof params !== 'undefined') {
+        params.speedBpm = 40;
+        params.sparkleRate = 0.2;
+    }
     const pSel = document.getElementById('patternSelect');
-    if (pSel) pSel.value = 'mickey_photo_shoot';
+    if (pSel) pSel.value = 'steady_sparkle';
     if (typeof sequenceTime !== 'undefined') sequenceTime = 0.0;
 
     renderCuesList();

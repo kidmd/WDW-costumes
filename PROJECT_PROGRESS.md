@@ -96,7 +96,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 ### December 16, 2026 - Full 7-Float ROM Rebuild with EPCOT 10K Grand Processional (30s)
 - **Built-In Fleet Show & Firmware Rebuild (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`..`firmware_float7.bin`):**
   - Baked `presets/fleet_shows/epcot_grand_processional_30s.json` into `render30sFleetRoutine(uint32_t elapsedMs)` across both `src/main.cpp` and `arduino/MSEP_Costume/MSEP_Costume.ino` (with a forward declaration for `renderFleetBuildingBlock`).
-  - Rebuilt `firmware/firmware_mickey_camera.bin` (Shirt #8, `852,704` bytes) as a standalone 123-LED front-panel-only Mickey Photographer build (1 windowed flashbulb at Row 3, Col 5 + 122 backlit 4-color LEDs, `COMPILED_FLOAT_ID=8`) with slow `48` BPM baseline sparkle and a 90s show loop firing `mickey_photo_shoot` twice (`15–30s` and `60–75s`).
+  - Rebuilt `firmware/firmware_mickey_camera.bin` (Shirt #8, `858,816` bytes) as a standalone 123-LED front-panel-only Mickey Photographer build (`COMPILED_FLOAT_ID=8`) and updated `loadMickeyPhotographerShowTemplate()` in `simulator/app.js` to a matching 60s timeline: `0–20s` quiet slow ambient sparkle (`40` BPM, `0.18` sparkle rate, flashbulb OFF) ➔ `20–30s` `mickey_photo_shoot` ➔ `30–50s` quiet ambient sparkle ➔ `50–60s` `mickey_paparazzi`.
 
 ### December 16, 2026 - Carnival Finale (`EFF_FLEET_GRAND_FINALE`) Simulator-to-Firmware Parity Fix
 - **1:1 Zipping White Sweep & Climax Strobe (`include/shared_effects.h`, `arduino/MSEP_Costume/shared_effects.h`):**
