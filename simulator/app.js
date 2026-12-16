@@ -11775,7 +11775,7 @@ function duplicateFleetBlock(index) {
 }
 
 // Save active fleet show to server and browser storage
-async function saveActiveFleetShow(newName = null, allowOverwrite = false) {
+async function saveActiveFleetShow(newName = null, allowOverwrite = false, extraOpts = null) {
     if (!activeFleetShow) return { success: false };
     recalculateFleetBlockStartTimes();
     if (newName && newName.trim()) {
@@ -11789,7 +11789,7 @@ async function saveActiveFleetShow(newName = null, allowOverwrite = false) {
 
     // Save to server first so conflict can be reported
     try {
-        const payload = Object.assign({}, activeFleetShow, { overwrite: allowOverwrite });
+        const payload = Object.assign({}, activeFleetShow, { overwrite: allowOverwrite }, extraOpts || {});
         const res = await fetch('/api/save_fleet_show', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -11808,9 +11808,11 @@ async function saveActiveFleetShow(newName = null, allowOverwrite = false) {
                 localStorage.setItem('msep_active_fleet_show_id', savedFilename);
             } catch (e) {}
             isFleetShowDirty = false;
-            showToast(`💾 Saved Fleet Show "${activeFleetShow.name}" to server!`);
-            await refreshFleetShowsDropdown();
-            return { success: true, filename: savedFilename };
+            const archCount = Array.isArray(result.archived) ? result.archived.length : 0;
+            const archNote = archCount > 0 ? ` (${archCount} older show${archCount === 1 ? '' : 's'} archived)` : '';
+            showToast(`💾 Saved "${activeFleetShow.name}"${archNote}!`);
+            if (typeof refreshFleetShowsDropdown === 'function') await refreshFleetShowsDropdown();
+            return { success: true, filename: savedFilename, archived: result.archived || [] };
         }
     } catch (e) {
         console.warn("Could not save fleet show to server:", e);
@@ -19433,7 +19435,7 @@ function openSavePresetModal(suggestedName = null) {
 window.openSavePresetModal = openSavePresetModal;
 
 // Save Current Profile (All LEDs, Coordinates, Count, Colors, Groups, Cues & Settings)
-async function saveCurrentProfile(name, overwrite = false) {
+async function saveCurrentProfile(name, overwrite = false, extraOpts = null) {
     if (!name || name.trim() === '') {
         showToast("⚠️ Please enter a name for this costume profile!");
         return { success: false, error: 'Empty name' };
@@ -19441,6 +19443,9 @@ async function saveCurrentProfile(name, overwrite = false) {
     const cleanName = name.trim();
     const profileData = buildCompletePresetData(cleanName);
     profileData.overwrite = (overwrite === true);
+    if (extraOpts && typeof extraOpts === 'object') {
+        Object.assign(profileData, extraOpts);
+    }
 
     // 1. Save to LocalStorage cache (with automatic quota overflow recovery)
     try {
@@ -19512,7 +19517,9 @@ async function saveCurrentProfile(name, overwrite = false) {
             isSingleShirtDirty = false;
             clearHistoryStacks();
 
-            showToast(`💾 Float "${cleanName}" (${leds.length} LEDs, ${animationGroups.length} groups) saved to disk!`);
+            const archCount = Array.isArray(result?.archived) ? result.archived.length : 0;
+            const archNote = archCount > 0 ? ` (${archCount} older version${archCount === 1 ? '' : 's'} archived)` : '';
+            showToast(`💾 Saved "${cleanName}"${archNote}!`);
             await refreshPresetDropdown();
             renderFleetCards();
 
@@ -33807,3 +33814,62 @@ function drawFullCostumeFairyOverlay(ctx, s, timeMs, isBack) {
     ctx.restore();
 }
 window.drawFullCostumeFairyOverlay = drawFullCostumeFairyOverlay;
+
+
+// ============================================================================
+// STANDALONE HEADER SAVE ACTIONS (Single Source of Truth + Auto-Archive)
+// ============================================================================
+function formatSaveDateTimeStamp() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}-${pad(now.getMinutes())}`;
+}
+
+async function quickSaveCurrentShirt() {
+    const stamp = formatSaveDateTimeStamp();
+    let floatLabel = 'Custom Float';
+    let previousFilename = '';
+
+    if (currentGraphicType === 'mickey_camera') {
+        floatLabel = 'Mickey Photographer';
+    } else if (activeSingleShirtRunnerSlot !== null && activeSingleShirtRunnerSlot >= 0 && fleetRunners[activeSingleShirtRunnerSlot]) {
+        const runner = fleetRunners[activeSingleShirtRunnerSlot];
+        if (activeSingleShirtRunnerSlot === 0 && isBackShirtView) {
+            floatLabel = 'Casey Jr Train';
+            previousFilename = runner.backPreset || '';
+        } else if (activeSingleShirtRunnerSlot === 0) {
+            floatLabel = 'Title Drum';
+            previousFilename = runner.preset || '';
+        } else {
+            const CLEAN_FLOAT_NAMES = [
+                'Title Drum',
+                'Lightning Bug',
+                'The Spinning Turtle',
+                'The Spinning Snail',
+                'Pirate Ship',
+                'Petes Dragon',
+                'To Honor America'
+            ];
+            floatLabel = CLEAN_FLOAT_NAMES[activeSingleShirtRunnerSlot] || runner.name || `Float ${activeSingleShirtRunnerSlot + 1}`;
+            previousFilename = runner.preset || '';
+        }
+    }
+
+    const saveName = `${floatLabel} ${stamp}`;
+    const floatPrefix = floatLabel.replace(/[^a-zA-Z0-9 _-]/g, '').trim().replace(/\s+/g, '_').toLowerCase() + '_';
+    return await saveCurrentProfile(saveName, true, {
+        archivePreviousForFloat: true,
+        previousFilename,
+        floatPrefix
+    });
+}
+window.quickSaveCurrentShirt = quickSaveCurrentShirt;
+
+async function quickSaveFleetShow() {
+    const stamp = formatSaveDateTimeStamp();
+    const saveName = `Fleet Show ${stamp}`;
+    return await saveActiveFleetShow(saveName, true, {
+        archivePreviousShows: true
+    });
+}
+window.quickSaveFleetShow = quickSaveFleetShow;

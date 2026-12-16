@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MSEP Costume LED Simulator — Studio Workbench</title>
-    <link rel="stylesheet" href="style.css?v=40">
+    <link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="hw-mode-matrix16">
     <div id="toast" class="toast"></div>
@@ -53,8 +53,11 @@
             </button>
         </div>
 
-        <!-- Right: Quick Toggles, Slide-Over Tools Drawer & Settings Popover -->
+        <!-- Right: Standalone Big Green Save Buttons, Quick Toggles, Tools & Settings -->
         <div class="wb-header-right">
+            <button type="button" id="headerSaveShirtBtn" class="wb-save-green-btn" onclick="quickSaveCurrentShirt()" title="Save active shirt preset with float name + date/time (archives older versions)">💾 Save Current Shirt</button>
+            <button type="button" id="headerSaveFleetShowBtn" class="wb-save-green-btn" onclick="quickSaveFleetShow()" title="Save active Fleet Show with date/time (archives older shows)">💾 Save Fleet Show</button>
+            <span class="wb-header-divider"></span>
             <button id="photoModeToggleBtn" class="wb-pill-btn wb-pill-photo" title="Toggle Castle Photo Mode (Solid, flicker-free hero illumination)">📸 Photo</button>
             <button id="audioToggleBtn" class="wb-pill-btn wb-pill-music" title="Toggle Baroque Hoedown parade synthesizer music">🎵 Music</button>
             <span class="wb-header-divider"></span>
@@ -835,41 +838,6 @@
 
 
 
-                    <!-- 4. Save & Load Float Files -->
-                    <!-- 2. Save & Export Custom Floats -->
-                    <div class="control-section">
-                        <div class="section-title">
-                            <span>💾 Save & Export Floats</span>
-                        </div>
-                        <div class="control-group" style="margin-top: 2px;">
-                            <label style="font-size: 11px; color: var(--text-muted);">Save Current Float Edits:</label>
-                            <div style="display: flex; gap: 6px;">
-                                <input type="text" id="profileNameInput" placeholder="Float name (e.g. Title Drum)" style="flex: 1; background: #0d1117; color: #fff; border: 1px solid #30363d; padding: 6px 10px; border-radius: 6px; font-size: 12px; outline: none;">
-                                <button id="saveProfileBtn" class="action-btn primary" style="flex: none; padding: 6px 12px; font-size: 12px; background: linear-gradient(135deg, #238636, #2ea043); border-color: #2ea043; font-weight: 600;" title="Save float with timestamp and duplicate file checking">💾 Save Float</button>
-                            </div>
-                        </div>
-                        <div class="btn-row" style="margin-top: 4px; display: flex; gap: 6px;">
-                            <button id="downloadProfileBtn" class="action-btn" style="flex: 1; font-size: 11px; padding: 5px 8px;" title="Export and download this full float configuration as JSON">⬇ Export JSON</button>
-                            <button id="exportCricutSvgBtn" class="action-btn legacy-hardware-only" style="flex: 1; font-size: 11px; padding: 5px 8px; background: rgba(255, 183, 3, 0.12); border-color: rgba(255, 183, 3, 0.4); color: #ffb703;" title="Export production-ready Cricut SVG cut files with 6x3mm tangent pill cutouts pre-punched for all 100 LEDs">✂️ Export Cut SVG</button>
-                            <button id="importProfileBtn" class="action-btn" style="flex: 1; font-size: 11px; padding: 5px 8px;" title="Import a previously saved float configuration JSON file">📂 Import JSON</button>
-                            <input type="file" id="importProfileFileInput" accept=".json,application/json" style="display: none;">
-                        </div>
-                        <div class="control-group" style="margin-top: 6px;">
-                            <label style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
-                                <span>Load Saved Float File:</span>
-                                <span id="presetLoadedBadge" style="font-size: 9.5px; color: #58a6ff; font-family: monospace;"></span>
-                            </label>
-                            <div style="display: flex; gap: 6px;">
-                                <select id="presetSelect" style="flex: 1; background: #21262d; color: #fff; border: 1px solid #30363d; padding: 6px 10px; border-radius: 6px; outline: none; font-size: 11px;">
-                                    <option value="">-- Select Saved Float --</option>
-                                </select>
-                                <button type="button" id="loadPresetBtn" class="action-btn primary" style="flex: none; padding: 6px 14px; font-size: 12px; background: linear-gradient(135deg, #1f6feb, #388bfd); border-color: #388bfd; font-weight: 600;" title="Load selected float configuration into editor">📂 Load</button>
-                            </div>
-                        </div>
-                    </div>
-
-
-
                 </div>
 
                 <!-- ======================================================== -->
@@ -1038,19 +1006,9 @@
                             </div>
                         </div>
 
-                        <!-- Template & Add Cue Controls -->
+                        <!-- Add Cue Control -->
                         <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-                            <select id="sequenceTemplateSelect" style="flex: 1; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 4px; padding: 5px 6px; font-size: 11px;">
-                                <option value="">-- Load Example Routine --</option>
-                                <option value="classic_90s">🎭 90s Classic Routine (4-Phase Showcase)</option>
-                                <option value="cinderella_90s">🎃 Cinderella 90s (Wheels & Lanterns)</option>
-                                <option value="dragon_90s">🐉 Pete's Dragon 90s (Crest Flame & Snout)</option>
-                                <option value="casey_locomotive_90s">🚂 Casey Jr. 90s (Pistons & Marquee)</option>
-                                <option value="turtle_snail_spin_90s">🐢 Turtle & Snail 90s (Shell Spin & Ripple)</option>
-                                <option value="patriotic_grand_finale_90s">🎆 America Grand Finale 90s (Fireworks)</option>
-                                <option value="clear_cues">🗑️ Clear All Cues</option>
-                            </select>
-                            <button id="addCueBtn" class="action-btn primary" style="flex: none; font-size: 11px; padding: 5px 10px; font-weight: 600;" title="Add a new cue at the current playhead time">➕ Add Cue</button>
+                            <button id="addCueBtn" class="action-btn primary" style="flex: 1; font-size: 11px; padding: 6px 10px; font-weight: 600;" title="Add a new cue at the current playhead time">➕ Add Cue</button>
                         </div>
 
                         <!-- Scrollable Cues Card List -->
@@ -1113,27 +1071,13 @@
                             </div>
                         </div>
 
-                        <!-- Fleet Show Selector & Save Bar -->
-                        <div class="control-group" style="margin-bottom: 8px;">
-                            <div class="label-row" style="margin-bottom: 2px;">
-                                <span style="font-size: 10px; color: var(--text-muted);">Select Fleet Show Profile:</span>
-                                <button type="button" id="fleetSnap30Btn" style="background: none; border: none; color: #58a6ff; font-size: 10px; cursor: pointer; text-decoration: underline;" title="Adjust block durations to total exactly 30.0 seconds">Snap to 30.0s</button>
-                            </div>
-                            <select id="fleetShowSelect" style="width: 100%; background: #0d1117; color: #fff; border: 1px solid #30363d; border-radius: 5px; padding: 5px 8px; font-size: 11px; font-weight: 500;">
-                                <option value="default_30s_grand_parade.json">👑 30s Grand Electrical Parade Show (Default)</option>
-                                <option value="supernova_spectacular_30s.json">💥 The Supernova Spectacular (30s)</option>
-                                <option value="baroque_hoedown_encore_30s.json">🎪 Baroque Hoedown Encore (30s)</option>
-                                <option value="classic_20s_routine.json">✨ Classic 20s Fleet Routine</option>
-                                <option value="pixie_dust_processional_20s.json">🧚 Pixie Dust Processional (20s)</option>
-                            </select>
-                        </div>
-
+                        <!-- Fleet Show Quick Actions -->
                         <div style="display: flex; gap: 6px; margin-bottom: 6px;">
-                            <button type="button" id="fleetSaveShowBtn" class="action-btn accent" style="flex: 1; font-size: 10px; padding: 6px;" title="Save current fleet show sequence to server and browser storage">
-                                💾 Save Show
-                            </button>
-                            <button type="button" id="fleetNewShowBtn" class="action-btn" style="flex: 0.9; font-size: 10px; padding: 6px;" title="Create a new blank fleet show routine">
+                            <button type="button" id="fleetNewShowBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px;" title="Create a new blank fleet show routine">
                                 ➕ New Show
+                            </button>
+                            <button type="button" id="fleetSnap30Btn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px; color: #58a6ff;" title="Adjust block durations to total exactly 30.0 seconds">
+                                ⏱️ Snap to 30.0s
                             </button>
                         </div>
                         <div style="display: flex; gap: 6px; margin-bottom: 8px;">
@@ -1307,19 +1251,14 @@
 
                     </div>
 
-                    <!-- Compact Collapsed Fleet Utilities (Radar & Bundle Backup) -->
+                    <!-- Compact Collapsed Fleet Utilities (Corral Radar) -->
                     <details class="wb-card-details" style="margin-top: 4px; margin-bottom: 14px;">
                         <summary class="wb-card-details-summary">
-                            <span>⚙️ Fleet Utilities (Radar &amp; Backup)</span>
+                            <span>⚙️ Fleet Utilities (Corral Radar)</span>
                             <span class="wb-summary-pill">Tools</span>
                         </summary>
                         <div class="wb-card-details-body" style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px;">
                             <button type="button" id="fleetJumpToRadarBtn" class="action-btn" style="width: 100%; font-size: 10.5px; padding: 6px; border-color: #1f6feb; color: #58a6ff;" title="Jump to Pre-Race Corral Roll Call & Fleet Radar">🛰️ Open Corral Radar</button>
-                            <div style="display: flex; gap: 6px;">
-                                <button type="button" id="fleetExportBundleBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px; background: linear-gradient(135deg, #1f6feb, #388bfd); color: #fff; font-weight: 600;" title="Export full 7-float master parade configuration JSON bundle">📥 Export Bundle</button>
-                                <button type="button" id="fleetImportBundleBtn" class="action-btn" style="flex: 1; font-size: 10px; padding: 6px; background: linear-gradient(135deg, #8957e5, #a371f7); color: #fff; font-weight: 600;" title="Import a full 7-float master parade configuration JSON bundle">📂 Import Bundle</button>
-                                <input type="file" id="fleetImportBundleFileInput" accept=".json,application/json" style="display: none;">
-                            </div>
                         </div>
                     </details>
 
@@ -3621,6 +3560,6 @@
 
 
     <script src="led_clearance.js?v=2"></script>
-    <script src="app.js?v=192"></script>
+    <script src="app.js?v=193"></script>
 </body>
 </html>

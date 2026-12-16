@@ -3624,7 +3624,7 @@ void renderAmbientFallback(uint32_t now) {
 }
 
 void runAutonomousShowSequence(uint32_t now) {
-#if defined(ACTIVE_COSTUME_PATTERN) && (ACTIVE_COSTUME_PATTERN == COSTUME_PATTERN_FIREWORKS)
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(ACTIVE_COSTUME_PATTERN) && (ACTIVE_COSTUME_PATTERN == COSTUME_PATTERN_FIREWORKS)
     renderFireworks(now);
     duplicateFrontToBack();
     FastLED.show();
@@ -3635,7 +3635,14 @@ void runAutonomousShowSequence(uint32_t now) {
     if (autonomousShowStartTime == 0) {
         autonomousShowStartTime = now;
     }
+#if defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES
+    uint8_t soloFloatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+    uint32_t activeLoopMs = pgm_read_dword(&FLOAT_SOLO_LOOP_MS[soloFloatIdx]);
+    if (activeLoopMs < 5000) activeLoopMs = 90000;
+    uint32_t seqTime = (now - autonomousShowStartTime) % activeLoopMs;
+#else
     uint32_t seqTime = (now - autonomousShowStartTime) % SHOW_LOOP_MS;
+#endif
     useCustomBackActive = false;
 
 #if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
@@ -3644,18 +3651,29 @@ void runAutonomousShowSequence(uint32_t now) {
     for (int f = 537; f <= 561; f++) leds[f] = CRGB::Black;
 #endif
 
-#if defined(ACTIVE_COSTUME_PATTERN) && (ACTIVE_COSTUME_PATTERN == COSTUME_PATTERN_AUTONOMOUS_90S)
+#if (defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES) || (defined(ACTIVE_COSTUME_PATTERN) && (ACTIVE_COSTUME_PATTERN == COSTUME_PATTERN_AUTONOMOUS_90S))
     // ------------------------------------------------------------------------
     // 90-SECOND THEATRICAL SHOW ROUTINE (Compiled Timeline Cues)
     // ------------------------------------------------------------------------
-#if defined(HAS_CUSTOM_SEQUENCE_CUES) && HAS_CUSTOM_SEQUENCE_CUES
+#if (defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES) || (defined(HAS_CUSTOM_SEQUENCE_CUES) && HAS_CUSTOM_SEQUENCE_CUES)
     bool cueHandled = false;
+#if defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES
+    int totalSoloCues = (int)pgm_read_byte(&FLOAT_SOLO_CUE_COUNT[soloFloatIdx]);
+    if (totalSoloCues > FLEET_MAX_SOLO_CUES) totalSoloCues = FLEET_MAX_SOLO_CUES;
+    for (int c = 0; c < totalSoloCues; c++) {
+        uint32_t sMs = pgm_read_dword(&FLOAT_SOLO_CUES[soloFloatIdx][c].startMs);
+        uint32_t eMs = pgm_read_dword(&FLOAT_SOLO_CUES[soloFloatIdx][c].endMs);
+        if (seqTime >= sMs && seqTime < eMs) {
+            uint8_t eff = pgm_read_byte(&FLOAT_SOLO_CUES[soloFloatIdx][c].effect);
+            uint16_t bpm = pgm_read_word(&FLOAT_SOLO_CUES[soloFloatIdx][c].speedBpm);
+#else
     for (int c = 0; c < CUSTOM_SEQUENCE_CUE_COUNT; c++) {
         uint32_t sMs = pgm_read_dword(&CUSTOM_SEQUENCE_CUES[c].startMs);
         uint32_t eMs = pgm_read_dword(&CUSTOM_SEQUENCE_CUES[c].endMs);
         if (seqTime >= sMs && seqTime < eMs) {
             uint8_t eff = pgm_read_byte(&CUSTOM_SEQUENCE_CUES[c].effect);
             uint16_t bpm = pgm_read_word(&CUSTOM_SEQUENCE_CUES[c].speedBpm);
+#endif
             if (eff == 1) { // breathe / pulse
                 uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
                 float normTime = (float)(now - autonomousShowStartTime) / (float)beatMs;

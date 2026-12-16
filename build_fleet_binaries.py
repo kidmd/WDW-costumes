@@ -43,10 +43,34 @@ def sync_fleet_palettes():
     active_count_by_float = {}
     window_count_by_float = {}
     matrix_indices_by_float = {}
+    solo_cues_by_float = {}
+    solo_loop_ms_by_float = {}
     f1_back_active = 0
     f1_back_win = 0
     f1_back_indices = [255] * 256
     f1_back_colors = [(0, 0, 0)] * 256
+
+    CUE_EFFECT_MAP = {
+        "steady_sparkle": 0, "breathe": 1, "breathing_glow": 1, "color_match": 1,
+        "pulse": 1, "pulse_slow": 1, "fire_breath": 2, "traveling_wave": 3,
+        "marquee": 4, "photo_mode": 5, "fireworks": 6, "flash_slow": 7,
+        "chase": 8, "sparkle_storm": 8, "comet": 8, "scanner": 9,
+        "write_on_off": 10, "color_wipe": 10, "pixie_dust": 11, "filament_glow": 12,
+        "candle_flicker": 13, "tidal_ripple": 14, "piston_chug": 15, "rainbow_cycle": 16,
+        "off": 17, "flashlight": 18, "mouse_scamper": 19, "dragon_sparkle": 20,
+        "dim_glow": 21, "dual_chase": 22, "barber_pole": 23, "curtain_wipe": 24,
+        "random_dissolve": 25, "lightning_bug": 26, "paparazzi": 27, "double_blink": 28,
+        "heartbeat": 29, "two_tone_fade": 30, "confetti": 31, "cinderella_twinkle": 32,
+        "triplet_chase": 33, "spotlight_swap": 34, "tri_color_wipe": 35, "flag_ripple": 36,
+        "dragon_smoke": 37, "drum_spin": 38, "wipe_bottom_up": 39, "wipe_top_down": 40,
+        "wipe_left_right": 41, "wipe_right_left": 42, "wipe_diag_bl_tr": 43,
+        "wipe_center_out": 44, "train_smoke": 45, "pirate_waves": 46, "turtle_flash": 47,
+        "turtle_spin": 48, "snail_flash": 49, "snail_spiral": 50, "snail_pinwheel": 51,
+        "snail_glide": 52, "snail_spiral_wipe": 53, "pirate_cannon": 54,
+        "bug_firefly_glow": 55, "bug_propeller_flutter": 56, "bug_march": 57,
+        "bug_alive": 58, "mickey_photo_shoot": 59, "mickey_paparazzi": 60,
+        "mickey_ambient_flash": 61
+    }
 
     for flt in lineup:
         slot = flt.get("slot", 0)
@@ -90,11 +114,37 @@ def sync_fleet_palettes():
         act_count = 100
         win_count = 100
         mat_indices = [i for i in range(100)]
+        parsed_cues = []
+        loop_ms = 90000
 
         if os.path.exists(preset_path):
             try:
                 with open(preset_path, "r", encoding="utf-8") as pf:
                     p_data = json.load(pf)
+
+                # Extract this float's saved 90s Solo Show cues so every fleet ROM runs its own show!
+                seq_obj = p_data.get("sequence") if isinstance(p_data.get("sequence"), dict) else {}
+                raw_cues = (
+                    p_data.get("sequenceCues")
+                    or p_data.get("timelineCues")
+                    or p_data.get("cues")
+                    or seq_obj.get("cues")
+                    or []
+                )
+                loop_sec = float(
+                    p_data.get("sequenceLoopDuration")
+                    or seq_obj.get("loopDuration")
+                    or 90
+                )
+                loop_ms = max(5000, int(loop_sec * 1000))
+                for q in raw_cues[:16]:
+                    start_ms = int(float(q.get("startTime", 0)) * 1000)
+                    dur_ms = int(float(q.get("duration", 10)) * 1000)
+                    end_ms = start_ms + max(100, dur_ms)
+                    eff_code = CUE_EFFECT_MAP.get(q.get("effect", "steady_sparkle"), 0)
+                    bpm = max(20, min(300, int(q.get("speedBpm", 120) or 120)))
+                    parsed_cues.append((start_ms, end_ms, eff_code, bpm))
+                print(f"[SOLO SHOW] Float {float_id} ({flt.get('name', '')}): {len(parsed_cues)} saved cue(s), {loop_ms // 1000}s loop.")
 
                 mat_active = bool(p_data.get("btfMatrix16x16Active", False) or p_data.get("matrix_16x16_mode", False))
                 win_leds = p_data.get("matrixWindowedLeds", p_data.get("matrix_windowed_leds", []))
@@ -151,6 +201,8 @@ def sync_fleet_palettes():
         active_count_by_float[float_id] = act_count
         window_count_by_float[float_id] = win_count
         matrix_indices_by_float[float_id] = mat_indices
+        solo_cues_by_float[float_id] = parsed_cues
+        solo_loop_ms_by_float[float_id] = loop_ms
 
     lines = [
         "#ifndef FLEET_PALETTES_H",
@@ -213,6 +265,31 @@ def sync_fleet_palettes():
             lines.append(f"    CRGB({r}, {g}, {b}){comma}")
         lines.append("};")
         lines.append("")
+
+    # Per-Float 90s Solo Show Cues (each float ROM plays its OWN saved Solo Show!)
+    lines.extend([
+        "// Per-Float Autonomous Solo Show Cue Sequences (Floats 1..7 -> indices 0..6)",
+        "#define HAS_FLEET_SOLO_CUES 1",
+        "#define FLEET_MAX_SOLO_CUES 16",
+        "struct FleetSoloCue {",
+        "    uint32_t startMs;",
+        "    uint32_t endMs;",
+        "    uint8_t effect;",
+        "    uint16_t speedBpm;",
+        "};",
+        "const uint32_t PROGMEM FLOAT_SOLO_LOOP_MS[7] = { " + ", ".join(str(solo_loop_ms_by_float.get(fid, 90000)) for fid in range(1, 8)) + " };",
+        "const uint8_t PROGMEM FLOAT_SOLO_CUE_COUNT[7] = { " + ", ".join(str(len(solo_cues_by_float.get(fid, []))) for fid in range(1, 8)) + " };",
+        "const FleetSoloCue PROGMEM FLOAT_SOLO_CUES[7][FLEET_MAX_SOLO_CUES] = {"
+    ])
+    for fid in range(1, 8):
+        flt_meta = next((f for f in FLOATS if f["id"] == fid), {"name": f"Float {fid}"})
+        cues = solo_cues_by_float.get(fid, [])
+        padded = list(cues[:16]) + [(0, 0, 0, 120)] * (16 - len(cues[:16]))
+        cue_str = ", ".join(f"{{ {s}, {e}, {ef}, {bp} }}" for (s, e, ef, bp) in padded)
+        close_comma = "," if fid < 7 else ""
+        lines.append(f"    {{ {cue_str} }}{close_comma} // Float {fid}: {flt_meta['name']}")
+    lines.append("};")
+    lines.append("")
     lines.append("#endif // FLEET_PALETTES_H")
     lines.append("")
 

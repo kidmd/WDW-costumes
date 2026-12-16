@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Per-Float Solo Show Cues in Fleet ROMs & Single-Source-of-Truth Top Save Bar
+- **Per-Float 90s Solo Show Cues Baked into Fleet ROMs (`build_fleet_binaries.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Extended `sync_fleet_palettes()` to extract every float's saved Solo Show cues (`sequence.cues` / `loopDuration`) from its active preset in `presets/fleet_lineup.json` and export `FLOAT_SOLO_LOOP_MS[7]`, `FLOAT_SOLO_CUE_COUNT[7]`, and `FLOAT_SOLO_CUES[7][16]` into `include/fleet_palettes.h` and `arduino/MSEP_Costume/fleet_palettes.h`.
+  - Updated `runAutonomousShowSequence()` in both PlatformIO (`src/main.cpp`) and Arduino (`MSEP_Costume.ino`) so `FLEET_BUILD` ROMs strictly run each float's own saved Solo Show cues instead of inheriting a single leftover float from `include/costume_config.h`.
+- **Single-Source-of-Truth Save UI & Auto-Archiving (`simulator/index.html`, `simulator/style.css`, `simulator/app.js`, `simulator.py`):**
+  - Added two prominent standalone green buttons at the top of the screen: **`💾 Save Current Shirt`** (auto-names `<Float Name> <YYYY-MM-DD HH-MM>`, updates `presets/fleet_lineup.json`, and moves older versions of that float to `presets/archive/`) and **`💾 Save Fleet Show`** (auto-names `Fleet Show <YYYY-MM-DD HH-MM>` and moves all older fleet shows to `presets/fleet_shows/archive/`).
+  - Removed all redundant in-tab Save, Load, Import, Export Bundle, and Example Routine dropdowns from the `Costume`, `Show`, and `Fleet` tabs for zero-clutter certainty.
+
 ### December 14, 2026 - Per-Block Fleet Show Transitions (`Cut`, `Fade`, and `Crossfade`)
 - **Fleet Show Transition Engine (`simulator/app.js`):**
   - Added per-block **`Transition`** selector (`⚡ Cut`, `🌅 Fade`, `🔀 Crossfade`) plus **`In (s)`** and **`Out (s)`** (`0.0s`–`5.0s`) controls directly onto every Choreography Stack block card (saved automatically in `presets/fleet_shows/*.json`).

@@ -323,10 +323,52 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
             with open(filepath, "w", encoding="utf-8") as f:
                 json.dump(preset_data, f, indent=2)
 
+            # Archive previous versions of this float into presets/archive/ when requested
+            archived_files = []
+            if preset_data.get("archivePreviousForFloat", False):
+                import shutil
+                archive_dir = os.path.join(PRESETS_DIR, "archive")
+                os.makedirs(archive_dir, exist_ok=True)
+                prev_file = (preset_data.get("previousFilename") or "").replace("server:", "").replace("local:", "").strip()
+                float_prefix = (preset_data.get("floatPrefix") or "").strip().lower()
+                # Protect active presets currently referenced by OTHER floats in fleet_lineup.json
+                protected = {"fleet_lineup.json", "wifi_settings.json", "wifi_settings.example.json", safe_name}
+                lineup_path = os.path.join(PRESETS_DIR, "fleet_lineup.json")
+                if os.path.exists(lineup_path):
+                    try:
+                        with open(lineup_path, "r", encoding="utf-8") as lf:
+                            lineup_data = json.load(lf)
+                        for entry in lineup_data:
+                            for k in ("preset", "backPreset"):
+                                val = (entry.get(k) or "").replace("server:", "").replace("local:", "").strip()
+                                if val and val != prev_file:
+                                    protected.add(val)
+                    except Exception:
+                        pass
+
+                candidates = []
+                if prev_file and prev_file != safe_name and prev_file not in protected:
+                    candidates.append(prev_file)
+                for fname in os.listdir(PRESETS_DIR):
+                    if not fname.endswith(".json") or fname in protected or fname in candidates:
+                        continue
+                    if float_prefix and fname.lower().startswith(float_prefix):
+                        candidates.append(fname)
+
+                for fname in candidates:
+                    src = os.path.join(PRESETS_DIR, fname)
+                    if os.path.isfile(src):
+                        dst = os.path.join(archive_dir, fname)
+                        if os.path.exists(dst):
+                            base, ext = os.path.splitext(fname)
+                            dst = os.path.join(archive_dir, f"{base}_{int(time.time())}{ext}")
+                        shutil.move(src, dst)
+                        archived_files.append(fname)
+
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "filename": safe_name}).encode("utf-8"))
+            self.wfile.write(json.dumps({"success": True, "filename": safe_name, "archived": archived_files}).encode("utf-8"))
         except Exception as e:
             self.send_error(500, str(e))
 
@@ -479,10 +521,28 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
             with open(filepath, "w", encoding="utf-8") as f:
                 json.dump(show_data, f, indent=2)
 
+            # Archive all other fleet show JSONs into presets/fleet_shows/archive/ when requested
+            archived_shows = []
+            if show_data.get("archivePreviousShows", False):
+                import shutil
+                archive_dir = os.path.join(FLEET_SHOWS_DIR, "archive")
+                os.makedirs(archive_dir, exist_ok=True)
+                for fname in os.listdir(FLEET_SHOWS_DIR):
+                    if not fname.endswith(".json") or fname == safe_name:
+                        continue
+                    src = os.path.join(FLEET_SHOWS_DIR, fname)
+                    if os.path.isfile(src):
+                        dst = os.path.join(archive_dir, fname)
+                        if os.path.exists(dst):
+                            base, ext = os.path.splitext(fname)
+                            dst = os.path.join(archive_dir, f"{base}_{int(time.time())}{ext}")
+                        shutil.move(src, dst)
+                        archived_shows.append(fname)
+
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "filename": safe_name}).encode("utf-8"))
+            self.wfile.write(json.dumps({"success": True, "filename": safe_name, "archived": archived_shows}).encode("utf-8"))
         except Exception as e:
             self.send_error(500, str(e))
 
