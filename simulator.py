@@ -456,7 +456,27 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 saved_named_filename = safe_name
 
             # 2. Always persist current lineup to presets/fleet_lineup.json for active simulator startup
+            # Guard: never allow a stale browser tab to overwrite a valid on-disk preset with an archived/missing filename!
             active_filepath = os.path.join(PRESETS_DIR, "fleet_lineup.json")
+            if isinstance(fleet_lineup, list) and os.path.exists(active_filepath):
+                try:
+                    with open(active_filepath, "r", encoding="utf-8") as ef:
+                        existing_lineup = json.load(ef)
+                    existing_by_slot = {e.get("slot"): e for e in existing_lineup if isinstance(e, dict)}
+                    for entry in fleet_lineup:
+                        if not isinstance(entry, dict):
+                            continue
+                        prev_entry = existing_by_slot.get(entry.get("slot"), {})
+                        for key in ("preset", "backPreset"):
+                            val = entry.get(key)
+                            if isinstance(val, str) and val.startswith("server:"):
+                                fname = val[7:].strip()
+                                if fname and not os.path.isfile(os.path.join(PRESETS_DIR, fname)):
+                                    prev_val = prev_entry.get(key)
+                                    if isinstance(prev_val, str) and prev_val.startswith("server:") and os.path.isfile(os.path.join(PRESETS_DIR, prev_val[7:].strip())):
+                                        entry[key] = prev_val
+                except Exception:
+                    pass
             with open(active_filepath, "w", encoding="utf-8") as f:
                 json.dump(fleet_lineup, f, indent=2)
 
