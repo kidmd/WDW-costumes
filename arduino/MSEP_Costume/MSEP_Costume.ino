@@ -716,6 +716,15 @@ void renderCorralStandby(uint32_t t) {
     // 16x16 Matrix Mode: Ultra-low-power standby on active artwork LEDs only (<120mA USB-safe)
     if (isCurrentFloatMatrix16x16()) {
         int activeCount = getMatrixActiveLedCount();
+        uint8_t winCount = 51;
+#if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
+        winCount = MATRIX_WINDOW_LED_COUNT;
+#elif defined(HAS_FLEET_MATRIX_CONFIG) && HAS_FLEET_MATRIX_CONFIG
+        {
+            uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+            winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+        }
+#endif
         for (int i = 0; i < activeCount && i < MAX_LEDS_CAPACITY; i++) {
 #if defined(HAS_CUSTOM_PALETTE) && HAS_CUSTOM_PALETTE
             CRGB c = ARTWORK_PALETTE[i];
@@ -726,10 +735,16 @@ void renderCorralStandby(uint32_t t) {
             uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
             CRGB c = FLEET_ROSTER_INFO[floatIdx].color;
 #endif
-            // Prevent WS2812B green-channel dropout on dim yellow cells (otherwise R=1, G=0 renders as pure red!)
+            // Prevent WS2812B green/red shift on dim yellow cells:
+            // Bare windowed holes need warm golden-yellow (R>G), while backlit PLA cells need extra green (G>R).
             if (c.r > 200 && c.g > 150 && c.b < 60) {
-                c = CRGB(155, 255, 0);
-                c.nscale8_video(62); // Balanced true really-dim yellow through PLA (<120mA total draw)
+                if (i < winCount) {
+                    c = CRGB(255, 165, 0);
+                    c.nscale8_video(42); // Very dim true golden-yellow on bare windowed LEDs
+                } else {
+                    c = CRGB(155, 255, 0);
+                    c.nscale8_video(62); // Balanced true really-dim yellow through PLA (<120mA total draw)
+                }
             } else {
                 c.nscale8_video(35); // Soft midnight artwork glow (<100mA total draw)
             }
