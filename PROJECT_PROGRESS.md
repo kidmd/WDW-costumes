@@ -93,6 +93,10 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Pirate Ship 65-Window / 133-Backlit Print Layout Activated & ROM Rebuilt
+- **Pirate Ship Single Source of Truth (`presets/pirate_ship_2026-12-16_00-46.json`, `presets/fleet_lineup.json`, `simulator/app.js`, `firmware/firmware_float5.bin`):**
+  - Matched the 3D-printed `pirate_ship_medium_65win_133glow_2026-12-12_10-33` plate to its exact **65 Windowed + 133 Backlit** preset (`10-32`, with all 3 Pirate Ship Solo Show cues: `photo_mode`, `pirate_waves`, `pirate_cannon`), saved it as the single active Pirate Ship preset (`pirate_ship_2026-12-16_00-46.json`), archived all older Pirate Ship presets into `presets/archive/`, and rebuilt `firmware/firmware_float5.bin`.
+
 ### December 16, 2026 - Per-Float Solo Show Cues in Fleet ROMs & Single-Source-of-Truth Top Save Bar
 - **Per-Float 90s Solo Show Cues Baked into Fleet ROMs (`build_fleet_binaries.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Extended `sync_fleet_palettes()` to extract every float's saved Solo Show cues (`sequence.cues` / `loopDuration`) from its active preset in `presets/fleet_lineup.json` and export `FLOAT_SOLO_LOOP_MS[7]`, `FLOAT_SOLO_CUE_COUNT[7]`, and `FLOAT_SOLO_CUES[7][16]` into `include/fleet_palettes.h` and `arduino/MSEP_Costume/fleet_palettes.h`.
