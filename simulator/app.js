@@ -3973,13 +3973,13 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
                 if (glow > 0.04) {
                     return {
-                        r: Math.round(210 + 45 * glow),
-                        g: Math.round(240 + 15 * glow),
-                        b: Math.round(45 + 90 * glow * glow),
-                        intensity: 0.14 + 0.86 * glow
+                        r: Math.round(170 + 85 * glow),
+                        g: 255,
+                        b: Math.round(60 + 155 * glow * glow),
+                        intensity: 0.06 + 0.94 * glow
                     };
                 }
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+                return { r: 24, g: 2, b: 0, intensity: 1.0 };
             }
 
             let row = 8, col = 8;
@@ -4020,9 +4020,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const b = Math.min(255, Math.round(baseB + 115 * hot));
                 return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
             }
-            // Keep the rest of the bug (including green legs) visibly ON at a dim ambient level (~38-50%) so the glowing tail pops!
-            const bodyInten = 0.50 - 0.12 * tailPulse;
-            return { r: baseR, g: baseG, b: baseB, intensity: bodyInten };
+            // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at ~68% of Photo Mode so yellow/green/blue all show cleanly!
+            return { r: baseR, g: baseG, b: baseB, intensity: 0.68 };
         }
         case 'bug_propeller_flutter': {
             // Lightning Bug Effect 2: Whirling Beanie Propeller + Iridescent Buzzing Blue Wing + Lift-Off Fairy Breeze
