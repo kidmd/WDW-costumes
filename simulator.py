@@ -1749,6 +1749,9 @@ const uint8_t PROGMEM SPATIAL_RADIUS_BYTE[FRONT_LEDS] = {{
             elif 1 <= float_id <= 7:
                 app_bin = os.path.join(fw_dir, f"firmware_float{float_id}.bin")
                 label = f"Float {float_id}"
+            elif float_id == 8:
+                app_bin = os.path.join(fw_dir, "firmware_mickey_camera.bin")
+                label = "Shirt 8: Mickey Photographer"
             else:
                 raise ValueError(f"Invalid floatId: {float_id}")
 
