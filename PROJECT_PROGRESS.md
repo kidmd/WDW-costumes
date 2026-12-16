@@ -96,7 +96,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 ### December 16, 2026 - Guarded Undefined `COSTUME_PATTERN_*` Macros in `renderAmbientFallback()`
 - **Preprocessor Guard Fix (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_mickey_camera.bin`):**
   - Guarded all 22 `AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_*` preprocessor checks with `defined(COSTUME_PATTERN_*)` so undefined pattern macros no longer evaluate to `0` and hijack `AMBIENT_FALLBACK_PATTERN 0` (`COSTUME_PATTERN_STEADY_SPARKLE`) with `COSTUME_PATTERN_COMET`.
-  - Rebuilt `firmware/firmware_mickey_camera.bin` (`858,784` bytes) with true quiet slow-sparkle baseline between the `20–30s` `mickey_photo_shoot` and `50–60s` `mickey_paparazzi` cues.
+  - Added Mickey (`myFloatNumber == 8`) baseline contrast tuning (`135/255` ~53% calm base + 140ms deterministic white twinkles) in `renderAmbientFallback()` so sparkles pop cleanly even on Mickey's white backlit cells, and rebuilt `firmware/firmware_mickey_camera.bin` (`858,944` bytes) with the 60s timeline (`0–20s` quiet slow sparkle ➔ `20–30s` `mickey_photo_shoot` ➔ `30–50s` quiet sparkle ➔ `50–60s` `mickey_paparazzi`).
 
 ### December 16, 2026 - Full 7-Float ROM Rebuild with EPCOT 10K Grand Processional (30s)
 - **Built-In Fleet Show & Firmware Rebuild (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`..`firmware_float7.bin`):**

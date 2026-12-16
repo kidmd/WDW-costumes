@@ -4072,10 +4072,22 @@ void renderAmbientFallback(uint32_t now) {
         if (isPirateOcean) {
             leds[i] = CRGB::Black; // Keep Pirate Ship ocean water strictly OFF in baseline mode
         } else {
-            leds[i] = baseColor;
-            if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
-                leds[i] = getSparkleColor();
-            } else if (isPirateShipMat && !(baseColor == CRGB(0, 0, 0))) {
+            if (myFloatNumber == 8) {
+                uint32_t tick = now / 140;
+                uint8_t h = catalogHash8((uint32_t)i * 37U + tick * 101U);
+                if (!(baseColor == CRGB(0, 0, 0)) && h > 245) {
+                    leds[i] = CRGB(255, 255, 255);
+                } else {
+                    baseColor.nscale8_video(135); // Calm ~53% baseline so white sparkles pop cleanly on white/red/yellow cells
+                    leds[i] = baseColor;
+                }
+            } else {
+                leds[i] = baseColor;
+                if (!(baseColor == CRGB(0, 0, 0)) && COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
+                    leds[i] = getSparkleColor();
+                }
+            }
+            if (isPirateShipMat && !(baseColor == CRGB(0, 0, 0))) {
                 uint8_t winCount = 65;
 #if !(defined(FLEET_BUILD) && FLEET_BUILD) && defined(MATRIX_WINDOW_LED_COUNT)
                 winCount = MATRIX_WINDOW_LED_COUNT;
