@@ -839,7 +839,9 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "bug_alive": "COSTUME_PATTERN_BUG_ALIVE",
                 "mickey_photo_shoot": "COSTUME_PATTERN_MICKEY_PHOTO_SHOOT",
                 "mickey_paparazzi": "COSTUME_PATTERN_MICKEY_PAPARAZZI",
-                "mickey_ambient_flash": "COSTUME_PATTERN_MICKEY_AMBIENT_FLASH"
+                "mickey_ambient_flash": "COSTUME_PATTERN_MICKEY_AMBIENT_FLASH",
+                "drum_tires_spin": "COSTUME_PATTERN_DRUM_TIRES_SPIN",
+                "drum_curtain_reveal": "COSTUME_PATTERN_DRUM_CURTAIN_REVEAL"
             }
             active_pattern = pattern_map.get(pattern_str, "COSTUME_PATTERN_STEADY_SPARKLE")
 
@@ -910,6 +912,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "mickey_photo_shoot": 59,
                 "mickey_paparazzi": 60,
                 "mickey_ambient_flash": 61,
+                "drum_tires_spin": 62,
+                "drum_curtain_reveal": 63,
                 "autonomous_90s": 0
             }
             ambient_fallback_code = ambient_pattern_numeric_map.get(ambient_pattern_str, 0)
@@ -1012,7 +1016,9 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "bug_alive": 58,
                 "mickey_photo_shoot": 59,
                 "mickey_paparazzi": 60,
-                "mickey_ambient_flash": 61
+                "mickey_ambient_flash": 61,
+                "drum_tires_spin": 62,
+                "drum_curtain_reveal": 63
             }
 
             cue_lines = []
@@ -1163,6 +1169,8 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 #define COSTUME_PATTERN_MICKEY_PHOTO_SHOOT   59
 #define COSTUME_PATTERN_MICKEY_PAPARAZZI     60
 #define COSTUME_PATTERN_MICKEY_AMBIENT_FLASH 61
+#define COSTUME_PATTERN_DRUM_TIRES_SPIN      62
+#define COSTUME_PATTERN_DRUM_CURTAIN_REVEAL  63
 
 #define ACTIVE_COSTUME_PATTERN           {active_pattern}
 #define COSTUME_SPEED_BPM                {speed_bpm}

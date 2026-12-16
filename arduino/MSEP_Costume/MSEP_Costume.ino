@@ -1779,7 +1779,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(120); // ~47% dimmed dragon body so green/magenta silhouette stays clear
                 leds[i] = c;
             }
-        } else if (effId == 38) { // drum_spin (Title Drum: clockwise drum circle chase + synchronized tires + bright warm-yellow backlights + dimmed accents)
+        } else if (effId == 38) { // drum_spin (Title Drum: clockwise drum circle marquee chase ONLY; tires & car stay steady)
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
@@ -1799,37 +1799,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 isWindowed = (i < winCount);
             }
 
-            bool inLeftTire  = (row >= 11 && row <= 14 && col <= 2);
-            bool inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
-            if (inLeftTire || inRightTire) {
-                // Precomputed clockwise polar angle [0..999] for the 4x3 tire grid (row 11..14, local col 0..2)
-                static const uint16_t TIRE_ANG[4][3] = {
-                    {906,   0,  94}, // row 11
-                    {824,   0, 176}, // row 12
-                    {676, 500, 324}, // row 13
-                    {594, 500, 406}  // row 14
-                };
-                uint8_t lr = (uint8_t)(row - 11);
-                uint8_t lc = inLeftTire ? col : (uint8_t)(col - 13);
-                uint16_t cellP = TIRE_ANG[lr][lc];
-                uint16_t dP = (rotP >= cellP) ? (rotP - cellP) : (1000 + rotP - cellP);
-                uint8_t tireAmt = 0;
-                if (dP > 930) {
-                    tireAmt = (uint8_t)(((uint32_t)(dP - 930) * 255UL) / 70UL);
-                } else if (dP < 380) {
-                    tireAmt = 255;
-                } else if (dP < 540) {
-                    uint8_t lin = (uint8_t)(((uint32_t)(540 - dP) * 255UL) / 160UL);
-                    tireAmt = scale8(lin, lin);
-                }
-                uint8_t bri = (!isWindowed) ? (uint8_t)(12 + scale8(tireAmt, 243)) : (uint8_t)(14 + scale8(tireAmt, 241));
-                uint8_t hot = (tireAmt > 128) ? (uint8_t)(((uint16_t)(tireAmt - 128) * 255) / 127) : 0;
-                uint8_t baseG = (!isWindowed) ? 212 : 196;
-                uint8_t baseB = (!isWindowed) ? 16 : 10;
-                CRGB c = CRGB(255, (uint8_t)(baseG + scale8(hot, 18)), (uint8_t)(baseB + scale8(hot, 18)));
-                c.nscale8_video(bri);
-                leds[i] = c;
-            } else if (isCurrentFloatMatrix16x16() && !isWindowed) {
+            if (isCurrentFloatMatrix16x16() && !isWindowed) {
                 // Rich golden-yellow drum & float backlighting, fairly bright
                 CRGB bg = CRGB(255, 195, 16);
                 bg.nscale8_video(235);
@@ -1863,8 +1833,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     c.nscale8_video(bri);
                     leds[i] = c;
                 } else {
-                    CRGB c = CRGB(255, 188, 14);
-                    c.nscale8_video(62); // ~24% dimmed golden-yellow accent windows while drum & tires spin
+                    CRGB c = baseColor;
+                    c.nscale8_video(96); // Steady dimmed car/tire accents while drum marquee chases
                     leds[i] = c;
                 }
             }
@@ -2837,6 +2807,96 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(219);
                 leds[i] = c;
             }
+        } else if (effId == 62) { // drum_tires_spin (Title Drum: Spinning Tires ONLY; drum & car stay steady/dimmed)
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t revMs = max((uint32_t)650, (uint32_t)((beatMs * 24UL) / 10UL));
+            uint16_t rawP = (uint16_t)(((elapsed % revMs) * 1000UL) / revMs);
+            uint16_t rotP = (dir >= 0) ? rawP : (uint16_t)(999 - rawP);
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                uint8_t winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+                isWindowed = (i < winCount);
+            }
+            bool inLeftTire  = (row >= 11 && row <= 14 && col <= 2);
+            bool inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
+            if (inLeftTire || inRightTire) {
+                static const uint16_t TIRE_ANG[4][3] = {
+                    {906,   0,  94},
+                    {824,   0, 176},
+                    {676, 500, 324},
+                    {594, 500, 406}
+                };
+                uint8_t lr = (uint8_t)(row - 11);
+                uint8_t lc = inLeftTire ? col : (uint8_t)(col - 13);
+                uint16_t cellP = TIRE_ANG[lr][lc];
+                uint16_t dP = (rotP >= cellP) ? (rotP - cellP) : (1000 + rotP - cellP);
+                uint8_t tireAmt = 0;
+                if (dP > 930) tireAmt = (uint8_t)(((uint32_t)(dP - 930) * 255UL) / 70UL);
+                else if (dP < 380) tireAmt = 255;
+                else if (dP < 540) {
+                    uint8_t lin = (uint8_t)(((uint32_t)(540 - dP) * 255UL) / 160UL);
+                    tireAmt = scale8(lin, lin);
+                }
+                uint8_t bri = (!isWindowed) ? (uint8_t)(16 + scale8(tireAmt, 239)) : (uint8_t)(20 + scale8(tireAmt, 235));
+                uint8_t hot = (tireAmt > 128) ? (uint8_t)(((uint16_t)(tireAmt - 128) * 255) / 127) : 0;
+                CRGB c = CRGB(255, (uint8_t)(200 + scale8(hot, 22)), (uint8_t)(12 + scale8(hot, 20)));
+                c.nscale8_video(bri);
+                leds[i] = c;
+            } else {
+                CRGB c = baseColor;
+                c.nscale8_video(138);
+                leds[i] = c;
+            }
+        } else if (effId == 63) { // drum_curtain_reveal (Center Curtain Reveal on Main Street Electrical Parade Drum)
+            matrixBacklightScaleOverride = 255; // Drive revealed drum golden-yellow backlighting at 100% power!
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+            uint32_t cycleMs = max((uint32_t)2600, (uint32_t)(beatMs * 7UL));
+            float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+            float revealPos = 0.0f;
+            float fadeAmt = 1.0f;
+            if (p < 0.55f) {
+                revealPos = p / 0.55f;
+            } else if (p < 0.85f) {
+                revealPos = 1.05f;
+            } else {
+                revealPos = 1.05f;
+                fadeAmt = 1.0f - (p - 0.85f) / 0.15f;
+            }
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                uint8_t winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+                isWindowed = (i < winCount);
+            }
+            float dr = (float)row - 8.5f;
+            float dc = (float)col - 8.0f;
+            bool inDrum = isCurrentFloatMatrix16x16() ? ((dr * dr + dc * dc) <= 18.5f) : (fabsf((float)i - (float)activeCount * 0.5f) < (float)activeCount * 0.25f);
+            if (inDrum) {
+                float distNorm = isCurrentFloatMatrix16x16() ? (fabsf(dc) / 4.2f) : (fabsf((float)i - (float)activeCount * 0.5f) / ((float)activeCount * 0.25f));
+                float rev = 0.0f;
+                if (distNorm <= revealPos) {
+                    float edge = min(1.0f, (revealPos - distNorm) / 0.18f);
+                    rev = edge * fadeAmt;
+                }
+                float edgeSpark = (fabsf(distNorm - revealPos) < 0.16f && p < 0.55f) ? (1.0f - fabsf(distNorm - revealPos) / 0.16f) : 0.0f;
+                // Dim baseline on unrevealed drum -> very bright golden yellow on revealed drum writing
+                uint8_t bri = (uint8_t)(44 + (uint8_t)(211.0f * max(rev, edgeSpark)));
+                uint8_t gg = (uint8_t)min(255.0f, 198.0f + 35.0f * edgeSpark);
+                uint8_t bb = (uint8_t)min(255.0f, 8.0f + 95.0f * edgeSpark);
+                CRGB c = CRGB(255, gg, bb);
+                c.nscale8_video(bri);
+                leds[i] = c;
+            } else {
+                // Rest of the car: steady dimmer illumination so the bright golden-yellow drum reveal stands out!
+                CRGB c = baseColor;
+                c.nscale8_video(isWindowed ? 48 : 56);
+                leds[i] = c;
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -3273,6 +3333,34 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 int rel = (loopPos - head + 50) % 12;
                 leds[idx] = (rel < 4) ? CRGB(10, 255, 35) : CRGB(0, 0, 0);
             }
+        }
+    } else if (effId == 62 && NUM_LEDS >= 562) {
+        // Spinning Tires rolling golden-yellow wave on fairy strands
+        uint32_t revMs = max((uint32_t)650, (uint32_t)((beatMs * 24UL) / 10UL));
+        uint16_t head = (uint16_t)(((elapsed % revMs) * 25UL) / revMs);
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t st = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                int d = (dir >= 0) ? ((st - head + 25) % 25) : ((head - st + 25) % 25);
+                CRGB fc = CRGB(255, 196, 12);
+                fc.nscale8_video((d < 6) ? 255 : 58);
+                leds[idx] = fc;
+            }
+        }
+    } else if (effId == 63 && NUM_LEDS >= 562) {
+        // Drum Curtain Reveal: dim golden-yellow frame with gentle center-out swell
+        uint32_t cycleMs = max((uint32_t)2600, (uint32_t)(beatMs * 7UL));
+        float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+        float swell = (p < 0.55f) ? (p / 0.55f) : ((p < 0.85f) ? 1.0f : (1.0f - (p - 0.85f) / 0.15f));
+        uint8_t bri = (uint8_t)(48 + (uint8_t)(110.0f * swell));
+        for (int offset = 0; offset < 25; offset++) {
+            CRGB fc = CRGB(255, 196, 12);
+            fc.nscale8_video(bri);
+            leds[256 + offset] = fc;
+            leds[537 + offset] = fc;
         }
     }
 #endif
@@ -4134,7 +4222,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 61) {
+            } else if (eff >= 20 && eff <= 63) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

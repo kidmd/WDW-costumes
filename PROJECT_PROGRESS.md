@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Separate Title Drum Rim Chase, Spinning Tires & Drum Center Curtain Reveal
+- **Separated Title Drum Effects (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`, `simulator.py`, `build_fleet_binaries.py`):**
+  - **`drum_spin` (ID `38`):** Separated the 12-window Drum Rim Marquee Chase from the tires so only the drum circle chases while the car and tires stay steady.
+  - **`drum_tires_spin` (ID `62`):** Added dedicated Spinning Tires effect (front & rear `3×4` wheel zones + rolling golden-yellow fairy strand wave) scheduled on its own separate time block (`22–37s`).
+  - **`drum_curtain_reveal` (ID `63`):** Added Drum Center Curtain Reveal (`40–54s`)—keeps the car and unrevealed drum dimly lit, then sweeps a bright golden-yellow center curtain (`matrixBacklightScaleOverride = 255`) outward from `col = 8` to reveal the *Main Street Electrical Parade* lettering.
+  - Updated Float 1's active preset (`presets/title_drum_2026-12-16_10-18.json`) and rebuilt `firmware/firmware_float1.bin`.
+
 ### December 16, 2026 - Title Drum (Float 1) Pure Red & Windowed-vs-Backlit Brightness Balance
 - **Pure Crimson Red & Softer Windowed Holes (`presets/title_drum_2026-12-16_10-06.json`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`):**
   - Replaced all 37 pinkish `(239, 68, 68)` red cells in Title Drum with pure deep red `(255, 0, 0)` (zero green/blue wash).

@@ -58,7 +58,9 @@ const EFFECT_CATEGORIES = [
 
 const EFFECT_CATALOG = [
     // --- Float 1: Title Drum & Casey Jr. ---
-    { id: 'drum_spin',      cat: 'float1',   icon: '🥁', short: 'Drum & Tires',   label: '🥁 Drum Rim & Tire Spin',            desc: 'Clockwise chase around the Title Drum circle & synchronized spinning tires, bright warm-yellow drum backlights, dimmed accents.' },
+    { id: 'drum_spin',           cat: 'float1',   icon: '🥁', short: 'Drum Rim Chase',    label: '🥁 Drum Rim Marquee Chase',        desc: 'Clockwise marquee chase around the Title Drum circle only, bright warm-yellow backlights, steady dimmed car & tires.' },
+    { id: 'drum_tires_spin',     cat: 'float1',   icon: '🛞', short: 'Spinning Tires',    label: '🛞 Title Drum Spinning Tires',     desc: 'Clockwise spinning golden-yellow tires on the front & rear wheels while the drum & car stay steady.' },
+    { id: 'drum_curtain_reveal', cat: 'float1',   icon: '🎭', short: 'Drum Curtain',      label: '🎭 Drum Center Curtain Reveal',    desc: 'Dim car & drum baseline; bright golden-yellow center curtain sweeps outward to reveal the Main Street Electrical Parade lettering.' },
     { id: 'train_smoke',    cat: 'float1',   icon: '🚂', short: 'Train Smoke',    label: '🚂💨 Casey Jr. Smokestack Smoke',    desc: 'Dims Casey Jr.\'s body while billowing rising, expanding white steam puffs out of the smokestack & up into the shoulder fairy lights.' },
     { id: 'piston_chug',    cat: 'float1',   icon: '🚂', short: 'Piston Chug',    label: '🚂 Locomotive Piston Chug',          desc: '4-beat steam-engine chug surging along the costume.' },
 
@@ -3123,36 +3125,6 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // Two 3x4 tire zones (both 4 windows AND surrounding tire backlights) rotating clockwise
-                // in exact angular lockstep with the drum rim (2 windows + adjacent backlights lit at any time)
-                const inLeftTire  = (row >= 11 && row <= 14 && col >= 0 && col <= 2);
-                const inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
-                if (inLeftTire || inRightTire) {
-                    const cCenter = inLeftTire ? 1.0 : 14.0;
-                    const dr = row - 12.5;
-                    const dc = col - cCenter;
-                    // Clockwise polar angle [0..1) starting from 12 o'clock
-                    const cellAngleP = ((Math.atan2(dc, -dr) / (Math.PI * 2)) % 1 + 1) % 1;
-                    const dP = ((rotP - cellAngleP) % 1 + 1) % 1; // 0..1 behind leading edge
-                    let tireAmt = 0;
-                    if (dP > 0.93) {
-                        tireAmt = (dP - 0.93) / 0.07;
-                    } else if (dP < 0.38) {
-                        tireAmt = 1.0;
-                    } else if (dP < 0.54) {
-                        tireAmt = Math.pow(1.0 - (dP - 0.38) / 0.16, 1.4);
-                    }
-                    const isBacklight = (cell && cell.role !== 'window');
-                    const intensity = isBacklight ? (0.16 + 0.84 * tireAmt) : (0.20 + 0.80 * tireAmt);
-                    const hot = Math.max(0, (tireAmt - 0.50) / 0.50);
-                    return {
-                        r: 255,
-                        g: Math.min(255, Math.round((isBacklight ? 212 : 196) + 18 * hot)),
-                        b: Math.min(255, Math.round((isBacklight ? 16 : 10) + 18 * hot)),
-                        intensity
-                    };
-                }
-
                 // Backlights behind the drum ("Main Street Electrical Parade") & all other backlighting areas:
                 // lit in a rich golden yellow and fairly bright
                 if (cell && cell.role !== 'window') {
@@ -3194,8 +3166,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     };
                 }
 
-                // Dim all other non-drum, non-tire windowed lights in warm golden yellow while the drum & tires rotate
-                return { r: 255, g: 188, b: 14, intensity: 0.48 };
+                // Dim all other non-drum windowed lights (including tires) while only the drum marquee chases
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.38 };
             }
 
             // Fallback for non-matrix LED string mode
@@ -3203,6 +3175,116 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const d = ((headPos - normPos) % 1 + 1) % 1;
             const chaseAmt = d < 0.33 ? Math.pow(1.0 - d / 0.33, 1.4) : 0;
             return { r: 255, g: 196, b: 14, intensity: 0.30 + 0.70 * chaseAmt };
+        }
+        case 'drum_tires_spin': {
+            const revMs = Math.max(650, beatMs * 2.4);
+            const rawP = (((timeMs % revMs) + revMs) % revMs) / revMs;
+            const rotP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const head = Math.floor(rawP * 25) % 25;
+                const d = (dir >= 0) ? ((step - head + 25) % 25) : ((head - step + 25) % 25);
+                return { r: 255, g: 196, b: 12, intensity: (d < 6) ? 1.0 : 0.23 };
+            }
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                let row, col;
+                if (cell) { row = cell.row; col = cell.col; }
+                else {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    row = Math.floor(mIdx / 16.0);
+                    col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                }
+                const inLeftTire  = (row >= 11 && row <= 14 && col >= 0 && col <= 2);
+                const inRightTire = (row >= 11 && row <= 14 && col >= 13 && col <= 15);
+                if (inLeftTire || inRightTire) {
+                    const cCenter = inLeftTire ? 1.0 : 14.0;
+                    const cellAngleP = ((Math.atan2(col - cCenter, -(row - 12.5)) / (Math.PI * 2)) % 1 + 1) % 1;
+                    const dP = ((rotP - cellAngleP) % 1 + 1) % 1;
+                    let tireAmt = 0;
+                    if (dP > 0.93) tireAmt = (dP - 0.93) / 0.07;
+                    else if (dP < 0.38) tireAmt = 1.0;
+                    else if (dP < 0.54) tireAmt = Math.pow(1.0 - (dP - 0.38) / 0.16, 1.4);
+                    const hot = Math.max(0, (tireAmt - 0.50) / 0.50);
+                    return {
+                        r: 255,
+                        g: Math.min(255, Math.round(200 + 22 * hot)),
+                        b: Math.min(255, Math.round(12 + 20 * hot)),
+                        intensity: 0.16 + 0.84 * tireAmt
+                    };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.54 };
+            }
+            return { r: 255, g: 196, b: 14, intensity: 0.54 };
+        }
+        case 'drum_curtain_reveal': {
+            const cycleMs = Math.max(2600, beatMs * 7);
+            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            let revealPos = 0.0;
+            let fadeAmt = 1.0;
+            if (p < 0.55) {
+                revealPos = p / 0.55;
+            } else if (p < 0.85) {
+                revealPos = 1.05;
+            } else {
+                revealPos = 1.05;
+                fadeAmt = 1.0 - (p - 0.85) / 0.15;
+            }
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            if (isFairy) {
+                const swell = (p < 0.55) ? (p / 0.55) : ((p < 0.85) ? 1.0 : (1.0 - (p - 0.85) / 0.15));
+                return { r: 255, g: 196, b: 12, intensity: 0.19 + 0.43 * swell };
+            }
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix) {
+                let cell = null;
+                if (typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        const activeCells = [...btfMatrix16x16Cells.filter(c => c.role === 'window'), ...btfMatrix16x16Cells.filter(c => c.role === 'backlight')];
+                        cell = activeCells[index] || null;
+                    }
+                }
+                let row = 8, col = 8;
+                if (cell) { row = cell.row; col = cell.col; }
+                const dr = row - 8.5;
+                const dc = col - 8.0;
+                if ((dr * dr + dc * dc) <= 18.5) {
+                    const distNorm = Math.abs(dc) / 4.2;
+                    let rev = 0.0;
+                    if (distNorm <= revealPos) {
+                        rev = Math.min(1.0, (revealPos - distNorm) / 0.18) * fadeAmt;
+                    }
+                    const edgeSpark = (Math.abs(distNorm - revealPos) < 0.16 && p < 0.55) ? (1.0 - Math.abs(distNorm - revealPos) / 0.16) : 0.0;
+                    const bri = 0.17 + 0.83 * Math.max(rev, edgeSpark);
+                    return {
+                        r: 255,
+                        g: Math.min(255, Math.round(198 + 35 * edgeSpark)),
+                        b: Math.min(255, Math.round(8 + 95 * edgeSpark)),
+                        intensity: bri,
+                        backlightBoost: 4.0
+                    };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
+            }
+            return { r: 255, g: 198, b: 12, intensity: 0.35 };
         }
         case 'turtle_flash': {
             // Vintage 1972 MSEP incandescent toggle: slow alternation between ALL Blue & ALL Green LEDs (windowed + backlit)
@@ -8323,7 +8405,7 @@ function renderSingleShirtView(timeMs) {
 // 7-SHIRT FLEET PARADE VIEW & PRESET MANAGER (NATURAL ATHLETIC PROPORTIONS)
 // ============================================================================
 const DEFAULT_FLEET_ROSTER = [
-    { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:title_drum_2026-12-16_10-06.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
+    { slot: 0, num: "01", icon: "🥁", fullName: "Title Drum (Front) / Casey Jr. (Back)", name: "Drum / Train", tag: "DRUM + TRAIN", color: "#ffb703", accent: "Gold", role: "👑 Fleet Leader (Broadcast)", preset: "server:title_drum_2026-12-16_10-18.json", defaultGraphic: "title_drum", backPreset: "server:casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json", backDefaultGraphic: "casey_jr_train", backName: "Casey Jr. Train" },
     { slot: 1, num: "02", icon: "🪲", fullName: "Lightning Bug", name: "Lightning Bug", tag: "LIGHTNING BUG", color: "#aaff00", accent: "Chartreuse", role: "📡 Follower Float", preset: "server:lightning_bug_2026-12-16_01-47.json", defaultGraphic: "lightningbug_transparent" },
     { slot: 2, num: "03", icon: "🐢", fullName: "The Spinning Turtle", name: "The Turtle", tag: "TURTLE", color: "#2ec4b6", accent: "Teal", role: "📡 Follower Float", preset: "server:spinning_turtle_100_led_vibrant_preset_large_100led_2026-12-05_14-33.json", defaultGraphic: "spinning_turtle" },
     { slot: 3, num: "04", icon: "🐌", fullName: "The Spinning Snail", name: "The Snail", tag: "SNAIL", color: "#ff007f", accent: "Pink", role: "📡 Follower Float", preset: "server:spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json", defaultGraphic: "spinning_snail" },
@@ -26155,7 +26237,7 @@ async function loadGraphicPreset(type) {
     if (resetBtn) resetBtn.style.display = (type === 'builtin_dragon' || type === 'petes_dragon' || type === 'petes_dragon_transparent') ? 'none' : 'block';
 
     const presetFileMap = {
-        'title_drum': 'title_drum_2026-12-16_10-06.json',
+        'title_drum': 'title_drum_2026-12-16_10-18.json',
         'casey_jr_train': 'casey_jr_locomotive_100_led_vibrant_preset_large_100led_2026-12-03_20-43.json',
         'lightningbug_transparent': 'lightning_bug_2026-12-16_01-47.json',
         'lightning_bug': 'lightning_bug_2026-12-16_01-47.json',
