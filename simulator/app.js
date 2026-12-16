@@ -3961,25 +3961,25 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                const fCycleMs = Math.max(1400, beatMs * 4.5);
-                // Organic staggered firefly lantern bloom per bulb
+                const fCycleMs = Math.max(4500, beatMs * 11.0);
+                // Slow organic firefly bloom over dim red resting bulbs
                 const seed = ((index * 37 + step * 19) % 100) / 100.0;
                 const localP = (((timeMs / fCycleMs) + seed) % 1 + 1) % 1;
                 let glow = 0;
-                if (localP < 0.08) {
-                    glow = localP / 0.08;
-                } else if (localP < 0.34) {
-                    glow = Math.pow(1.0 - (localP - 0.08) / 0.26, 1.8);
+                if (localP < 0.10) {
+                    glow = localP / 0.10;
+                } else if (localP < 0.30) {
+                    glow = Math.pow(1.0 - (localP - 0.10) / 0.20, 1.6);
                 }
                 if (glow > 0.04) {
                     return {
-                        r: Math.round(210 + 45 * glow),
-                        g: Math.round(240 + 15 * glow),
-                        b: Math.round(45 + 90 * glow * glow),
-                        intensity: 0.14 + 0.86 * glow
+                        r: Math.round(165 + 90 * glow),
+                        g: 255,
+                        b: Math.round(50 + 155 * glow * glow),
+                        intensity: 0.12 + 0.88 * glow
                     };
                 }
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+                return { r: 95, g: 0, b: 0, intensity: 1.0 };
             }
 
             let row = 8, col = 8;
@@ -4020,7 +4020,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const b = Math.min(255, Math.round(baseB + 115 * hot));
                 return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
             }
-            // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at ~68% of Photo Mode so yellow/green/blue all show cleanly!
+            // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at ~68% of Photo Mode; preserve true yellow!
+            if (baseR > 200 && baseG > 150 && baseB < 60) {
+                return { r: 210, g: 255, b: 0, intensity: 0.68 };
+            }
             return { r: baseR, g: baseG, b: baseB, intensity: 0.68 };
         }
         case 'bug_propeller_flutter': {

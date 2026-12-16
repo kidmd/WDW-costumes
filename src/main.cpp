@@ -2479,8 +2479,12 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[i] = CRGB(rr, gg, bb);
             } else {
                 // Keep the rest of the bug 100% STEADY (no pulsing/dipping) at a clearly visible dim level (~68% of Photo Mode)
-                // so the yellow body, green legs, and blue wing all show cleanly while the glowing tail pops!
+                // Compensate yellow body cells so TypicalLEDStrip green attenuation doesn't shift dim yellow toward red!
                 CRGB c = baseColor;
+                if (c.r > 200 && c.g > 150 && c.b < 60) {
+                    c.r = 210;
+                    c.g = 255;
+                }
                 c.nscale8_video(174);
                 leds[i] = c;
             }
@@ -3191,7 +3195,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
         }
     } else if ((effId == 55 || effId == 58) && NUM_LEDS >= 562) {
         // Lightning Bug Drifting Firefly Swarm on fairy strands
-        uint32_t fCycleMs = max((uint32_t)1400, (uint32_t)((beatMs * 45UL) / 10UL));
+        // Slow, peaceful firefly cadence (~5.5s cycle on effId 55) over dim red resting bulbs with greenish-white flashes
+        uint32_t fCycleMs = (effId == 55)
+            ? max((uint32_t)4500, (uint32_t)((beatMs * 110UL) / 10UL))
+            : max((uint32_t)1400, (uint32_t)((beatMs * 45UL) / 10UL));
         for (int offset = 0; offset < 25; offset++) {
             for (int s = 0; s < 2; s++) {
                 int idx = (s == 0) ? (256 + offset) : (537 + offset);
@@ -3201,15 +3208,32 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 float seed = (float)((idx * 37 + st * 19) % 100) / 100.0f;
                 float localP = fmodf(((float)elapsed / (float)fCycleMs) + seed, 1.0f);
                 float glow = 0.0f;
-                if (localP < 0.08f) glow = localP / 0.08f;
-                else if (localP < 0.34f) glow = powf(1.0f - (localP - 0.08f) / 0.26f, 1.8f);
+                if (effId == 55) {
+                    // Slow organic firefly bloom: gentle 10% warm-up, dreamy 20% linger & fade, 70% peaceful dim-red rest
+                    if (localP < 0.10f) glow = localP / 0.10f;
+                    else if (localP < 0.30f) glow = powf(1.0f - (localP - 0.10f) / 0.20f, 1.6f);
+                } else {
+                    if (localP < 0.08f) glow = localP / 0.08f;
+                    else if (localP < 0.34f) glow = powf(1.0f - (localP - 0.08f) / 0.26f, 1.8f);
+                }
                 CRGB fc;
                 if (glow > 0.04f) {
-                    float inten = 0.15f + 0.85f * glow;
-                    fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
+                    if (effId == 55) {
+                        // Bright greenish-white firefly glow smoothly rising from dim red
+                        float inten = 0.12f + 0.88f * glow;
+                        fc = CRGB((uint8_t)((165.0f + 90.0f * glow) * inten), (uint8_t)(255.0f * inten), (uint8_t)((50.0f + 155.0f * glow * glow) * inten));
+                    } else {
+                        float inten = 0.15f + 0.85f * glow;
+                        fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
+                    }
                 } else {
-                    fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                    fc.nscale8_video(38);
+                    if (effId == 55) {
+                        // Clearly visible dim red resting firefly backdrop
+                        fc = CRGB(44, 0, 0);
+                    } else {
+                        fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                        fc.nscale8_video(38);
+                    }
                 }
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 leds[idx] = fc;
