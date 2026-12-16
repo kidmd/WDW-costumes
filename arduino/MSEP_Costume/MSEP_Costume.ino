@@ -1047,7 +1047,9 @@ void renderCorralStandby(uint32_t t) {
 #endif
             // Prevent WS2812B green/red shift on dim yellow cells:
             // Bare windowed holes need warm golden-yellow (R>G), while backlit PLA cells need extra green (G>R).
-            if (c.r > 200 && c.g > 150 && c.b < 60) {
+            if (myFloatNumber == 8) {
+                c.nscale8_video(12); // Ultra-low-power ~5% midnight glow on Mickey's white/yellow/red cells
+            } else if (c.r > 200 && c.g > 150 && c.b < 60) {
                 if (i < winCount) {
                     c = CRGB(255, 165, 0);
                     c.nscale8_video(42); // Very dim true golden-yellow on bare windowed LEDs
@@ -2794,7 +2796,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 // Keep the rest of the bug 100% STEADY (no flashing) at a dimmer ~45% level so the glowing tail stands out!
                 // Compensate yellow body cells (R=180, G=255) so TypicalLEDStrip green attenuation keeps dim yellow true yellow.
                 CRGB c = baseColor;
-                if (c.r > 200 && c.g > 150 && c.b < 60) {
+                if (myFloatNumber == 8) {
+                c.nscale8_video(12); // Ultra-low-power ~5% midnight glow on Mickey's white/yellow/red cells
+            } else if (c.r > 200 && c.g > 150 && c.b < 60) {
                     c.r = 180;
                     c.g = 255;
                 }
@@ -4073,9 +4077,9 @@ void renderAmbientFallback(uint32_t now) {
             leds[i] = CRGB::Black; // Keep Pirate Ship ocean water strictly OFF in baseline mode
         } else {
             if (myFloatNumber == 8) {
-                uint32_t tick = now / 140;
+                uint32_t tick = now / 180;
                 uint8_t h = catalogHash8((uint32_t)i * 37U + tick * 101U);
-                if (!(baseColor == CRGB(0, 0, 0)) && h > 245) {
+                if (!(baseColor == CRGB(0, 0, 0)) && h > 251) {
                     leds[i] = CRGB(255, 255, 255);
                 } else {
                     baseColor.nscale8_video(135); // Calm ~53% baseline so white sparkles pop cleanly on white/red/yellow cells
