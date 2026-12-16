@@ -34045,7 +34045,7 @@ async function quickSaveFleetShow() {
     const stamp = formatSaveDateTimeStamp();
     const saveName = `Fleet Show ${stamp}`;
     return await saveActiveFleetShow(saveName, true, {
-        archivePreviousShows: true
+        archivePreviousShows: false
     });
 }
 window.quickSaveFleetShow = quickSaveFleetShow;
