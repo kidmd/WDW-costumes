@@ -93,6 +93,11 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Guarded Undefined `COSTUME_PATTERN_*` Macros in `renderAmbientFallback()`
+- **Preprocessor Guard Fix (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_mickey_camera.bin`):**
+  - Guarded all 22 `AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_*` preprocessor checks with `defined(COSTUME_PATTERN_*)` so undefined pattern macros no longer evaluate to `0` and hijack `AMBIENT_FALLBACK_PATTERN 0` (`COSTUME_PATTERN_STEADY_SPARKLE`) with `COSTUME_PATTERN_COMET`.
+  - Rebuilt `firmware/firmware_mickey_camera.bin` (`858,784` bytes) with true quiet slow-sparkle baseline between the `20–30s` `mickey_photo_shoot` and `50–60s` `mickey_paparazzi` cues.
+
 ### December 16, 2026 - Full 7-Float ROM Rebuild with EPCOT 10K Grand Processional (30s)
 - **Built-In Fleet Show & Firmware Rebuild (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`..`firmware_float7.bin`):**
   - Baked `presets/fleet_shows/epcot_grand_processional_30s.json` into `render30sFleetRoutine(uint32_t elapsedMs)` across both `src/main.cpp` and `arduino/MSEP_Costume/MSEP_Costume.ino` (with a forward declaration for `renderFleetBuildingBlock`).

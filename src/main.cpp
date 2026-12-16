@@ -3721,19 +3721,19 @@ void renderAmbientFallback(uint32_t now) {
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
     int activeCount = isCurrentFloatMatrix16x16() ? getMatrixActiveLedCount() : FRONT_LEDS;
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
+#if defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_BREATHING_GLOW) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
     uint8_t breath = beatsin8(COSTUME_SPEED_BPM / 2, 40, 255);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COMET)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_COMET) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COMET)
     uint32_t passMs = max((uint32_t)900, (uint32_t)(beatMs * 3 / 2));
     uint8_t cometHead = (uint8_t)(((uint64_t)now * FRONT_LEDS / passMs) % FRONT_LEDS);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_SCANNER)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_SCANNER) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_SCANNER)
     uint8_t scanPos = beatsin8(COSTUME_SPEED_BPM / 2, 0, FRONT_LEDS - 1);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COLOR_WIPE)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_COLOR_WIPE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COLOR_WIPE)
     uint32_t wipeCycle = now % (beatMs * 4);
     float wipeProg = (float)wipeCycle / (float)(beatMs * 4);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PISTON_CHUG)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_PISTON_CHUG) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PISTON_CHUG)
     uint8_t chugStep = ((now / max((uint32_t)20, beatMs / 2)) % 4);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FLASHLIGHT)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_FLASHLIGHT) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FLASHLIGHT)
     uint32_t speedTime = (uint64_t)now * COSTUME_SPEED_BPM / 60;
     uint8_t roamWarp = (uint8_t)(speedTime / 8);
 #if defined(COSTUME_AMBIENT_DIRECTION) && (COSTUME_AMBIENT_DIRECTION < 0)
@@ -3742,7 +3742,7 @@ void renderAmbientFallback(uint32_t now) {
     uint8_t roamX = 128 + ((int8_t)(sin8(roamWarp * 2) - 128) * 85 / 128) + ((int8_t)(sin8(roamWarp * 5) - 128) * 35 / 128);
 #endif
     uint8_t roamY = 128 + ((int8_t)(cos8(roamWarp * 2) - 128) * 80 / 128) + ((int8_t)(sin8(roamWarp * 4) - 128) * 40 / 128);
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MOUSE_SCAMPER)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_MOUSE_SCAMPER) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MOUSE_SCAMPER)
     uint32_t scamperPassMs = max((uint32_t)700, (uint32_t)(beatMs * 3 / 2));
     uint8_t tCurr = (uint8_t)(((uint64_t)now * 256 / scamperPassMs) * 2);
 #if defined(COSTUME_AMBIENT_DIRECTION) && (COSTUME_AMBIENT_DIRECTION < 0)
@@ -3782,7 +3782,7 @@ void renderAmbientFallback(uint32_t now) {
         int effIdx = i;
 #endif
 
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PHOTO_MODE)
+#if defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_PHOTO_MODE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PHOTO_MODE)
         leds[i] = baseColor;
         if (myFloatNumber == 5 && isCurrentFloatMatrix16x16()) {
             matrixBacklightScaleOverride = 242;
@@ -3804,13 +3804,13 @@ void renderAmbientFallback(uint32_t now) {
                 }
             }
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_BREATHING_GLOW) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_BREATHING_GLOW)
         baseColor.nscale8_video(breath);
         leds[i] = baseColor;
         if (COSTUME_SPARKLE_RATE > 0 && random16(10000) < (uint16_t)(COSTUME_SPARKLE_RATE * 100)) {
             leds[i] = getSparkleColor();
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COMET)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_COMET) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COMET)
         int dist = (cometHead - effIdx + FRONT_LEDS) % FRONT_LEDS;
         if (dist < 18) {
             uint8_t fade = 255 - (dist * 14);
@@ -3823,7 +3823,7 @@ void renderAmbientFallback(uint32_t now) {
             dim.nscale8_video(20);
             leds[i] = dim;
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_SCANNER)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_SCANNER) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_SCANNER)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t ledX = pgm_read_byte(&SPATIAL_X_BYTE[i]);
         uint8_t scanPos = beatsin8(COSTUME_SPEED_BPM / 2, 10, 245);
@@ -3853,7 +3853,7 @@ void renderAmbientFallback(uint32_t now) {
             leds[i] = dim;
         }
 #endif
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COLOR_WIPE)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_COLOR_WIPE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_COLOR_WIPE)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t effRank = pgm_read_byte(&SPATIAL_RANK_Y[i]);
 #if defined(COSTUME_AMBIENT_DIRECTION) && (COSTUME_AMBIENT_DIRECTION < 0)
@@ -3873,7 +3873,7 @@ void renderAmbientFallback(uint32_t now) {
         } else {
             leds[i] = CRGB::Black;
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PIXIE_DUST)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_PIXIE_DUST) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PIXIE_DUST)
         uint8_t wave = beatsin8(COSTUME_SPEED_BPM / 4, 80, 210, 0, i * 4);
         baseColor.nscale8_video(wave);
         uint16_t sparkleThreshold = map(COSTUME_SPEED_BPM, 20, 180, 6, 28);
@@ -3882,7 +3882,7 @@ void renderAmbientFallback(uint32_t now) {
         } else {
             leds[i] = baseColor;
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FILAMENT_GLOW)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_FILAMENT_GLOW) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FILAMENT_GLOW)
         uint32_t speedTime = (uint64_t)now * COSTUME_SPEED_BPM / 60;
         uint8_t drift = inoise8(i * 40, speedTime / 16);
         uint8_t bright = map(drift, 0, 255, 170, 255);
@@ -3892,7 +3892,7 @@ void renderAmbientFallback(uint32_t now) {
         baseColor.b = qsub8(baseColor.b, 35);
 #endif
         leds[i] = baseColor;
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_CANDLE_FLICKER)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_CANDLE_FLICKER) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_CANDLE_FLICKER)
         uint32_t speedTime = (uint64_t)now * COSTUME_SPEED_BPM / 60;
         uint8_t flick = inoise8(i * 35, speedTime / 18);
         uint8_t bright = map(flick, 0, 255, 110, 255);
@@ -3903,7 +3903,7 @@ void renderAmbientFallback(uint32_t now) {
 #endif
         flame.nscale8_video(bright);
         leds[i] = flame;
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_TIDAL_RIPPLE)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_TIDAL_RIPPLE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_TIDAL_RIPPLE)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t rad = pgm_read_byte(&SPATIAL_RADIUS_BYTE[i]);
         uint8_t wave = beatsin8(COSTUME_SPEED_BPM / 2, 40, 255, 0, rad);
@@ -3914,14 +3914,14 @@ void renderAmbientFallback(uint32_t now) {
         baseColor.nscale8_video(wave);
         leds[i] = baseColor;
 #endif
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PISTON_CHUG)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_PISTON_CHUG) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_PISTON_CHUG)
         if (chugStep == 0 || chugStep == 2) {
             leds[i] = baseColor + CRGB(70, 70, 70);
         } else {
             baseColor.nscale8_video(60);
             leds[i] = baseColor;
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_RAINBOW_CYCLE)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_RAINBOW_CYCLE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_RAINBOW_CYCLE)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t ledX = pgm_read_byte(&SPATIAL_X_BYTE[i]);
         uint8_t ledY = pgm_read_byte(&SPATIAL_Y_BYTE[i]);
@@ -3947,7 +3947,7 @@ void renderAmbientFallback(uint32_t now) {
         leds[i] = CHSV(hueOffset + spatialPos, 240, 255);
 #endif
 #endif
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MARQUEE)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_MARQUEE) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MARQUEE)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t effRank = pgm_read_byte(&SPATIAL_RANK_Y[i]);
 #else
@@ -3963,7 +3963,7 @@ void renderAmbientFallback(uint32_t now) {
         } else {
             leds[i] = CRGB(15, 12, 5);
         }
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FLASHLIGHT)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_FLASHLIGHT) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_FLASHLIGHT)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t ledX = pgm_read_byte(&SPATIAL_X_BYTE[i]);
         uint8_t ledY = pgm_read_byte(&SPATIAL_Y_BYTE[i]);
@@ -3995,7 +3995,7 @@ void renderAmbientFallback(uint32_t now) {
             leds[i] = dim;
         }
 #endif
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MOUSE_SCAMPER)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_MOUSE_SCAMPER) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_MOUSE_SCAMPER)
 #if defined(HAS_SPATIAL_METRICS) && HAS_SPATIAL_METRICS
         uint8_t ledX = pgm_read_byte(&SPATIAL_X_BYTE[i]);
         uint8_t ledY = pgm_read_byte(&SPATIAL_Y_BYTE[i]);
@@ -4045,7 +4045,7 @@ void renderAmbientFallback(uint32_t now) {
             leds[i] = dim;
         }
 #endif
-#elif defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_OFF)
+#elif defined(AMBIENT_FALLBACK_PATTERN) && defined(COSTUME_PATTERN_OFF) && (AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_OFF)
         leds[i] = CRGB::Black;
 #else
         // Default: Steady Sparkle – artwork colors with occasional starlight (skip OFF rgb(0,0,0) sky/ocean windows)
