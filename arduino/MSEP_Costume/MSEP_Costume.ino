@@ -436,8 +436,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
             uint16_t activeBackBpm = 120;
             uint32_t nowBack = millis();
 #if defined(HAS_FLOAT1_BACK_SOLO_CUES) && HAS_FLOAT1_BACK_SOLO_CUES
+            uint32_t bCueStartMs = 0;
+            extern uint32_t autonomousShowStartTime;
             if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
-                extern uint32_t autonomousShowStartTime;
                 uint32_t bOrigin = (autonomousShowStartTime > 0) ? autonomousShowStartTime : nowBack;
                 uint32_t bSeqTime = (nowBack - bOrigin) % (uint32_t)FLOAT1_BACK_SOLO_LOOP_MS;
                 int bCues = min(16, (int)FLOAT1_BACK_SOLO_CUE_COUNT);
@@ -447,15 +448,21 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                     if (bSeqTime >= sMs && bSeqTime < eMs) {
                         activeBackEff = pgm_read_byte(&FLOAT1_BACK_SOLO_CUES[c].effect);
                         activeBackBpm = pgm_read_word(&FLOAT1_BACK_SOLO_CUES[c].speedBpm);
+                        bCueStartMs = sMs;
                         break;
                     }
                 }
             }
+            uint32_t bElapsed = (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE)
+                ? (((nowBack - ((autonomousShowStartTime > 0) ? autonomousShowStartTime : nowBack)) % (uint32_t)FLOAT1_BACK_SOLO_LOOP_MS) - bCueStartMs)
+                : nowBack;
+#else
+            uint32_t bElapsed = nowBack;
 #endif
             bool isArtworkBackMode = (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC || currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE || currentStandaloneMode == SHOW_MODE_CORRAL_STANDBY);
             uint32_t bBeatMs = 60000UL / max((uint16_t)20, activeBackBpm);
-            uint32_t bCycleMs = max((uint32_t)3200, (uint32_t)(bBeatMs * 8UL));
-            uint16_t bP1000 = (uint16_t)(((nowBack % bCycleMs) * 1000UL) / bCycleMs);
+            uint32_t bCycleMs = max((uint32_t)3600, (uint32_t)(bBeatMs * 8UL));
+            uint16_t bP1000 = (uint16_t)(((bElapsed % bCycleMs) * 1000UL) / bCycleMs);
             for (int j = 0; j < FLOAT1_BACK_MATRIX_ACTIVE_COUNT; j++) {
                 uint8_t bPhys = pgm_read_byte(&FLOAT1_BACK_MATRIX_INDICES[j]);
                 if ((281 + (int)bPhys) >= MAX_LEDS_CAPACITY) continue;
@@ -465,7 +472,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 CRGB cb;
                 uint8_t bScale = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT) ? 128 : 64; // Independent of front panel's matrixBacklightScaleOverride!
                 if (activeBackEff == 45 && currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
-                    // Casey Jr. 3-Act Train Smoke (Boiler chugs -> Smokestack steam bolt -> Upper 14 Smoke Windows)
+                    // Casey Jr. 3-Act Train Smoke: starts dim -> Act 1 (3 Boiler chugs) -> Act 2 (Smokestack steam) -> Act 3 (Full consistent smoke cloud)
                     cb.r = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r);
                     cb.g = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].g);
                     cb.b = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].b);
@@ -476,41 +483,40 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         (bRow == 13 && bCol >= 7 && bCol <= 9)
                     );
                     if (inBoiler) {
-                        if (bP1000 < 440) {
+                        if (bP1000 >= 60 && bP1000 < 460) {
                             uint8_t bp = 0;
-                            if (bP1000 < 420) {
-                                uint8_t pIdx = (uint8_t)(bP1000 / 140);
-                                uint16_t s140 = bP1000 - pIdx * 140;
-                                bp = scale8(sin8((uint8_t)((s140 * 128UL) / 140UL)), (uint8_t)(184 + pIdx * 35));
+                            uint16_t chugT = bP1000 - 60;
+                            if (chugT < 390) {
+                                uint8_t pIdx = (uint8_t)(chugT / 130);
+                                uint16_t s130 = chugT - pIdx * 130;
+                                bp = scale8(sin8((uint8_t)((s130 * 128UL) / 130UL)), (uint8_t)(184 + pIdx * 35));
                             }
                             uint8_t hotG = (bp > 192) ? (uint8_t)(((uint16_t)(bp - 192) * 45) / 63) : 0;
                             cb = CRGB(255, hotG, 0);
                             cb.nscale8_video((uint8_t)(56 + ((uint16_t)bp * 199) / 255));
                         } else {
-                            cb.nscale8_video(112);
+                            cb.nscale8_video(96);
                         }
                     } else if (isSmokeWin) {
                         uint8_t smokeAmt = 0;
-                        if (bP1000 >= 500 && bP1000 <= 970) {
-                            uint16_t cp1000 = (uint16_t)(((uint32_t)(bP1000 - 500) * 1000UL) / 470UL);
-                            uint32_t puffIdx = nowBack / bCycleMs;
-                            uint8_t puffHash = (uint8_t)((puffIdx * 79UL + 23UL) & 0xFF);
-                            uint8_t speedScale = (uint8_t)(240 + (puffHash & 0x1F));
-                            uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)cp1000 * speedScale) >> 8) * 1000UL / 420));
-                            int16_t waveR10 = 15 - (int16_t)((19L * rise1000) / 1000);
+                        if (bP1000 >= 540 && bP1000 <= 960) {
+                            uint16_t cp1000 = (uint16_t)(((uint32_t)(bP1000 - 540) * 1000UL) / 420UL);
+                            // Deterministic, consistent rise from row 1 up into full row 0 cloud every cycle
+                            uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(cp1000 * 1000UL / 480UL));
+                            int16_t waveR10 = 14 - (int16_t)((16L * rise1000) / 1000);
                             int16_t dr = ((int16_t)bRow * 10 >= waveR10) ? ((int16_t)bRow * 10 - waveR10) : (waveR10 - (int16_t)bRow * 10);
-                            int32_t band10 = 9 + (int32_t)rise1000 * 12 / 1000;
+                            int32_t band10 = 12 + (int32_t)rise1000 * 14 / 1000;
                             int32_t band2 = band10 * band10 * 2;
                             uint8_t rowEnv = ((int32_t)dr * dr < band2) ? (uint8_t)max((int32_t)0, (int32_t)(255 - ((int32_t)dr * dr * 255L) / band2)) : 0;
-                            int16_t swayC10 = 106 + (int16_t)((4L * rise1000) / 1000) + (((int16_t)(puffHash & 0x0F) - 8) * (int16_t)rise1000) / 1000;
+                            int16_t swayC10 = 105 + (int16_t)((3L * rise1000) / 1000);
                             int16_t dc = (int16_t)bCol * 10 - swayC10;
-                            int32_t colBand = 20 + (int32_t)rise1000 * 48 / 1000;
+                            int32_t colBand = 24 + (int32_t)rise1000 * 44 / 1000;
                             int32_t colBand2 = colBand * colBand * 2;
                             uint8_t colEnv = ((int32_t)dc * dc < colBand2) ? (uint8_t)max((int32_t)0, (int32_t)(255 - ((int32_t)dc * dc * 255L) / colBand2)) : 0;
-                            uint8_t fadeIn = (cp1000 < 80) ? (uint8_t)((cp1000 * 255UL) / 80) : 255;
-                            uint8_t fadeOut = (uint8_t)(255 - ((uint32_t)cp1000 * cp1000 / 3921));
-                            uint8_t env = scale8(scale8(fadeIn, fadeOut), scale8(rowEnv, colEnv));
-                            smokeAmt = qadd8(env, env / 3);
+                            uint8_t fadeIn = (cp1000 < 120) ? (uint8_t)((cp1000 * 255UL) / 120) : 255;
+                            uint8_t fadeOut = (cp1000 > 680) ? (uint8_t)(255 - (((uint32_t)(cp1000 - 680) * 255UL) / 320UL)) : 255;
+                            uint8_t env = scale8(scale8(fadeIn, fadeOut), max(scale8(rowEnv, colEnv), (bRow == 0 && cp1000 >= 250) ? scale8(colEnv, 210) : (uint8_t)0));
+                            smokeAmt = qadd8(env, env / 4);
                             if (smokeAmt < 12) smokeAmt = 0;
                         }
                         uint8_t coolMix = (uint8_t)(255 - smokeAmt);
@@ -519,8 +525,8 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         bScale = 180;
                     } else if (bRow >= 1 && bRow <= 7 && bCol >= 9 && bCol <= 12) {
                         uint8_t sAmt = 0;
-                        if (bP1000 >= 400 && bP1000 <= 640) {
-                            uint16_t bolt1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(bP1000 - 400) * 1000UL) / 180UL));
+                        if (bP1000 >= 420 && bP1000 <= 640) {
+                            uint16_t bolt1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(bP1000 - 420) * 1000UL) / 170UL));
                             int16_t dR = (int16_t)bRow * 10 - (74 - (int16_t)((68L * bolt1000) / 1000));
                             if (dR >= -11 && dR <= 24) {
                                 int32_t denom = (dR < 0) ? 121L : 576L;
@@ -529,9 +535,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                             if (bP1000 > 560) sAmt = scale8(sAmt, (uint8_t)(((uint32_t)(640 - bP1000) * 255UL) / 80UL));
                         }
                         if (sAmt > 20) cb = blend(cb, CRGB(255, 255, 255), sAmt);
-                        else cb.nscale8_video(112);
+                        else cb.nscale8_video(96);
                     } else {
-                        cb.nscale8_video(112);
+                        cb.nscale8_video(96);
                     }
                 } else if (isArtworkBackMode) {
                     if (isSmokeWin) {
