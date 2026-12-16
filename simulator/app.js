@@ -2788,10 +2788,12 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const inAct1A = (bMs >= 100 && bMs < 2200);
             const inAct1B = (bMs >= 3100 && bMs < 5200);
             const inAct2  = (bMs >= 6100 && bMs < 8200);
-            const eSub    = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
-            const inEncoreBoiler = (bMs >= 11500 && bMs < 19900 && eSub < 1400);
-            const inEncoreCloud  = (bMs >= 11500 && bMs < 19900 && eSub >= 1400 && eSub <= 2750);
-            const inEncoreStack  = (bMs >= 11500 && bMs < 19900 && eSub >= 1200 && eSub <= 2000);
+            const eIdx    = (bMs >= 11500) ? Math.min(2, Math.floor((bMs - 11500) / 2800)) : 0;
+            const eSub    = (bMs >= 11500) ? ((eIdx < 2) ? ((bMs - 11500) % 2800) : (bMs - 17100)) : 0;
+            const eCloudEnd = (eIdx === 2) ? 2900 : 2750;
+            const inEncoreBoiler = (bMs >= 11500 && eSub < 1400);
+            const inEncoreCloud  = (bMs >= 11500 && eSub >= 1400 && eSub <= eCloudEnd);
+            const inEncoreStack  = (bMs >= 11500 && eSub >= 1200 && eSub <= 2000);
 
             if (isFairy) {
                 const physY = (typeof FAIRY_STRAND1_PHYS_Y !== 'undefined' && typeof FAIRY_STRAND2_PHYS_Y !== 'undefined')
@@ -2831,7 +2833,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     const bpE = Math.sin(((eSub % 700) / 700) * Math.PI);
                     fc = { r: 255, g: Math.round(bpE > 0.65 ? (bpE - 0.65) * 80 : 0), b: 0, intensity: 0.35 + 0.65 * bpE };
                 } else if (inEncoreCloud) {
-                    const waveYE = 260 - ((eSub - 1400) / 1350) * 300;
+                    const waveYE = 260 - ((eSub - 1400) / (eCloudEnd - 1400)) * 300;
                     const dy = Math.abs(physY - waveYE);
                     if (dy < 75) {
                         fc = { r: 235, g: 248, b: 255, intensity: Math.max(0.45, 1 - dy / 75) };
@@ -2916,7 +2918,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                             smokeAmt = puffEnv * colEnv * 0.58;
                         }
                     } else if ((bMs >= 8350 && bMs <= 10700) || inEncoreCloud) {
-                        const cp = inEncoreCloud ? ((eSub - 1400) / 1350) : ((bMs - 8350) / 2350);
+                        const cp = inEncoreCloud ? ((eSub - 1400) / (eCloudEnd - 1400)) : ((bMs - 8350) / 2350);
                         const riseT = Math.min(1.0, cp / 0.48);
                         const waveRow = 1.4 - 1.6 * riseT;
                         const band = 1.2 + 1.4 * riseT;
@@ -2925,7 +2927,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                         const colBand = 2.4 + 4.4 * riseT;
                         const colEnv = Math.max(0, 1 - Math.pow((col - swayCol) / colBand, 2));
                         const fadeIn = Math.min(1.0, cp / 0.12);
-                        const fadeOut = (cp > 0.68) ? Math.max(0, 1 - (cp - 0.68) / 0.32) : 1.0;
+                        const fadeStart = (inEncoreCloud && eIdx === 2) ? 0.52 : 0.68;
+                        const fadeOut = (cp > fadeStart) ? Math.max(0, 1 - (cp - fadeStart) / (1.0 - fadeStart)) : 1.0;
                         smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv * colEnv, (row === 0 && cp >= 0.24) ? colEnv * 0.86 : 0) * 1.25);
                     }
                     if (smokeAmt < 0.05) return { r: 0, g: 0, b: 0, intensity: 0 };

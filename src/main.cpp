@@ -497,8 +497,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         int16_t dCol10 = (int16_t)bCol * 10 - 80;
                         int32_t dist2 = (int32_t)dRow10 * dRow10 + (int32_t)dCol10 * dCol10;
                         uint8_t rNorm = (uint8_t)min((int32_t)255, (int32_t)((dist2 * 255L) / 900L));
-                        uint16_t eSub = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
-                        bool inEncoreBoiler = (bMs >= 11500 && bMs < 19900 && eSub < 1400);
+                        uint8_t eIdx = (bMs >= 11500) ? (uint8_t)min(2, (int)((bMs - 11500) / 2800)) : 0;
+                        uint16_t eSub = (bMs >= 11500) ? ((eIdx < 2) ? ((bMs - 11500) % 2800) : (bMs - 17100)) : 0;
+                        bool inEncoreBoiler = (bMs >= 11500 && eSub < 1400);
                         bool inAct1A = (bMs >= 100 && bMs < 2200);
                         bool inAct1B = (bMs >= 3100 && bMs < 5200);
                         if (inAct1A || inAct1B) {
@@ -538,8 +539,10 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         }
                     } else if (isSmokeWin) {
                         uint8_t smokeAmt = 0;
-                        uint16_t eSub = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
-                        bool inEncoreCloud = (bMs >= 11500 && bMs < 19900 && eSub >= 1400 && eSub <= 2750);
+                        uint8_t eIdx = (bMs >= 11500) ? (uint8_t)min(2, (int)((bMs - 11500) / 2800)) : 0;
+                        uint16_t eSub = (bMs >= 11500) ? ((eIdx < 2) ? ((bMs - 11500) % 2800) : (bMs - 17100)) : 0;
+                        uint16_t eCloudEnd = (eIdx == 2) ? 2900 : 2750;
+                        bool inEncoreCloud = (bMs >= 11500 && eSub >= 1400 && eSub <= eCloudEnd);
                         bool inAct1CloudB = (bMs >= 5150 && bMs <= 6000);
                         if (inAct1CloudB) {
                             // Act 1 Attempt 2: Halfway smoke attempt (row 1 only, moderate)
@@ -553,7 +556,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         } else if ((bMs >= 8350 && bMs <= 10700) || inEncoreCloud) {
                             // Act 3 or Encore Puff: Full deterministic rise from row 1 up into full row 0 cloud
                             uint16_t cp1000 = inEncoreCloud
-                                ? (uint16_t)(((uint32_t)(eSub - 1400) * 1000UL) / 1350UL)
+                                ? (uint16_t)(((uint32_t)(eSub - 1400) * 1000UL) / (eCloudEnd - 1400))
                                 : (uint16_t)(((uint32_t)(bMs - 8350) * 1000UL) / 2350UL);
                             uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(cp1000 * 1000UL / 480UL));
                             int16_t waveR10 = 14 - (int16_t)((16L * rise1000) / 1000);
@@ -567,7 +570,8 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                             int32_t colBand2 = colBand * colBand * 2;
                             uint8_t colEnv = ((int32_t)dc * dc < colBand2) ? (uint8_t)max((int32_t)0, (int32_t)(255 - ((int32_t)dc * dc * 255L) / colBand2)) : 0;
                             uint8_t fadeIn = (cp1000 < 120) ? (uint8_t)((cp1000 * 255UL) / 120) : 255;
-                            uint8_t fadeOut = (cp1000 > 680) ? (uint8_t)(255 - (((uint32_t)(cp1000 - 680) * 255UL) / 320UL)) : 255;
+                            uint16_t fadeStart = (inEncoreCloud && eIdx == 2) ? 520 : 680;
+                            uint8_t fadeOut = (cp1000 > fadeStart) ? (uint8_t)(255 - (((uint32_t)(cp1000 - fadeStart) * 255UL) / (1000UL - fadeStart))) : 255;
                             uint8_t env = scale8(scale8(fadeIn, fadeOut), max(scale8(rowEnv, colEnv), (bRow == 0 && cp1000 >= 240) ? scale8(colEnv, 220) : (uint8_t)0));
                             smokeAmt = qadd8(env, env / 4);
                             if (smokeAmt < 12) smokeAmt = 0;
@@ -578,8 +582,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         bScale = 180;
                     } else if (bRow >= 1 && bRow <= 7 && bCol >= 9 && bCol <= 12) {
                         uint8_t sAmt = 0;
-                        uint16_t eSub = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
-                        bool inEncoreStack = (bMs >= 11500 && bMs < 19900 && eSub >= 1200 && eSub <= 2000);
+                        uint8_t eIdx = (bMs >= 11500) ? (uint8_t)min(2, (int)((bMs - 11500) / 2800)) : 0;
+                        uint16_t eSub = (bMs >= 11500) ? ((eIdx < 2) ? ((bMs - 11500) % 2800) : (bMs - 17100)) : 0;
+                        bool inEncoreStack = (bMs >= 11500 && eSub >= 1200 && eSub <= 2000);
                         bool inAct1StackA = (bMs >= 1950 && bMs <= 2850);
                         bool inAct1StackB = (bMs >= 4950 && bMs <= 5850);
                         if (inAct1StackA) {
@@ -675,16 +680,18 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         uint16_t sub = (bMs - 6100) % 700;
                         bp2 = scale8(sin8((uint8_t)((sub * 128UL) / 700UL)), (uint8_t)(195 + pIdx * 30));
                     }
-                    uint16_t eSub = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
-                    bool inEncoreBoiler = (bMs >= 11500 && bMs < 19900 && eSub < 1400);
-                    bool inEncoreWave = (bMs >= 11500 && bMs < 19900 && eSub >= 1400 && eSub <= 2750);
+                    uint8_t eIdx = (bMs >= 11500) ? (uint8_t)min(2, (int)((bMs - 11500) / 2800)) : 0;
+                    uint16_t eSub = (bMs >= 11500) ? ((eIdx < 2) ? ((bMs - 11500) % 2800) : (bMs - 17100)) : 0;
+                    uint16_t eCloudEnd = (eIdx == 2) ? 2900 : 2750;
+                    bool inEncoreBoiler = (bMs >= 11500 && eSub < 1400);
+                    bool inEncoreWave = (bMs >= 11500 && eSub >= 1400 && eSub <= eCloudEnd);
                     uint8_t bpEncore = inEncoreBoiler ? sin8((uint8_t)(((eSub % 700) * 128UL) / 700UL)) : 0;
                     bool inAct1WaveA = (bMs >= 2150 && bMs <= 3000);
                     bool inAct1WaveB = (bMs >= 5150 && bMs <= 6000);
                     int16_t waveY1A = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)(bMs - 2150)) * 75L) / 850L);
                     int16_t waveY1B = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)(bMs - 5150)) * 135L) / 850L);
                     int16_t waveY3 = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)bMs - (int32_t)8350) * 300L) / 2350L);
-                    int16_t waveYE = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)eSub - (int32_t)1400) * 300L) / 1350L);
+                    int16_t waveYE = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)eSub - (int32_t)1400) * 300L) / (int32_t)(eCloudEnd - 1400));
                     for (int offset = 0; offset < 25; offset++) {
                         for (int s = 0; s < 2; s++) {
                             if (s == 0 && offset < 13) continue;
