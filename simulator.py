@@ -365,6 +365,24 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
                         shutil.move(src, dst)
                         archived_files.append(fname)
 
+                # Keep presets/fleet_lineup.json on disk 100% synchronized with this newly saved active preset
+                slot_idx = preset_data.get("fleetSlot")
+                is_back = bool(preset_data.get("isBackView", False))
+                if slot_idx is not None and os.path.exists(lineup_path):
+                    try:
+                        with open(lineup_path, "r", encoding="utf-8") as lf:
+                            lineup_data = json.load(lf)
+                        for entry in lineup_data:
+                            if entry.get("slot") == int(slot_idx):
+                                if int(slot_idx) == 0 and is_back and "backPreset" in entry:
+                                    entry["backPreset"] = f"server:{safe_name}"
+                                else:
+                                    entry["preset"] = f"server:{safe_name}"
+                        with open(lineup_path, "w", encoding="utf-8") as lf:
+                            json.dump(lineup_data, lf, indent=2)
+                    except Exception:
+                        pass
+
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()

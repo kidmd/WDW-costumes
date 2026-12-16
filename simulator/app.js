@@ -3976,10 +3976,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                         r: Math.round(210 + 45 * glow),
                         g: Math.round(240 + 15 * glow),
                         b: Math.round(45 + 90 * glow * glow),
-                        intensity: 0.14 + 0.86 * glow
+                        intensity: 0.05 + 0.95 * glow
                     };
                 }
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.05 };
             }
 
             let row = 8, col = 8;
@@ -4008,7 +4008,11 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 tailPulse = Math.pow(1.0 - (p - 0.18) / 0.58, 1.7);
             }
 
-            const isTail = isMatrix ? (row >= 5 && row <= 14 && col <= 2) : (normPos < 0.25);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isTail = isMatrix
+                ? (!isGreenLed && !isBlueLed && row >= 5 && row <= 14 && (col <= 1 || (col === 2 && row <= 11)))
+                : (normPos < 0.25);
             if (isTail) {
                 const hot = Math.max(0, (tailPulse - 0.55) / 0.45);
                 const r = Math.min(255, Math.round(baseR + (255 - baseR) * hot * 0.7));
@@ -4016,8 +4020,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const b = Math.min(255, Math.round(baseB + 115 * hot));
                 return { r, g, b, intensity: 0.22 + 0.78 * tailPulse };
             }
-            // Gently dim body slightly as the tail flares so the glowing firefly bum pops dramatically
-            const bodyInten = 0.86 - 0.28 * tailPulse;
+            // Keep the rest of the bug (including green legs) at a low ambient level so the glowing tail pops!
+            const bodyInten = 0.22 - 0.06 * tailPulse;
             return { r: baseR, g: baseG, b: baseB, intensity: bodyInten };
         }
         case 'bug_propeller_flutter': {
@@ -4090,10 +4094,18 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
 
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             if (isFairy) {
+                // Groups of 3 vivid green footprints slowly marching around the outside, rest completely dark!
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                const isEvenGroup = (Math.floor(step / 3) % 2 === 0);
-                const active = (isEvenGroup === pairA) ? env : 0;
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.25 + 0.72 * active };
+                const isLeft = (index >= 537);
+                const loopPos = isLeft ? (25 + step) : step;
+                const marchStepMs = Math.max(260, beatMs * 0.8);
+                let head = Math.floor(timeMs / marchStepMs) % 50;
+                if (dir < 0) head = (50 - head) % 50;
+                const rel = (loopPos - head + 50) % 10;
+                if (rel < 3) {
+                    return { r: 10, g: 255, b: 35, intensity: 1.0 };
+                }
+                return { r: 0, g: 0, b: 0, intensity: 0.0 };
             }
 
             let row = 8, col = 8;
@@ -29447,7 +29459,10 @@ function buildLiveStreamPixelArray(timeMs) {
                 const col = computeLedColor(queryIdx, totalVirtual, timeMs, cell.color);
                 // Match firmware duplicateFrontToBack() duty cycle: 50% windowed (128/255), 25% backlight (64/255) with optional per-effect backlightBoost
                 const alpha = ((col.alpha !== undefined) ? Math.max(0, Math.min(1, col.alpha)) : 1.0) * photoBrightnessScale * showEffectScale;
-                const bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
+                let bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
+                if (cell.role === 'backlight' && activeSingleShirtRunnerSlot === 1 && cell.row <= 9 && cell.col <= 5 && cell.color && cell.color.b > 150 && cell.color.r < 100) {
+                    bBoost = Math.max(bBoost, 3.68); // Match firmware 235/255 (~92%) boost through dense blue wing PLA
+                }
                 const scale = Math.min(1.0, ((cell.role === 'backlight') ? (0.25 * bBoost) : 0.50) * alpha);
                 const base = (destOffset + mIdx) * 3;
                 flatRgb[base]     = Math.max(0, Math.min(255, Math.round((col.r || 0) * scale)));
@@ -33860,7 +33875,9 @@ async function quickSaveCurrentShirt() {
     return await saveCurrentProfile(saveName, true, {
         archivePreviousForFloat: true,
         previousFilename,
-        floatPrefix
+        floatPrefix,
+        fleetSlot: (currentGraphicType === 'mickey_camera') ? null : activeSingleShirtRunnerSlot,
+        isBackView: Boolean(isBackShirtView)
     });
 }
 window.quickSaveCurrentShirt = quickSaveCurrentShirt;

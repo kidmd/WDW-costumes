@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Lightning Bug Blue Wing Backlight Boost, Red/Yellow-Only Firefly Tail & Green Footprint March
+- **Lightning Bug Visual Tuning (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
+  - **Blue Wing Backlight Boost:** Boosted Float 2 backlit blue wing cells (`row <= 9, col <= 5`) to `235/255` (~92% duty cycle) in `duplicateFrontToBack()` and live streaming so the full blue wing glows vividly through dense blue PLA alongside the 4 blue windows.
+  - **Firefly Tail Glow (`bug_firefly_glow`, ID 55):** Strictly masked the pulsing tail to red & yellow tail cells only (excluding green leg cells `R12–R14 C02`), dimmed the rest of the bug (`16%–22%`), and dimmed non-flashing fairy fireflies (`5%`) so the glowing firefly tail pops dramatically.
+  - **Marching Green Footprints (`bug_march`, ID 57):** Replaced fairy cadence with groups of 3 vivid green LEDs (`CRGB(10, 255, 35)`) slowly marching around the 50-LED perimeter against complete darkness (`allowDarkFairyThisFrame`), resembling green footprints walking around the shirt.
+- **Disk-Synced `fleet_lineup.json` on Save (`simulator.py`, `simulator/app.js`):**
+  - Wired `/api/save_preset` to update `presets/fleet_lineup.json` directly on disk whenever **💾 Save Current Shirt** archives older versions, guaranteeing `build_fleet_binaries.py` always reads the latest saved preset.
+
 ### December 16, 2026 - Pirate Ship 65-Window / 133-Backlit Print Layout Activated & ROM Rebuilt
 - **Pirate Ship Single Source of Truth (`presets/pirate_ship_2026-12-16_00-46.json`, `presets/fleet_lineup.json`, `simulator/app.js`, `firmware/firmware_float5.bin`):**
   - Matched the 3D-printed `pirate_ship_medium_65win_133glow_2026-12-12_10-33` plate to its exact **65 Windowed + 133 Backlit** preset (`10-32`, with all 3 Pirate Ship Solo Show cues: `photo_mode`, `pirate_waves`, `pirate_cannon`), saved it as the single active Pirate Ship preset (`pirate_ship_2026-12-16_00-46.json`), archived all older Pirate Ship presets into `presets/archive/`, and rebuilt `firmware/firmware_float5.bin`.

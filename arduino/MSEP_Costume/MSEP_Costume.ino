@@ -329,10 +329,13 @@ inline uint8_t getMatrixPhysicalIndex(int i) {
 }
 
 static uint8_t matrixBacklightScaleOverride = 0; // 0 = default 64 (25% duty cycle), non-zero = per-frame effect boost (e.g. 168 = 66% for Pirate backlit waves)
+static bool allowDarkFairyThisFrame = false; // Set true by effects that intentionally black out unlit fairy LEDs (e.g. bug_march footprints)
 
 inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
     uint8_t activeBacklightScale = (matrixBacklightScaleOverride > 0) ? matrixBacklightScaleOverride : 64;
     matrixBacklightScaleOverride = 0;
+    bool keepDarkFairy = allowDarkFairyThisFrame;
+    allowDarkFairyThisFrame = false;
     if (isCurrentFloatMatrix16x16()) {
         CRGB tempActive[256];
         int activeCount = getMatrixActiveLedCount();
@@ -369,6 +372,14 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 scaleVal = isSparkle ? 192 : 64;
             } else if (i >= winCount) {
                 scaleVal = activeBacklightScale; // Default 25% duty cycle (64), or effect-boosted backlight (e.g. 168 for Pirate backlit waves)
+                // Float 2 (Lightning Bug): boost dense blue PLA wing backlit cells so the entire blue wing glows vividly alongside the 4 blue windows!
+                if (myFloatNumber == 2) {
+                    uint8_t mRow = physIdx / 16;
+                    uint8_t mCol = (mRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                    if (mRow <= 9 && mCol <= 5 && c.b >= 12 && c.b > (uint16_t)c.r + 6 && c.b > (uint16_t)c.g + 6) {
+                        scaleVal = 235;
+                    }
+                }
             }
             c.nscale8_video(scaleVal);
 #if !COMPILED_COLOR_ORDER_IS_GRB
@@ -473,11 +484,11 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
         } else {
             // Solo / Autonomous parade mode & Ambient fallback: preserve custom fairy animations or populate default triplets!
             for (int f = 0; f < 25; f++) {
-                CRGB rc = (preserveRenderedFairy && !(tempFairyRight[f] == CRGB(0,0,0)))
+                CRGB rc = (preserveRenderedFairy && (keepDarkFairy || !(tempFairyRight[f] == CRGB(0,0,0))))
                           ? tempFairyRight[f]
                           : getFloatFairyBulbColor(myFloatNumber, 1, f);
                 leds[256 + f] = toFairyWireColor(rc);
-                CRGB lc = (preserveRenderedFairy && !(tempFairyLeft[f] == CRGB(0,0,0)))
+                CRGB lc = (preserveRenderedFairy && (keepDarkFairy || !(tempFairyLeft[f] == CRGB(0,0,0))))
                           ? tempFairyLeft[f]
                           : getFloatFairyBulbColor(myFloatNumber, 2, f);
                 leds[537 + f] = toFairyWireColor(lc);
@@ -2443,7 +2454,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 applyPirateShipDimmedWindow(c, 52);
                 leds[i] = c;
             }
-        } else if (effId == 55) { // bug_firefly_glow (Bioluminescent Firefly Tail Pulse)
+        } else if (effId == 55) { // bug_firefly_glow (Bioluminescent Red & Yellow Firefly Tail Pulse; Dim Body; Zero Green Leg!)
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
@@ -2452,7 +2463,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             float tailPulse = 0.0f;
             if (p < 0.18f) tailPulse = powf(p / 0.18f, 0.75f);
             else if (p < 0.76f) tailPulse = powf(1.0f - (p - 0.18f) / 0.58f, 1.7f);
-            bool isTail = isCurrentFloatMatrix16x16() ? (row >= 5 && row <= 14 && col <= 2) : (i < activeCount / 4);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            bool isBlueLed  = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isTail = isCurrentFloatMatrix16x16()
+                ? (!isGreenLed && !isBlueLed && row >= 5 && row <= 14 && (col <= 1 || (col == 2 && row <= 11)))
+                : (i < activeCount / 4);
             if (isTail) {
                 float hot = (tailPulse > 0.55f) ? ((tailPulse - 0.55f) / 0.45f) : 0.0f;
                 float inten = 0.22f + 0.78f * tailPulse;
@@ -2461,8 +2476,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + 115.0f * hot) * inten);
                 leds[i] = CRGB(rr, gg, bb);
             } else {
+                // Keep the rest of the bug (including green legs) at a low ambient level so the glowing tail pops!
                 CRGB c = baseColor;
-                c.nscale8_video((uint8_t)((0.86f - 0.28f * tailPulse) * 255.0f));
+                c.nscale8_video((uint8_t)((0.22f - 0.06f * tailPulse) * 255.0f));
                 leds[i] = c;
             }
         } else if (effId == 56) { // bug_propeller_flutter (Whirling Propeller + Buzzing Blue Wing)
@@ -2545,7 +2561,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 float glint = powf(ripple, 2.2f);
                 float inten = 0.45f + 0.55f * ripple;
                 leds[i] = CRGB((uint8_t)(min(255.0f, baseColor.r + (165.0f - baseColor.r) * glint * 0.45f) * inten), (uint8_t)(min(255.0f, baseColor.g + (240.0f - baseColor.g) * glint * 0.55f) * inten), (uint8_t)(255.0f * inten));
-            } else if (isCurrentFloatMatrix16x16() && row >= 5 && row <= 14 && col <= 2) {
+            } else if (isCurrentFloatMatrix16x16() && !isGreenLed && !isBlueLed && row >= 5 && row <= 14 && (col <= 1 || (col == 2 && row <= 11))) {
                 uint32_t tCycleMs = max((uint32_t)1600, (uint32_t)((beatMs * 45UL) / 10UL));
                 float tp = (float)(elapsed % tCycleMs) / (float)tCycleMs;
                 float tailPulse = 0.0f;
@@ -3186,11 +3202,12 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 else if (localP < 0.34f) glow = powf(1.0f - (localP - 0.08f) / 0.26f, 1.8f);
                 CRGB fc;
                 if (glow > 0.04f) {
-                    float inten = 0.15f + 0.85f * glow;
+                    float baseDim = (effId == 55) ? 0.05f : 0.15f;
+                    float inten = baseDim + (1.0f - baseDim) * glow;
                     fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
                 } else {
                     fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                    fc.nscale8_video(38);
+                    fc.nscale8_video((effId == 55) ? 14 : 38);
                 }
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 leds[idx] = fc;
@@ -3215,30 +3232,20 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
         }
     } else if (effId == 57 && NUM_LEDS >= 562) {
-        // Lightning Bug 10K Marching Cadence on fairy triplets
-        uint32_t stepMs = max((uint32_t)340, (uint32_t)beatMs);
-        uint32_t cycleMs = stepMs * 2UL;
-        uint32_t tInCycle = elapsed % cycleMs;
-        bool pairA = (dir >= 0) ? (tInCycle < stepMs) : (tInCycle >= stepMs);
-        uint32_t localMs = (tInCycle < stepMs) ? tInCycle : (tInCycle - stepMs);
-        uint32_t rampMs = min((uint32_t)90, (uint32_t)(stepMs / 4));
-        float env = 1.0f;
-        if (rampMs > 0) {
-            if (localMs < rampMs) env = 0.5f - 0.5f * cosf(3.14159265f * ((float)localMs / (float)rampMs));
-            else if (localMs > stepMs - rampMs) env = 0.5f - 0.5f * cosf(3.14159265f * ((float)(stepMs - localMs) / (float)rampMs));
-        }
+        // Lightning Bug Marching Green Footprints: groups of 3 green LEDs slowly marching around the outside, rest completely dark!
+        allowDarkFairyThisFrame = true;
+        uint32_t marchStepMs = max((uint32_t)260, (uint32_t)((beatMs * 8UL) / 10UL));
+        int head = (int)((elapsed / marchStepMs) % 50UL);
+        if (dir < 0) head = (50 - head) % 50;
         for (int offset = 0; offset < 25; offset++) {
             for (int s = 0; s < 2; s++) {
                 int idx = (s == 0) ? (256 + offset) : (537 + offset);
                 uint8_t st = (s == 0)
                     ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
                     : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
-                bool isEven = ((st / 3) % 2 == 0);
-                float active = (isEven == pairA) ? env : 0.0f;
-                CRGB fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                fc.nscale8_video((uint8_t)((0.25f + 0.72f * active) * 255.0f));
-                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
-                leds[idx] = fc;
+                int loopPos = (s == 0) ? (int)st : (25 + (int)st);
+                int rel = (loopPos - head + 50) % 10;
+                leds[idx] = (rel < 3) ? CRGB(10, 255, 35) : CRGB(0, 0, 0);
             }
         }
     }
