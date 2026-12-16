@@ -723,7 +723,13 @@ void renderCorralStandby(uint32_t t) {
             uint8_t floatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
             CRGB c = FLEET_ROSTER_INFO[floatIdx].color;
 #endif
-            c.nscale8_video(35); // Soft midnight artwork glow (<100mA total draw)
+            // Prevent WS2812B green-channel dropout on dim yellow cells (otherwise R=1, G=0 renders as pure red!)
+            if (c.r > 200 && c.g > 150 && c.b < 60) {
+                c = CRGB(155, 255, 0);
+                c.nscale8_video(62); // Balanced true really-dim yellow through PLA (<120mA total draw)
+            } else {
+                c.nscale8_video(35); // Soft midnight artwork glow (<100mA total draw)
+            }
             leds[i] = c;
         }
         for (int i = activeCount; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
