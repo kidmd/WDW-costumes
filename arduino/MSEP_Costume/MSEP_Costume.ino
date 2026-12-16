@@ -648,11 +648,9 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         } else {
                             if (isWin) {
                                 bScale = 84;
-                                if (cb.r > 150 && cb.g > 90 && cb.b < 160) {
-                                    // True Parade Gold (ratio G/R ~ 0.27, zero blue) so yellow/gold windows look rich gold, never white
-                                    cb.g = (uint8_t)(((uint16_t)cb.r * 68U) / 255U);
-                                    cb.b = 0;
-                                    bScale = 76;
+                                if (cb.r > 220 && cb.g > 170 && cb.b < 80) {
+                                    // Match the whistle area's warm golden-yellow (160, 115, 45) instead of bright (255, 204, 21)
+                                    cb = CRGB(160, 115, 45);
                                 }
                             }
                             if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
