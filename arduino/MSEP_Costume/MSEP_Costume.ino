@@ -3014,10 +3014,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
         }
     } else if (effId == 38 && NUM_LEDS >= 562) {
-        // All 50 fairy lights lit 100% solid golden yellow (full-load battery test & warm border frame)
+        // All 50 fairy lights lit 100% solid warm golden yellow (calibrated for bare fairy bulbs, zero green tint)
         for (int offset = 0; offset < 25; offset++) {
-            leds[256 + offset] = CRGB(255, 196, 12);
-            leds[537 + offset] = CRGB(255, 196, 12);
+            leds[256 + offset] = CRGB(255, 128, 0);
+            leds[537 + offset] = CRGB(255, 128, 0);
         }
     } else if (effId >= 39 && effId <= 44 && NUM_LEDS >= 562) {
         // True physical-coordinate synced directional wipes across both 25-bulb fairy strands
@@ -3375,7 +3375,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
                     : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
                 int d = (dir >= 0) ? ((st - head + 25) % 25) : ((head - st + 25) % 25);
-                CRGB fc = CRGB(255, 196, 12);
+                CRGB fc = CRGB(255, 128, 0);
                 fc.nscale8_video((d < 6) ? 255 : 58);
                 leds[idx] = fc;
             }
@@ -3387,7 +3387,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
         float swell = (p < 0.55f) ? (p / 0.55f) : ((p < 0.85f) ? 1.0f : (1.0f - (p - 0.85f) / 0.15f));
         uint8_t bri = (uint8_t)(48 + (uint8_t)(110.0f * swell));
         for (int offset = 0; offset < 25; offset++) {
-            CRGB fc = CRGB(255, 196, 12);
+            CRGB fc = CRGB(255, 128, 0);
             fc.nscale8_video(bri);
             leds[256 + offset] = fc;
             leds[537 + offset] = fc;
