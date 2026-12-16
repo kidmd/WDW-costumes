@@ -1,0 +1,40 @@
+{
+  "id": "red_diagonal_30s_2026-12-13_22-16",
+  "name": "\ud83d\udca5red diagonal (30s) 2026-12-13 22-16",
+  "description": "High-octane choreography featuring the signature Dual Collision Shockwave, Butterfly Ripple Echo, Fairy Dust Waterfall, and an explosive Grand Finale.",
+  "version": "1.0",
+  "loopDuration": 4.5,
+  "createdAt": "2026-09-26T18:55:00Z",
+  "updatedAt": "2026-12-14T04:17:03.046Z",
+  "blocks": [
+    {
+      "id": "blk_11_outro_blackout",
+      "name": "Curtain Blackout & Return",
+      "type": "blackout",
+      "startTime": 0,
+      "duration": 0.5,
+      "params": {}
+    },
+    {
+      "id": "bb_1797221441006",
+      "type": "building_block",
+      "name": "\ud83e\uddf1 wipe diag bl tr",
+      "startTime": 0.5,
+      "duration": 4,
+      "params": {
+        "effect": "wipe_diag_bl_tr",
+        "shirtMask": 255,
+        "layerMask": 7,
+        "staggerMode": 4,
+        "staggerMs": 180,
+        "paletteMode": 1,
+        "colorA": "#ff3705",
+        "colorB": "#28c8ff",
+        "wipeMode": 1,
+        "bpm": 120,
+        "direction": 1
+      }
+    }
+  ],
+  "overwrite": false
+}

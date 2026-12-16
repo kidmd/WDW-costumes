@@ -25,7 +25,7 @@
     "color": "#aaff00",
     "accent": "Chartreuse",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:main_street_title_drum_100_led_vibrant_preset_large_100led_2026-12-05_19-23.json",
+    "preset": "server:lightning_bug_2026-12-16_00-50.json",
     "defaultGraphic": "lightningbug_transparent"
   },
   {
@@ -64,7 +64,7 @@
     "color": "#e63946",
     "accent": "Red",
     "role": "\ud83d\udce1 Follower Float",
-    "preset": "server:pirate_ship_2026-12-16_00-46.json",
+    "preset": "server:pirate_ship_2026-12-16_00-47.json",
     "defaultGraphic": "pirate_ship"
   },
   {

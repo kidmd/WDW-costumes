@@ -1,12 +1,12 @@
 {
-  "name": "pirate_ship_100_led_vibrant_preset_medium_100led_2026-12-12_10-52",
+  "name": "Pirate Ship 2026-12-16 00-47",
   "floatId": 5,
   "floatName": "Float 5 - Pirate Ship",
   "bib": "05",
   "role": "\ud83d\udce1 Follower Float",
   "tag": "PIRATE",
   "accentColor": "#e63946",
-  "savedAt": "2026-12-12T16:52:15.951Z",
+  "savedAt": "2026-12-16T06:47:46.197Z",
   "ledCount": 100,
   "leds": [
     {
@@ -1428,7 +1428,7 @@
       "color": {
         "r": 0,
         "g": 248,
-        "b": 78
+        "b": 75
       }
     },
     {
@@ -1440,7 +1440,7 @@
       "color": {
         "r": 0,
         "g": 248,
-        "b": 78
+        "b": 79
       }
     },
     {
@@ -1452,7 +1452,7 @@
       "color": {
         "r": 0,
         "g": 248,
-        "b": 78
+        "b": 79
       }
     },
     {
@@ -1535,7 +1535,7 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 248,
+        "g": 247,
         "b": 78
       }
     },
@@ -1595,8 +1595,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 248,
-        "b": 78
+        "g": 0,
+        "b": 0
       }
     },
     {
@@ -3673,8 +3673,37 @@
         "fadeIn": 1.5,
         "fadeOut": 1.5,
         "_subLane": 0
+      },
+      {
+        "id": "cue_1796506925874_337",
+        "name": "Cannon Fire",
+        "isCustomName": false,
+        "startTime": 64,
+        "duration": 26,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "pirate_cannon",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#ff0000",
+          "#ffb400"
+        ],
+        "fadeIn": 1.5,
+        "fadeOut": 1.5,
+        "_subLane": 0
       }
     ]
   },
-  "overwrite": true
+  "overwrite": true,
+  "archivePreviousForFloat": true,
+  "previousFilename": "server:pirate_ship_2026-12-16_00-46.json",
+  "floatPrefix": "pirate_ship_"
 }

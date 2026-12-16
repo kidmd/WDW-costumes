@@ -1,0 +1,20 @@
+{
+  "id": "blank_30s_2026-12-13_20-34",
+  "name": "\ud83d\udca5Blank (30s) 2026-12-13 20-34",
+  "description": "High-octane choreography featuring the signature Dual Collision Shockwave, Butterfly Ripple Echo, Fairy Dust Waterfall, and an explosive Grand Finale.",
+  "version": "1.0",
+  "loopDuration": 0.5,
+  "createdAt": "2026-09-26T18:55:00Z",
+  "updatedAt": "2026-12-14T02:34:20.496Z",
+  "blocks": [
+    {
+      "id": "blk_11_outro_blackout",
+      "name": "Curtain Blackout & Return",
+      "type": "blackout",
+      "startTime": 0,
+      "duration": 0.5,
+      "params": {}
+    }
+  ],
+  "overwrite": false
+}
