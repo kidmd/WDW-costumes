@@ -483,25 +483,38 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         (bRow == 13 && bCol >= 7 && bCol <= 9)
                     );
                     if (inBoiler) {
-                        if (bP1000 >= 60 && bP1000 < 460) {
-                            uint8_t bp = 0;
-                            uint16_t chugT = bP1000 - 60;
-                            if (chugT < 390) {
-                                uint8_t pIdx = (uint8_t)(chugT / 130);
-                                uint16_t s130 = chugT - pIdx * 130;
-                                bp = scale8(sin8((uint8_t)((s130 * 128UL) / 130UL)), (uint8_t)(184 + pIdx * 35));
-                            }
-                            uint8_t hotG = (bp > 192) ? (uint8_t)(((uint16_t)(bp - 192) * 45) / 63) : 0;
-                            cb = CRGB(255, hotG, 0);
-                            cb.nscale8_video((uint8_t)(56 + ((uint16_t)bp * 199) / 255));
+                        if (bP1000 >= 20 && bP1000 < 220) {
+                            // Act 1: Moderate first boiler boil
+                            uint16_t t1 = bP1000 - 20;
+                            uint8_t bp = sin8((uint8_t)((t1 * 128UL) / 200UL));
+                            cb = CRGB(255, 0, 0);
+                            cb.nscale8_video((uint8_t)(42 + ((uint16_t)bp * 110) / 255));
+                            bScale = 96;
+                        } else if (bP1000 >= 380 && bP1000 < 620) {
+                            // Act 2: REALLY BRIGHT second boiler boil!
+                            uint16_t t2 = bP1000 - 380;
+                            uint8_t bp = sin8((uint8_t)((t2 * 128UL) / 240UL));
+                            uint8_t hotG = (bp > 150) ? (uint8_t)(((uint16_t)(bp - 150) * 68) / 105) : 0;
+                            cb = CRGB(255, hotG, (bp > 215) ? (uint8_t)((bp - 215) * 2) : 0);
+                            cb.nscale8_video((uint8_t)(64 + ((uint16_t)bp * 191) / 255));
+                            bScale = 255;
                         } else {
-                            cb.nscale8_video(96);
+                            cb.nscale8_video(72);
                         }
                     } else if (isSmokeWin) {
                         uint8_t smokeAmt = 0;
-                        if (bP1000 >= 540 && bP1000 <= 960) {
-                            uint16_t cp1000 = (uint16_t)(((uint32_t)(bP1000 - 540) * 1000UL) / 420UL);
-                            // Deterministic, consistent rise from row 1 up into full row 0 cloud every cycle
+                        if (bP1000 >= 220 && bP1000 <= 370) {
+                            // Act 1: Halfway smoke attempt (row 1 only, moderate)
+                            uint16_t cp1 = (uint16_t)(((uint32_t)(bP1000 - 220) * 1000UL) / 150UL);
+                            if (bRow == 1) {
+                                uint8_t puffEnv = sin8((uint8_t)((cp1 * 128UL) / 1000UL));
+                                int16_t dc = (int16_t)bCol * 10 - 105;
+                                uint8_t colEnv = ((int32_t)dc * dc < 900L) ? (uint8_t)(255 - ((int32_t)dc * dc * 255L) / 900L) : 0;
+                                smokeAmt = scale8(scale8(puffEnv, colEnv), 150);
+                            }
+                        } else if (bP1000 >= 640 && bP1000 <= 980) {
+                            // Act 3: Full deterministic rise from row 1 up into full row 0 cloud
+                            uint16_t cp1000 = (uint16_t)(((uint32_t)(bP1000 - 640) * 1000UL) / 340UL);
                             uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(cp1000 * 1000UL / 480UL));
                             int16_t waveR10 = 14 - (int16_t)((16L * rise1000) / 1000);
                             int16_t dr = ((int16_t)bRow * 10 >= waveR10) ? ((int16_t)bRow * 10 - waveR10) : (waveR10 - (int16_t)bRow * 10);
@@ -515,7 +528,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                             uint8_t colEnv = ((int32_t)dc * dc < colBand2) ? (uint8_t)max((int32_t)0, (int32_t)(255 - ((int32_t)dc * dc * 255L) / colBand2)) : 0;
                             uint8_t fadeIn = (cp1000 < 120) ? (uint8_t)((cp1000 * 255UL) / 120) : 255;
                             uint8_t fadeOut = (cp1000 > 680) ? (uint8_t)(255 - (((uint32_t)(cp1000 - 680) * 255UL) / 320UL)) : 255;
-                            uint8_t env = scale8(scale8(fadeIn, fadeOut), max(scale8(rowEnv, colEnv), (bRow == 0 && cp1000 >= 250) ? scale8(colEnv, 210) : (uint8_t)0));
+                            uint8_t env = scale8(scale8(fadeIn, fadeOut), max(scale8(rowEnv, colEnv), (bRow == 0 && cp1000 >= 240) ? scale8(colEnv, 220) : (uint8_t)0));
                             smokeAmt = qadd8(env, env / 4);
                             if (smokeAmt < 12) smokeAmt = 0;
                         }
@@ -525,19 +538,30 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         bScale = 180;
                     } else if (bRow >= 1 && bRow <= 7 && bCol >= 9 && bCol <= 12) {
                         uint8_t sAmt = 0;
-                        if (bP1000 >= 420 && bP1000 <= 640) {
-                            uint16_t bolt1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(bP1000 - 420) * 1000UL) / 170UL));
+                        if (bP1000 >= 180 && bP1000 <= 330) {
+                            // Act 1: Halfway smokestack attempt
+                            uint16_t bolt1 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(bP1000 - 180) * 1000UL) / 120UL));
+                            int16_t dR = (int16_t)bRow * 10 - (74 - (int16_t)((40L * bolt1) / 1000));
+                            if (dR >= -10 && dR <= 20) {
+                                int32_t denom = (dR < 0) ? 100L : 400L;
+                                sAmt = ((int32_t)dR * dR < denom) ? (uint8_t)(255 - ((int32_t)dR * dR * 255L) / denom) : 0;
+                            }
+                            sAmt = scale8(sAmt, 155);
+                            if (bP1000 > 280) sAmt = scale8(sAmt, (uint8_t)(((uint32_t)(330 - bP1000) * 255UL) / 50UL));
+                        } else if (bP1000 >= 580 && bP1000 <= 760) {
+                            // Act 3: Full smokestack blast!
+                            uint16_t bolt1000 = (uint16_t)min((uint32_t)1000, (uint32_t)(((uint32_t)(bP1000 - 580) * 1000UL) / 140UL));
                             int16_t dR = (int16_t)bRow * 10 - (74 - (int16_t)((68L * bolt1000) / 1000));
                             if (dR >= -11 && dR <= 24) {
                                 int32_t denom = (dR < 0) ? 121L : 576L;
                                 sAmt = ((int32_t)dR * dR < denom) ? (uint8_t)(255 - ((int32_t)dR * dR * 255L) / denom) : 0;
                             }
-                            if (bP1000 > 560) sAmt = scale8(sAmt, (uint8_t)(((uint32_t)(640 - bP1000) * 255UL) / 80UL));
+                            if (bP1000 > 700) sAmt = scale8(sAmt, (uint8_t)(((uint32_t)(760 - bP1000) * 255UL) / 60UL));
                         }
                         if (sAmt > 20) cb = blend(cb, CRGB(255, 255, 255), sAmt);
-                        else cb.nscale8_video(96);
+                        else cb.nscale8_video(72);
                     } else {
-                        cb.nscale8_video(96);
+                        cb.nscale8_video(72);
                     }
                 } else if (isArtworkBackMode) {
                     if (isSmokeWin) {
@@ -570,45 +594,54 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 leds[281 + (int)bPhys] = cb;
             }
             // Independent Back Fairy Lights for Float 1 (Strand 1 offsets 13..24, Strand 2 offsets 0..12)
-            // When Casey Jr. train_smoke (45) is active, sync back fairy lights with boiler red chugs -> rising bottom-to-top white smoke!
-            if (activeBackEff == 45 && currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
-                uint8_t boilerPulse = 0;
-                if (bP1000 < 420) {
-                    uint8_t pIdx = (uint8_t)(bP1000 / 140);
-                    uint16_t s140 = bP1000 - pIdx * 140;
-                    boilerPulse = scale8(sin8((uint8_t)((s140 * 128UL) / 140UL)), (uint8_t)(184 + pIdx * 35));
-                }
-                int16_t waveY = 260 - (int16_t)(((int32_t)(max((int32_t)0, (int32_t)bP1000 - (int32_t)400)) * 320L) / 570L);
-                for (int offset = 0; offset < 25; offset++) {
-                    if (offset >= 13) {
-                        uint8_t y1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_Y[offset]);
-                        CRGB fc = CRGB(40, 22, 0);
-                        if (bP1000 < 440) {
-                            fc = CRGB(255, (uint8_t)(boilerPulse > 192 ? 24 : 4), 0);
-                            fc.nscale8_video((uint8_t)(42 + ((uint16_t)boilerPulse * 213) / 255));
-                        } else if (bP1000 <= 970) {
-                            int16_t dy = abs((int16_t)y1 - waveY);
-                            if (dy < 75) {
-                                uint8_t sAmt = (uint8_t)(255 - ((int32_t)dy * 255L) / 75L);
-                                fc = blend(fc, CRGB(235, 248, 255), sAmt);
+            if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
+                if (activeBackEff == 45) {
+                    // Sync back fairy lights with 3-Act train_smoke:
+                    // Act 1 (20..370): Moderate boiler red -> halfway smoke attempt
+                    // Act 2 (370..620): REALLY BRIGHT boiler red-orange
+                    // Act 3 (620..980): Full bottom-to-top white smoke wave
+                    uint8_t bp1 = (bP1000 >= 20 && bP1000 < 220) ? sin8((uint8_t)(((bP1000 - 20) * 128UL) / 200UL)) : 0;
+                    uint8_t bp2 = (bP1000 >= 380 && bP1000 < 620) ? sin8((uint8_t)(((bP1000 - 380) * 128UL) / 240UL)) : 0;
+                    int16_t waveY1 = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)bP1000 - (int32_t)200) * 130L) / 170L);
+                    int16_t waveY3 = 260 - (int16_t)(((int32_t)max((int32_t)0, (int32_t)bP1000 - (int32_t)620) * 300L) / 360L);
+                    for (int offset = 0; offset < 25; offset++) {
+                        for (int s = 0; s < 2; s++) {
+                            if (s == 0 && offset < 13) continue;
+                            if (s == 1 && offset > 12) continue;
+                            uint8_t yy = (s == 0) ? pgm_read_byte(&FAIRY_STRAND1_PHYS_Y[offset])
+                                                  : pgm_read_byte(&FAIRY_STRAND2_PHYS_Y[offset]);
+                            CRGB fc = CRGB(36, 18, 0);
+                            if (bP1000 >= 20 && bP1000 < 220) {
+                                fc = CRGB(255, 0, 0);
+                                fc.nscale8_video((uint8_t)(36 + ((uint16_t)bp1 * 105) / 255));
+                            } else if (bP1000 >= 220 && bP1000 <= 370) {
+                                int16_t dy = abs((int16_t)yy - waveY1);
+                                if (dy < 65 && yy >= 115) {
+                                    uint8_t sAmt = scale8((uint8_t)(255 - ((int32_t)dy * 255L) / 65L), 165);
+                                    fc = blend(fc, CRGB(235, 248, 255), sAmt);
+                                }
+                            } else if (bP1000 >= 380 && bP1000 < 620) {
+                                uint8_t hotG = (bp2 > 150) ? (uint8_t)(((uint16_t)(bp2 - 150) * 56) / 105) : 0;
+                                fc = CRGB(255, hotG, 0);
+                                fc.nscale8_video((uint8_t)(52 + ((uint16_t)bp2 * 203) / 255));
+                            } else if (bP1000 >= 620 && bP1000 <= 980) {
+                                int16_t dy = abs((int16_t)yy - waveY3);
+                                if (dy < 75) {
+                                    uint8_t sAmt = (uint8_t)(255 - ((int32_t)dy * 255L) / 75L);
+                                    fc = blend(fc, CRGB(235, 248, 255), sAmt);
+                                }
                             }
+                            if (s == 0) tempFairyRight[offset] = fc;
+                            else        tempFairyLeft[offset]  = fc;
                         }
-                        tempFairyRight[offset] = fc;
                     }
-                    if (offset <= 12) {
-                        uint8_t y2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_Y[offset]);
-                        CRGB fc = CRGB(40, 22, 0);
-                        if (bP1000 < 440) {
-                            fc = CRGB(255, (uint8_t)(boilerPulse > 192 ? 24 : 4), 0);
-                            fc.nscale8_video((uint8_t)(42 + ((uint16_t)boilerPulse * 213) / 255));
-                        } else if (bP1000 <= 970) {
-                            int16_t dy = abs((int16_t)y2 - waveY);
-                            if (dy < 75) {
-                                uint8_t sAmt = (uint8_t)(255 - ((int32_t)dy * 255L) / 75L);
-                                fc = blend(fc, CRGB(235, 248, 255), sAmt);
-                            }
-                        }
-                        tempFairyLeft[offset] = fc;
+                } else {
+                    // Back in Sparkle/Baseline mode: keep back fairy ribs independent of front effects!
+                    for (int offset = 13; offset < 25; offset++) {
+                        tempFairyRight[offset] = getFloatFairyBulbColor(myFloatNumber, 1, offset);
+                    }
+                    for (int offset = 0; offset <= 12; offset++) {
+                        tempFairyLeft[offset] = getFloatFairyBulbColor(myFloatNumber, 2, offset);
                     }
                 }
                 preserveRenderedFairy = true;
@@ -3975,6 +4008,12 @@ void runAutonomousShowSequence(uint32_t now) {
     // ------------------------------------------------------------------------
     // 90-SECOND THEATRICAL SHOW ROUTINE (Compiled Timeline Cues)
     // ------------------------------------------------------------------------
+#if (defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE) || (defined(NUM_LEDS) && NUM_LEDS == 562)
+    if (MAX_LEDS_CAPACITY >= 562) {
+        fill_solid(leds + 256, 25, CRGB::Black);
+        fill_solid(leds + 537, 25, CRGB::Black);
+    }
+#endif
 #if (defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES) || (defined(HAS_CUSTOM_SEQUENCE_CUES) && HAS_CUSTOM_SEQUENCE_CUES)
     bool cueHandled = false;
 #if defined(FLEET_BUILD) && FLEET_BUILD && defined(HAS_FLEET_SOLO_CUES) && HAS_FLEET_SOLO_CUES
