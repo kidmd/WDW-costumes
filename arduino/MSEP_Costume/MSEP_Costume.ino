@@ -452,7 +452,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 }
             }
 #endif
-            bool isArtworkBackMode = (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC || currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE);
+            bool isArtworkBackMode = (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC || currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE || currentStandaloneMode == SHOW_MODE_CORRAL_STANDBY);
             uint32_t bBeatMs = 60000UL / max((uint16_t)20, activeBackBpm);
             uint32_t bCycleMs = max((uint32_t)3200, (uint32_t)(bBeatMs * 8UL));
             uint16_t bP1000 = (uint16_t)(((nowBack % bCycleMs) * 1000UL) / bCycleMs);
@@ -535,13 +535,15 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                     }
                 } else if (isArtworkBackMode) {
                     if (isSmokeWin) {
-                        // Smoke windows stay strictly OFF (and never sparkle!) outside of train_smoke
+                        // Smoke windows stay strictly OFF (including Corral Standby!) outside of train_smoke
                         cb = CRGB::Black;
                     } else {
                         cb.r = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r);
                         cb.g = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].g);
                         cb.b = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].b);
-                        if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
+                        if (currentStandaloneMode == SHOW_MODE_CORRAL_STANDBY) {
+                            cb.nscale8_video(35);
+                        } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
                             cb = CRGB(255, 250, 235);
                         }
                     }
@@ -560,6 +562,50 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 cb.g = tmpBR;
 #endif
                 leds[281 + (int)bPhys] = cb;
+            }
+            // Independent Back Fairy Lights for Float 1 (Strand 1 offsets 13..24, Strand 2 offsets 0..12)
+            // When Casey Jr. train_smoke (45) is active, sync back fairy lights with boiler red chugs -> rising bottom-to-top white smoke!
+            if (activeBackEff == 45 && currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
+                uint8_t boilerPulse = 0;
+                if (bP1000 < 420) {
+                    uint8_t pIdx = (uint8_t)(bP1000 / 140);
+                    uint16_t s140 = bP1000 - pIdx * 140;
+                    boilerPulse = scale8(sin8((uint8_t)((s140 * 128UL) / 140UL)), (uint8_t)(184 + pIdx * 35));
+                }
+                int16_t waveY = 260 - (int16_t)(((int32_t)(max((int32_t)0, (int32_t)bP1000 - (int32_t)400)) * 320L) / 570L);
+                for (int offset = 0; offset < 25; offset++) {
+                    if (offset >= 13) {
+                        uint8_t y1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_Y[offset]);
+                        CRGB fc = CRGB(40, 22, 0);
+                        if (bP1000 < 440) {
+                            fc = CRGB(255, (uint8_t)(boilerPulse > 192 ? 24 : 4), 0);
+                            fc.nscale8_video((uint8_t)(42 + ((uint16_t)boilerPulse * 213) / 255));
+                        } else if (bP1000 <= 970) {
+                            int16_t dy = abs((int16_t)y1 - waveY);
+                            if (dy < 75) {
+                                uint8_t sAmt = (uint8_t)(255 - ((int32_t)dy * 255L) / 75L);
+                                fc = blend(fc, CRGB(235, 248, 255), sAmt);
+                            }
+                        }
+                        tempFairyRight[offset] = fc;
+                    }
+                    if (offset <= 12) {
+                        uint8_t y2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_Y[offset]);
+                        CRGB fc = CRGB(40, 22, 0);
+                        if (bP1000 < 440) {
+                            fc = CRGB(255, (uint8_t)(boilerPulse > 192 ? 24 : 4), 0);
+                            fc.nscale8_video((uint8_t)(42 + ((uint16_t)boilerPulse * 213) / 255));
+                        } else if (bP1000 <= 970) {
+                            int16_t dy = abs((int16_t)y2 - waveY);
+                            if (dy < 75) {
+                                uint8_t sAmt = (uint8_t)(255 - ((int32_t)dy * 255L) / 75L);
+                                fc = blend(fc, CRGB(235, 248, 255), sAmt);
+                            }
+                        }
+                        tempFairyLeft[offset] = fc;
+                    }
+                }
+                preserveRenderedFairy = true;
             }
         }
 #endif
