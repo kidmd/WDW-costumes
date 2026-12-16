@@ -3961,8 +3961,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                const fCycleMs = Math.max(1400, beatMs * 4.5);
-                // Organic staggered firefly lantern bloom per bulb (Original Dec 5 / f2449d8 version)
+                const fCycleMs = Math.max(2800, beatMs * 9.0);
+                // Half-speed dreamy firefly bloom: bright white at peak, fading out into glowing firefly green!
                 const seed = ((index * 37 + step * 19) % 100) / 100.0;
                 const localP = (((timeMs / fCycleMs) + seed) % 1 + 1) % 1;
                 let glow = 0;
@@ -3973,10 +3973,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
                 if (glow > 0.04) {
                     return {
-                        r: Math.round(210 + 45 * glow),
-                        g: Math.round(240 + 15 * glow),
-                        b: Math.round(45 + 90 * glow * glow),
-                        intensity: 0.14 + 0.86 * glow
+                        r: Math.round(255 * Math.pow(glow, 1.2)),
+                        g: 255,
+                        b: Math.round(225 * Math.pow(glow, 1.6)),
+                        intensity: glow
                     };
                 }
                 return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
