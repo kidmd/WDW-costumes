@@ -3014,10 +3014,27 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
         }
     } else if (effId == 38 && NUM_LEDS >= 562) {
-        // All 50 fairy lights lit 100% solid warm golden yellow (calibrated for bare fairy bulbs, zero green tint)
+        // Clockwise spinning warm golden-yellow fairy arc synchronized with the Title Drum rim chase
+        uint32_t revMs = max((uint32_t)800, beatMs * 3);
+        float rawP = (float)(elapsed % revMs) / (float)revMs;
+        float rotP = (dir >= 0) ? rawP : (1.0f - rawP);
+        float head50 = rotP * 50.0f;
         for (int offset = 0; offset < 25; offset++) {
-            leds[256 + offset] = CRGB(255, 128, 0);
-            leds[537 + offset] = CRGB(255, 128, 0);
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t st = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                float loopPos = (s == 0) ? (float)st : (25.0f + (float)(24 - st));
+                float d = fmodf(head50 - loopPos + 50.0f, 50.0f);
+                float chaseAmt = 0.0f;
+                if (d > 48.5f) chaseAmt = (d - 48.5f) / 1.5f;
+                else if (d < 12.0f) chaseAmt = 1.0f;
+                else if (d < 18.0f) chaseAmt = powf(1.0f - (d - 12.0f) / 6.0f, 1.4f);
+                CRGB fc = CRGB(255, 128, 0);
+                fc.nscale8_video((uint8_t)(48 + (uint8_t)(207.0f * chaseAmt)));
+                leds[idx] = fc;
+            }
         }
     } else if (effId >= 39 && effId <= 44 && NUM_LEDS >= 562) {
         // True physical-coordinate synced directional wipes across both 25-bulb fairy strands

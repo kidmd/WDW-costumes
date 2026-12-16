@@ -3094,8 +3094,17 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
 
             if (isFairy) {
-                // All 50 fairy lights lit 100% solid golden yellow (also gives realistic full-load battery testing)
-                return { r: 255, g: 196, b: 12, intensity: 1.0 };
+                // Clockwise spinning warm golden-yellow fairy arc synchronized with the Title Drum rim chase
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isLeft = (index >= 537);
+                const loopPos = isLeft ? (25 + (24 - step)) : step;
+                const head50 = rotP * 50.0;
+                const d = ((head50 - loopPos) % 50 + 50) % 50;
+                let chaseAmt = 0;
+                if (d > 48.5) chaseAmt = (d - 48.5) / 1.5;
+                else if (d < 12.0) chaseAmt = 1.0;
+                else if (d < 18.0) chaseAmt = Math.pow(1.0 - (d - 12.0) / 6.0, 1.4);
+                return { r: 255, g: 196, b: 12, intensity: 0.19 + 0.81 * chaseAmt };
             }
 
             const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
