@@ -2779,68 +2779,68 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             return { r, g, b, intensity };
         }
         case 'train_smoke': {
-            // 3-Act Theatrical Casey Jr. Steam Sequence (8-beat cycle):
-            // Act 1 (0.00..0.42): 3 building bright-red boiler pulsations (CHUG! CHUG! CHUG!)
-            // Act 2 (0.40..0.60): White steam bolt shooting up the smokestack (Row 7 -> Row 1, windowed + backlit)
-            // Act 3 (0.52..0.96): Full billowing white steam cloud across all 14 upper smoke windows + shoulder fairy wisps
-            const cycleMs = Math.max(3200, beatMs * 8);
-            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            // 20s 3-Act (2 failed attempts) + 3-Puff Encore (2 bright boiler glows per puff)
+            const cycleMs = 20000;
+            const bMs = (((timeMs % cycleMs) + cycleMs) % cycleMs);
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
-            const bodyDim = 0.66; // Steady dimmed locomotive silhouette so boiler throbs & white steam pop
+            const bodyDim = 0.42;
 
-            // Compute 3 building boiler pulses during Act 1 (p = 0.00..0.42)
-            let boilerPulse = 0;
-            if (p < 0.42) {
-                const pulseIdx = Math.floor(p / 0.14); // 0, 1, 2
-                const subP = (p - pulseIdx * 0.14) / 0.14;
-                const bell = Math.pow(Math.sin(subP * Math.PI), 1.35);
-                const strength = 0.72 + pulseIdx * 0.14; // 0.72 -> 0.86 -> 1.00
-                boilerPulse = bell * strength;
-            }
+            const inAct1A = (bMs >= 100 && bMs < 2200);
+            const inAct1B = (bMs >= 3100 && bMs < 5200);
+            const inAct2  = (bMs >= 6100 && bMs < 8200);
+            const eSub    = (bMs >= 11500 && bMs < 19900) ? ((bMs - 11500) % 2800) : 0;
+            const inEncoreBoiler = (bMs >= 11500 && bMs < 19900 && eSub < 1400);
+            const inEncoreCloud  = (bMs >= 11500 && bMs < 19900 && eSub >= 1400 && eSub <= 2750);
+            const inEncoreStack  = (bMs >= 11500 && bMs < 19900 && eSub >= 1200 && eSub <= 2000);
 
             if (isFairy) {
-                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                const isStrand1 = (index >= 256 && index <= 280);
-                const fairyDim = 0.42 + boilerPulse * 0.25; // Lower fairy strands gently throb with the 3 boiler chugs
-                let tier = 0; // Top 3 upper-chest/shoulder bulbs catch the rising steam cloud in Act 3
-                if (isStrand1) {
-                    if (step === 10 || step === 15) tier = 3;
-                    else if (step === 11 || step === 14) tier = 2;
-                    else if (step === 12 || step === 13) tier = 1;
-                } else {
-                    if (step === 9 || step === 14) tier = 3;
-                    else if (step === 10 || step === 13) tier = 2;
-                    else if (step === 11 || step === 12) tier = 1;
-                }
-                if (tier === 0) {
-                    return { r: baseR, g: baseG, b: baseB, intensity: fairyDim };
-                }
-
-                const tStart = (tier === 3) ? 0.56 : (tier === 2 ? 0.64 : 0.72);
-                const tPeak  = (tier === 3) ? 0.68 : (tier === 2 ? 0.76 : 0.84);
-                const tEnd   = (tier === 3) ? 0.88 : (tier === 2 ? 0.94 : 0.99);
-
-                let fairySmoke = 0;
-                if (p >= tStart && p <= tEnd) {
-                    if (p <= tPeak) {
-                        const u = (p - tStart) / Math.max(0.01, tPeak - tStart);
-                        fairySmoke = Math.sin(u * Math.PI * 0.5);
-                    } else {
-                        const u = (p - tPeak) / Math.max(0.01, tEnd - tPeak);
-                        fairySmoke = Math.pow(1.0 - u, 1.5);
+                const physY = (typeof FAIRY_STRAND1_PHYS_Y !== 'undefined' && typeof FAIRY_STRAND2_PHYS_Y !== 'undefined')
+                    ? ((index >= 256 && index <= 280) ? FAIRY_STRAND1_PHYS_Y[index - 256] : FAIRY_STRAND2_PHYS_Y[index - 537])
+                    : ((index % 25) * 10);
+                let fc = { r: 36, g: 18, b: 0, intensity: 0.45 };
+                if (inAct1A || inAct1B) {
+                    const sub = (inAct1A ? (bMs - 100) : (bMs - 3100)) % 700;
+                    const bp1 = Math.sin((sub / 700) * Math.PI);
+                    fc = { r: 255, g: 0, b: 0, intensity: 0.25 + 0.45 * bp1 };
+                } else if (bMs >= 2150 && bMs <= 3000) {
+                    const waveY1A = 260 - ((bMs - 2150) / 850) * 75;
+                    const dy = Math.abs(physY - waveY1A);
+                    if (dy < 50 && physY >= 175) {
+                        const s = (1 - dy / 50) * 0.48;
+                        fc = { r: 235, g: 248, b: 255, intensity: Math.max(0.4, s) };
                     }
-                    const puffIdx = Math.floor(timeMs / cycleMs);
-                    const wisp = 0.88 + 0.12 * Math.sin(tier * 2.1 + index * 1.3 - normTime * 2.5 + puffIdx * 1.7);
-                    fairySmoke = Math.min(1.0, fairySmoke * wisp);
+                } else if (bMs >= 5150 && bMs <= 6000) {
+                    const waveY1B = 260 - ((bMs - 5150) / 850) * 135;
+                    const dy = Math.abs(physY - waveY1B);
+                    if (dy < 65 && physY >= 115) {
+                        const s = (1 - dy / 65) * 0.65;
+                        fc = { r: 235, g: 248, b: 255, intensity: Math.max(0.4, s) };
+                    }
+                } else if (inAct2) {
+                    const pIdx = Math.floor((bMs - 6100) / 700);
+                    const sub = (bMs - 6100) % 700;
+                    const bp2 = Math.sin((sub / 700) * Math.PI) * (0.76 + pIdx * 0.12);
+                    fc = { r: 255, g: Math.round(bp2 > 0.65 ? (bp2 - 0.65) * 80 : 0), b: 0, intensity: 0.35 + 0.65 * bp2 };
+                } else if (bMs >= 8350 && bMs <= 10700) {
+                    const waveY3 = 260 - ((bMs - 8350) / 2350) * 300;
+                    const dy = Math.abs(physY - waveY3);
+                    if (dy < 75) {
+                        fc = { r: 235, g: 248, b: 255, intensity: Math.max(0.45, 1 - dy / 75) };
+                    }
+                } else if (inEncoreBoiler) {
+                    const bpE = Math.sin(((eSub % 700) / 700) * Math.PI);
+                    fc = { r: 255, g: Math.round(bpE > 0.65 ? (bpE - 0.65) * 80 : 0), b: 0, intensity: 0.35 + 0.65 * bpE };
+                } else if (inEncoreCloud) {
+                    const waveYE = 260 - ((eSub - 1400) / 1350) * 300;
+                    const dy = Math.abs(physY - waveYE);
+                    if (dy < 75) {
+                        fc = { r: 235, g: 248, b: 255, intensity: Math.max(0.45, 1 - dy / 75) };
+                    }
                 }
-                if (fairySmoke < 0.05) {
-                    return { r: 0, g: 0, b: 0, intensity: 0 };
+                if (bMs >= 10100 && bMs <= 11400 && hash(index * 17 + Math.floor(bMs / 90)) > 0.94) {
+                    fc = { r: 255, g: 248, b: 225, intensity: 1.0 };
                 }
-                const warmMix = 1.0 - fairySmoke;
-                const r = Math.round(187 + 18 * warmMix);
-                const g = Math.round(255 - 15 * warmMix);
-                const b = Math.round(143 - 38 * warmMix);
-                return { r, g, b, intensity: fairySmoke };
+                return fc;
             }
 
             const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
@@ -2871,96 +2871,114 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // ACT 1: Sculpted Rounded Red Boiler Zone (excludes cab corner (8,6), cowcatcher (13,10..11), & gold/yellow eye/wheel corners)
                 const inBoiler = (
                     (row === 8  && col >= 7 && col <= 10) ||
                     (row >= 9   && row <= 11 && col >= 6 && col <= 10) ||
                     (row === 12 && col >= 7 && col <= 10) ||
                     (row === 13 && col >= 7 && col <= 9)
                 );
+                const inFace = (row >= 8 && row <= 13 && col <= 5);
                 if (inBoiler) {
-                    if (p < 0.44) {
-                        const bIntensity = 0.22 + 0.78 * boilerPulse;
-                        const hotG = Math.round(boilerPulse > 0.75 ? (boilerPulse - 0.75) * 90 : 0);
-                        return { r: 255, g: hotG, b: 0, intensity: bIntensity };
+                    const dist2 = Math.pow(row - 10.5, 2) + Math.pow(col - 8.0, 2);
+                    const rNorm = Math.min(1.0, dist2 / 9.0);
+                    if (inAct1A || inAct1B) {
+                        const sub = (inAct1A ? (bMs - 100) : (bMs - 3100)) % 700;
+                        const pSub = Math.sin((sub / 700) * Math.PI);
+                        const radial = Math.max(0, Math.min(1, (pSub - rNorm * 0.5) * 2.0));
+                        return { r: 255, g: 0, b: 0, intensity: isWindow ? (0.25 + 0.35 * radial) : (0.30 + 0.55 * radial) };
                     }
-                    // Gentle cool-down after boiler fires steam up the stack
+                    if (inAct2 || inEncoreBoiler) {
+                        let pSub = 0;
+                        if (inEncoreBoiler) {
+                            pSub = Math.sin(((eSub % 700) / 700) * Math.PI);
+                        } else {
+                            const pIdx = Math.floor((bMs - 6100) / 700);
+                            pSub = Math.sin((((bMs - 6100) % 700) / 700) * Math.PI) * (0.76 + pIdx * 0.12);
+                        }
+                        const radial = Math.max(0, Math.min(1, (pSub - rNorm * 0.5) * 2.0));
+                        if (isWindow) {
+                            return { r: 255, g: 0, b: 0, intensity: 0.30 + 0.48 * radial };
+                        }
+                        const hotG = Math.round(radial > 0.68 ? (radial - 0.68) * 75 : 0);
+                        return { r: 255, g: hotG, b: 0, intensity: 0.35 + 0.65 * radial };
+                    }
                     return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
                 }
 
-                // ACT 3: Upper 14 Smoke Windows (Row 0 col 6..15 + Row 1 col 8,9,12,13)
+                // Upper 14 Smoke Windows
                 if (isWindow && row <= 1 && col >= 6) {
-                    if (p < 0.50 || p > 0.97) {
-                        return { r: 0, g: 0, b: 0, intensity: 0 };
+                    let smokeAmt = 0;
+                    if (bMs >= 5150 && bMs <= 6000) {
+                        if (row === 1) {
+                            const cp1 = (bMs - 5150) / 850;
+                            const puffEnv = Math.sin(cp1 * Math.PI);
+                            const colEnv = Math.max(0, 1 - Math.pow((col - 10.5) / 3.0, 2));
+                            smokeAmt = puffEnv * colEnv * 0.58;
+                        }
+                    } else if ((bMs >= 8350 && bMs <= 10700) || inEncoreCloud) {
+                        const cp = inEncoreCloud ? ((eSub - 1400) / 1350) : ((bMs - 8350) / 2350);
+                        const riseT = Math.min(1.0, cp / 0.48);
+                        const waveRow = 1.4 - 1.6 * riseT;
+                        const band = 1.2 + 1.4 * riseT;
+                        const rowEnv = Math.max(0, 1 - Math.pow((row - waveRow) / band, 2));
+                        const swayCol = 10.5 + 0.3 * riseT;
+                        const colBand = 2.4 + 4.4 * riseT;
+                        const colEnv = Math.max(0, 1 - Math.pow((col - swayCol) / colBand, 2));
+                        const fadeIn = Math.min(1.0, cp / 0.12);
+                        const fadeOut = (cp > 0.68) ? Math.max(0, 1 - (cp - 0.68) / 0.32) : 1.0;
+                        smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv * colEnv, (row === 0 && cp >= 0.24) ? colEnv * 0.86 : 0) * 1.25);
                     }
-                    const cp = (p - 0.50) / 0.47; // 0..1 within Act 3
-                    const puffIdx = Math.floor(timeMs / cycleMs);
-                    const puffDrift = (hash(puffIdx * 19 + 7) - 0.5) * 0.8;
-                    const puffSpeed = 0.94 + 0.12 * hash(puffIdx * 29 + 13);
-                    const riseT = Math.min(1.0, (cp * puffSpeed) / 0.42);
-
-                    const waveRow = 1.45 - 1.85 * riseT;
-                    const bandWidth = 0.85 + 1.15 * riseT;
-                    const rowDist = Math.abs(row - waveRow);
-                    const rowEnv = Math.exp(-(rowDist * rowDist) / (bandWidth * bandWidth));
-
-                    // Wide expansion across ALL col 6..15 (including far front corner col 14..15)
-                    const swayCol = 10.6 + 0.35 * riseT + puffDrift * riseT + 0.35 * Math.sin(riseT * Math.PI + puffIdx * 1.5);
-                    const colDist = Math.abs(col - swayCol);
-                    const colWidth = 2.0 + 4.8 * riseT;
-                    const colEnv = Math.exp(-(colDist * colDist) / (colWidth * colWidth));
-
-                    const trailEnv = (row === 0 && cp >= 0.12 && cp <= 0.88)
-                        ? Math.exp(-Math.pow((col - (10.7 + 0.25 * riseT)) / (3.2 + 4.4 * riseT), 2)) * 0.92
-                        : 0;
-
-                    const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.6 + col * 1.1 - normTime * 2.8 + puffIdx * 2.1);
-                    const cellVar = 0.86 + 0.14 * hash(row * 23 + col * 41 + puffIdx * 59);
-                    const wisp = (1.0 - 0.24 * (1 - row) * (1.0 - gentleWave)) * cellVar;
-
-                    const fadeIn = Math.min(1.0, cp / 0.08);
-                    const fadeOut = 1.0 - Math.pow(cp, 2.0);
-                    let smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv * colEnv, trailEnv) * wisp * 1.45);
-                    if (smokeAmt < 0.05) smokeAmt = 0;
-
+                    if (smokeAmt < 0.05) return { r: 0, g: 0, b: 0, intensity: 0 };
                     const coolMix = 1.0 - smokeAmt;
-                    const sr = Math.round(255 - 30 * coolMix);
-                    const sg = Math.round(255 - 12 * coolMix);
-                    return { r: sr, g: sg, b: 255, intensity: smokeAmt };
+                    return { r: Math.round(255 - 30 * coolMix), g: Math.round(255 - 12 * coolMix), b: 255, intensity: smokeAmt };
                 }
 
-                // ACT 2: Rising White Steam Bolt shooting UP the smokestack neck & diamond crown (Row 7 -> Row 1, col 9..12, BOTH windowed & backlit!)
+                // Smokestack neck & diamond crown
                 if (row >= 1 && row <= 7 && col >= 9 && col <= 12) {
-                    if (p >= 0.40 && p <= 0.64) {
-                        const boltT = Math.min(1.0, (p - 0.40) / 0.18);
-                        const boltRow = 7.4 - 6.8 * boltT; // Shoots from Row 7.4 up to Row 0.6
-                        const dRow = row - boltRow;
-                        // Bright crisp head + soft trailing steam tail below the head
-                        let steamBoost = 0;
+                    let s = 0;
+                    if (bMs >= 1950 && bMs <= 2850) {
+                        const st1 = bMs - 1950;
+                        const bolt1 = Math.min(1.0, st1 / 680);
+                        const dRow = row - (7.4 - 3.2 * bolt1);
+                        if (dRow >= -0.8 && dRow <= 1.8 && row >= 4) {
+                            s = Math.max(0, 1 - (dRow * dRow) / (dRow < 0 ? 0.64 : 3.24)) * 0.52;
+                        }
+                        if (st1 > 620) s *= Math.max(0, (900 - st1) / 280);
+                    } else if (bMs >= 4950 && bMs <= 5850) {
+                        const st1 = bMs - 4950;
+                        const bolt1 = Math.min(1.0, st1 / 680);
+                        const dRow = row - (7.4 - 5.4 * bolt1);
+                        if (dRow >= -1.0 && dRow <= 2.0) {
+                            s = Math.max(0, 1 - (dRow * dRow) / (dRow < 0 ? 1.0 : 4.0)) * 0.68;
+                        }
+                        if (st1 > 620) s *= Math.max(0, (900 - st1) / 280);
+                    } else if ((bMs >= 8000 && bMs <= 9300) || inEncoreStack) {
+                        const stMs = inEncoreStack ? (eSub - 1200) : (bMs - 8000);
+                        const stDur = inEncoreStack ? 800 : 1300;
+                        const bolt = Math.min(1.0, stMs / (stDur * 0.75));
+                        const dRow = row - (7.4 - 6.8 * bolt);
                         if (dRow >= -1.1 && dRow <= 2.4) {
-                            steamBoost = (dRow < 0)
-                                ? Math.exp(-(dRow * dRow) / 0.55)
-                                : Math.exp(-(dRow * dRow) / 2.6);
+                            s = Math.max(0, 1 - (dRow * dRow) / (dRow < 0 ? 1.21 : 5.76));
                         }
-                        // Fade out cleanly as Act 3 cloud takes over
-                        const boltFade = (p > 0.56) ? Math.max(0, 1.0 - (p - 0.56) / 0.08) : 1.0;
-                        const s = Math.min(1.0, steamBoost * boltFade);
-                        if (s > 0.08) {
-                            const r = Math.min(255, Math.round(baseR * (1 - s) + 255 * s));
-                            const g = Math.min(255, Math.round(baseG * (1 - s) + 255 * s));
-                            const b = Math.min(255, Math.round(baseB * (1 - s) + 255 * s));
-                            return { r, g, b, intensity: Math.max(bodyDim, s) };
-                        }
+                        if (stMs > stDur * 0.75) s *= Math.max(0, (stDur - stMs) / (stDur * 0.25));
                     }
-                    // Keep OFF smokestack cells dark when steam isn't passing through
-                    if (baseR === 0 && baseG === 0 && baseB === 0) {
-                        return { r: 0, g: 0, b: 0, intensity: 0 };
+                    if (s > 0.08) {
+                        return {
+                            r: Math.min(255, Math.round(baseR * (1 - s) + 255 * s)),
+                            g: Math.min(255, Math.round(baseG * (1 - s) + 255 * s)),
+                            b: Math.min(255, Math.round(baseB * (1 - s) + 255 * s)),
+                            intensity: Math.max(bodyDim, s)
+                        };
                     }
+                    if (baseR === 0 && baseG === 0 && baseB === 0) return { r: 0, g: 0, b: 0, intensity: 0 };
                 }
 
-                // Rest of locomotive stays softly lit (or OFF if rgb(0,0,0))
-                if (baseR === 0 && baseG === 0 && baseB === 0) {
-                    return { r: 0, g: 0, b: 0, intensity: 0 };
+                if (baseR === 0 && baseG === 0 && baseB === 0) return { r: 0, g: 0, b: 0, intensity: 0 };
+                if (bMs >= 10100 && bMs <= 11400) {
+                    const sparkThr = inFace ? 0.90 : 0.97;
+                    if (hash(row * 31 + col * 57 + Math.floor(bMs / 90)) > sparkThr) {
+                        return { r: 255, g: 248, b: 225, intensity: 1.0 };
+                    }
                 }
                 return { r: baseR, g: baseG, b: baseB, intensity: bodyDim };
             }
