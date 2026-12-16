@@ -5400,6 +5400,18 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
             let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            if (!isOffBase && (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'casey_jr_train') &&
+                typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index))) {
+                const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                const rRow = Math.floor(mIdx / 16.0);
+                const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                const cCell = btfMatrix16x16Cells[rRow * 16 + rCol];
+                if (cCell && cCell.role === 'window' && cCell.row <= 1 && cCell.col >= 6) {
+                    r = 0; g = 0; b = 0;
+                    isOffBase = true;
+                }
+            }
             // Pirate Ship (Float 5) baseline compensation: keep ocean water strictly OFF, dim ship windowed LEDs (~15% HW), boost backlit LEDs (95% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
@@ -5456,6 +5468,18 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 r = rgb.r; g = rgb.g; b = rgb.b;
             }
             let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            if (!isOffBase && (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'casey_jr_train') &&
+                typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index))) {
+                const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                const rRow = Math.floor(mIdx / 16.0);
+                const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                const cCell = btfMatrix16x16Cells[rRow * 16 + rCol];
+                if (cCell && cCell.role === 'window' && cCell.row <= 1 && cCell.col >= 6) {
+                    r = 0; g = 0; b = 0;
+                    isOffBase = true;
+                }
+            }
             // Pirate Ship (Float 5) baseline compensation: keep ocean water strictly OFF, dim ship windowed LEDs (~15% HW), boost backlit LEDs (95% HW)
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&
@@ -5625,6 +5649,18 @@ function evalGlobalPattern(pattern, bpm, index, totalLeds, timeMs, c, hasColor, 
                 r = 255; g = 180; b = 50;
             }
             let isOffBase = (effHasColor && r === 0 && g === 0 && b === 0);
+            if (!isOffBase && (typeof currentGraphicType !== 'undefined' && currentGraphicType === 'casey_jr_train') &&
+                typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells &&
+                !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index))) {
+                const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                const rRow = Math.floor(mIdx / 16.0);
+                const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                const cCell = btfMatrix16x16Cells[rRow * 16 + rCol];
+                if (cCell && cCell.role === 'window' && cCell.row <= 1 && cCell.col >= 6) {
+                    r = 0; g = 0; b = 0;
+                    isOffBase = true;
+                }
+            }
             // Match Pirate Ship's balanced dim-window (~10% HW, gold-compensated) + 95% backlit mode + strictly dark ocean water
             const isPirateMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active) &&
                 !(typeof isFairyLedIndex === 'function' && isFairyLedIndex(index)) &&

@@ -49,6 +49,8 @@ def sync_fleet_palettes():
     f1_back_win = 0
     f1_back_indices = [255] * 256
     f1_back_colors = [(0, 0, 0)] * 256
+    f1_back_cues = []
+    f1_back_loop_ms = 90000
 
     CUE_EFFECT_MAP = {
         "steady_sparkle": 0, "breathe": 1, "breathing_glow": 1, "color_match": 1,
@@ -103,6 +105,24 @@ def sync_fleet_palettes():
                                 f1_back_colors.append((0, 0, 0))
                                 f1_back_indices.append(255)
                         print(f"[DUAL BACK MATRIX] Float 1 Back (Casey Jr.): {len(bp_win)} Windowed + {len(bp_glow)} Backlit = {f1_back_active} active LEDs.")
+                    bp_seq = bp_data.get("sequence") if isinstance(bp_data.get("sequence"), dict) else {}
+                    bp_raw_cues = (
+                        bp_data.get("sequenceCues")
+                        or bp_data.get("timelineCues")
+                        or bp_data.get("cues")
+                        or bp_seq.get("cues")
+                        or []
+                    )
+                    bp_loop_sec = float(bp_data.get("sequenceLoopDuration") or bp_seq.get("loopDuration") or 90)
+                    f1_back_loop_ms = max(5000, int(bp_loop_sec * 1000))
+                    for q in bp_raw_cues[:16]:
+                        st_ms = int(float(q.get("startTime", 0)) * 1000)
+                        dr_ms = int(float(q.get("duration", 10)) * 1000)
+                        en_ms = st_ms + max(100, dr_ms)
+                        ef_cd = CUE_EFFECT_MAP.get(q.get("effect", "steady_sparkle"), 0)
+                        bp_bpm = max(20, min(300, int(q.get("speedBpm", 120) or 120)))
+                        f1_back_cues.append((st_ms, en_ms, ef_cd, bp_bpm))
+                    print(f"[DUAL BACK SOLO] Float 1 Back (Casey Jr.): {len(f1_back_cues)} saved cue(s), {f1_back_loop_ms // 1000}s loop.")
                 except Exception as e:
                     print(f"[WARN] Failed parsing Float 1 backPreset {bp_path}: {e}")
         preset_rel = flt.get("preset", "").replace("server:", "").replace("local:", "")
@@ -290,6 +310,16 @@ def sync_fleet_palettes():
         lines.append(f"    {{ {cue_str} }}{close_comma} // Float {fid}: {flt_meta['name']}")
     lines.append("};")
     lines.append("")
+    if f1_back_cues:
+        padded_bc = list(f1_back_cues[:16]) + [(0, 0, 0, 120)] * (16 - len(f1_back_cues[:16]))
+        bc_str = ", ".join(f"{{ {s}, {e}, {ef}, {bp} }}" for (s, e, ef, bp) in padded_bc)
+        lines.extend([
+            "#define HAS_FLOAT1_BACK_SOLO_CUES 1",
+            f"#define FLOAT1_BACK_SOLO_LOOP_MS {f1_back_loop_ms}",
+            f"#define FLOAT1_BACK_SOLO_CUE_COUNT {len(f1_back_cues)}",
+            f"const FleetSoloCue PROGMEM FLOAT1_BACK_SOLO_CUES[16] = {{ {bc_str} }};",
+            ""
+        ])
     lines.append("#endif // FLEET_PALETTES_H")
     lines.append("")
 

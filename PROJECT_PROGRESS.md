@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Float 1 Dual-Panel Back (Casey Jr.) Solo Show Cues & Smoke Window Masking
+- **Casey Jr. Back Panel Solo Show Execution (`build_fleet_binaries.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
+  - Extended `build_fleet_binaries.py` to export `FLOAT1_BACK_SOLO_CUES` and `FLOAT1_BACK_SOLO_LOOP_MS` from `slot 0.backPreset` (`presets/casey_jr_train_2026-12-16_11-06.json`).
+  - Wired `duplicateFrontToBack()` to evaluate `FLOAT1_BACK_SOLO_CUES` independently on Casey Jr.'s back matrix (`281..536`), running the 3-act `train_smoke` effect (`eff == 45`, `15–35s`) right on schedule.
+  - Masked the 14 upper smoke windows (`row <= 1 && col >= 6`) strictly OFF (`CRGB::Black`, zero sparkles) in Baseline Sparkle and Photo Mode across both firmware and simulator.
+
 ### December 16, 2026 - Separate Title Drum Rim Chase, Spinning Tires & Drum Center Curtain Reveal
 - **Separated Title Drum Effects (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`, `simulator.py`, `build_fleet_binaries.py`):**
   - **`drum_spin` (ID `38`):** Separated the 12-window Drum Rim Marquee Chase from the tires so only the drum circle chases while the car and tires stay steady.
