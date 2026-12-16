@@ -3205,22 +3205,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 else if (localP < 0.34f) glow = powf(1.0f - (localP - 0.08f) / 0.26f, 1.8f);
                 CRGB fc;
                 if (glow > 0.04f) {
-                    if (effId == 55) {
-                        // Bright greenish-white bioluminescent firefly flash against really dim red
-                        float inten = 0.06f + 0.94f * glow;
-                        fc = CRGB((uint8_t)((170.0f + 85.0f * glow) * inten), (uint8_t)(255.0f * inten), (uint8_t)((60.0f + 155.0f * glow * glow) * inten));
-                    } else {
-                        float inten = 0.15f + 0.85f * glow;
-                        fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
-                    }
+                    float inten = 0.15f + 0.85f * glow;
+                    fc = CRGB((uint8_t)((210.0f + 45.0f * glow) * inten), (uint8_t)((240.0f + 15.0f * glow) * inten), (uint8_t)((45.0f + 90.0f * glow * glow) * inten));
                 } else {
-                    if (effId == 55) {
-                        // Really dim red resting firefly backdrop
-                        fc = CRGB(24, 2, 0);
-                    } else {
-                        fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                        fc.nscale8_video(38);
-                    }
+                    fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    fc.nscale8_video(38);
                 }
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 leds[idx] = fc;

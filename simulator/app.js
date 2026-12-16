@@ -3973,13 +3973,13 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 }
                 if (glow > 0.04) {
                     return {
-                        r: Math.round(170 + 85 * glow),
-                        g: 255,
-                        b: Math.round(60 + 155 * glow * glow),
-                        intensity: 0.06 + 0.94 * glow
+                        r: Math.round(210 + 45 * glow),
+                        g: Math.round(240 + 15 * glow),
+                        b: Math.round(45 + 90 * glow * glow),
+                        intensity: 0.14 + 0.86 * glow
                     };
                 }
-                return { r: 24, g: 2, b: 0, intensity: 1.0 };
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
             }
 
             let row = 8, col = 8;
