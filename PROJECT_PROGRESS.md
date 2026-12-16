@@ -93,6 +93,12 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Title Drum (Float 1) Pure Red & Windowed-vs-Backlit Brightness Balance
+- **Pure Crimson Red & Softer Windowed Holes (`presets/title_drum_2026-12-16_10-06.json`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`):**
+  - Replaced all 37 pinkish `(239, 68, 68)` red cells in Title Drum with pure deep red `(255, 0, 0)` (zero green/blue wash).
+  - Tuned Float 1's `duplicateFrontToBack()` scaling so bare windowed LEDs run at `72/255` (down from `128`) and diffused backlit LEDs lift to `76/255` (up from `64`), balancing the wheels and flag against the backlit areas.
+  - Rebuilt `firmware/firmware_float1.bin`.
+
 ### December 16, 2026 - Title Drum (Float 1) Upper-Left Flag Red Fix & ROM Rebuild
 - **Title Drum Flag Palette Fix (`presets/title_drum_2026-12-16_09-59.json`, `presets/fleet_lineup.json`, `simulator/app.js`, `firmware/firmware_float1.bin`):**
   - Switched the 8 green cells in the upper-left flag (`2` windowed at `R02C00`, `R03C02` and `6` backlit in `R02–R03, C00–C03`) to Red `(239, 68, 68)` to match the all-red 3D-printed flag inlay across both Photo Mode and Baseline Ambient Sparkle (`steady_sparkle`).
