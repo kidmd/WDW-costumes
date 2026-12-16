@@ -3125,10 +3125,15 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     col = (row % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
                 }
 
-                // Backlights behind the drum ("Main Street Electrical Parade") & all other backlighting areas:
-                // lit in a rich golden yellow and fairly bright
+                // Backlights behind the drum ("Main Street Electrical Parade"): really bright golden yellow; rest of car balanced
                 if (cell && cell.role !== 'window') {
-                    return { r: 255, g: 195, b: 16, intensity: 0.96 };
+                    const dr = row - 8.5;
+                    const dc = col - 8.0;
+                    const inDrum = (dr * dr + dc * dc) <= 18.5;
+                    if (inDrum) {
+                        return { r: 255, g: 200, b: 12, intensity: 1.0, backlightBoost: 4.0 };
+                    }
+                    return { r: 255, g: 195, b: 16, intensity: 0.92 };
                 }
 
                 // 12-window circle around the Title Drum in exact clockwise order (starting at 11:30)
@@ -3231,21 +3236,22 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             return { r: 255, g: 196, b: 14, intensity: 0.54 };
         }
         case 'drum_curtain_reveal': {
-            const cycleMs = Math.max(2600, beatMs * 7);
+            const cycleMs = Math.max(3600, beatMs * 8);
             const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
-            let revealPos = 0.0;
+            let revealPos = -0.15;
             let fadeAmt = 1.0;
-            if (p < 0.55) {
-                revealPos = p / 0.55;
-            } else if (p < 0.85) {
-                revealPos = 1.05;
+            if (p < 0.65) {
+                revealPos = -0.15 + (p / 0.65) * 1.65;
+            } else if (p < 0.88) {
+                revealPos = 1.50;
             } else {
-                revealPos = 1.05;
-                fadeAmt = 1.0 - (p - 0.85) / 0.15;
+                revealPos = 1.50;
+                const fp = (p - 0.88) / 0.12;
+                fadeAmt = 0.5 + 0.5 * Math.cos(Math.PI * fp);
             }
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             if (isFairy) {
-                const swell = (p < 0.55) ? (p / 0.55) : ((p < 0.85) ? 1.0 : (1.0 - (p - 0.85) / 0.15));
+                const swell = (p < 0.65) ? (p / 0.65) : ((p < 0.88) ? 1.0 : fadeAmt);
                 return { r: 255, g: 196, b: 12, intensity: 0.19 + 0.43 * swell };
             }
             const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
@@ -3268,23 +3274,20 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const dc = col - 8.0;
                 if ((dr * dr + dc * dc) <= 18.5) {
                     const distNorm = Math.abs(dc) / 4.2;
-                    let rev = 0.0;
-                    if (distNorm <= revealPos) {
-                        rev = Math.min(1.0, (revealPos - distNorm) / 0.18) * fadeAmt;
-                    }
-                    const edgeSpark = (Math.abs(distNorm - revealPos) < 0.16 && p < 0.55) ? (1.0 - Math.abs(distNorm - revealPos) / 0.16) : 0.0;
-                    const bri = 0.17 + 0.83 * Math.max(rev, edgeSpark);
+                    const tFade = Math.max(0.0, Math.min(1.0, (revealPos - distNorm) / 0.55));
+                    const rev = (0.5 - 0.5 * Math.cos(Math.PI * tFade)) * fadeAmt;
+                    const bri = 0.15 + 0.85 * rev;
                     return {
                         r: 255,
-                        g: Math.min(255, Math.round(198 + 35 * edgeSpark)),
-                        b: Math.min(255, Math.round(8 + 95 * edgeSpark)),
+                        g: 200,
+                        b: 12,
                         intensity: bri,
                         backlightBoost: 4.0
                     };
                 }
                 return { r: baseR, g: baseG, b: baseB, intensity: 0.22 };
             }
-            return { r: 255, g: 198, b: 12, intensity: 0.35 };
+            return { r: 255, g: 200, b: 12, intensity: 0.35 };
         }
         case 'turtle_flash': {
             // Vintage 1972 MSEP incandescent toggle: slow alternation between ALL Blue & ALL Green LEDs (windowed + backlit)

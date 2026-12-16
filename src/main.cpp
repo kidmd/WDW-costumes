@@ -1794,7 +1794,8 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(120); // ~47% dimmed dragon body so green/magenta silhouette stays clear
                 leds[i] = c;
             }
-        } else if (effId == 38) { // drum_spin (Title Drum: clockwise drum circle marquee chase ONLY; tires & car stay steady)
+        } else if (effId == 38) { // drum_spin (Title Drum: clockwise drum circle marquee chase ONLY + very bright drum text backlight)
+            matrixBacklightScaleOverride = 255; // Drive drum text golden-yellow backlighting at 100% full power!
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
@@ -1815,10 +1816,18 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
 
             if (isCurrentFloatMatrix16x16() && !isWindowed) {
-                // Rich golden-yellow drum & float backlighting, fairly bright
-                CRGB bg = CRGB(255, 195, 16);
-                bg.nscale8_video(235);
-                leds[i] = bg;
+                float dr = (float)row - 8.5f;
+                float dc = (float)col - 8.0f;
+                bool inDrum = ((dr * dr + dc * dc) <= 18.5f);
+                if (inDrum) {
+                    // Really bright golden-yellow backlighting behind the Main Street Electrical Parade drum text
+                    leds[i] = CRGB(255, 200, 12);
+                } else {
+                    // Rest of car backlighting stays balanced (~30% of full)
+                    CRGB bg = CRGB(255, 195, 16);
+                    bg.nscale8_video(76);
+                    leds[i] = bg;
+                }
             } else {
                 static const uint8_t DRUM_R[12] = {5, 5, 6, 7, 9, 11, 12, 12, 11, 9, 7, 6};
                 static const uint8_t DRUM_C[12] = {7, 9, 11, 12, 12, 11, 9, 7, 5, 4, 4, 5};
@@ -2865,22 +2874,23 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(138);
                 leds[i] = c;
             }
-        } else if (effId == 63) { // drum_curtain_reveal (Center Curtain Reveal on Main Street Electrical Parade Drum)
+        } else if (effId == 63) { // drum_curtain_reveal (Silky Smooth Center Curtain Reveal on Main Street Electrical Parade Drum)
             matrixBacklightScaleOverride = 255; // Drive revealed drum golden-yellow backlighting at 100% power!
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint32_t cycleMs = max((uint32_t)2600, (uint32_t)(beatMs * 7UL));
+            uint32_t cycleMs = max((uint32_t)3600, (uint32_t)(beatMs * 8UL));
             float p = (float)(elapsed % cycleMs) / (float)cycleMs;
-            float revealPos = 0.0f;
+            float revealPos = -0.15f;
             float fadeAmt = 1.0f;
-            if (p < 0.55f) {
-                revealPos = p / 0.55f;
-            } else if (p < 0.85f) {
-                revealPos = 1.05f;
+            if (p < 0.65f) {
+                revealPos = -0.15f + (p / 0.65f) * 1.65f; // Sweeps smoothly from -0.15 to +1.50
+            } else if (p < 0.88f) {
+                revealPos = 1.50f;
             } else {
-                revealPos = 1.05f;
-                fadeAmt = 1.0f - (p - 0.85f) / 0.15f;
+                revealPos = 1.50f;
+                float fp = (p - 0.88f) / 0.12f;
+                fadeAmt = 0.5f + 0.5f * cosf(3.14159265f * fp);
             }
             bool isWindowed = true;
             if (isCurrentFloatMatrix16x16()) {
@@ -2893,17 +2903,13 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             bool inDrum = isCurrentFloatMatrix16x16() ? ((dr * dr + dc * dc) <= 18.5f) : (fabsf((float)i - (float)activeCount * 0.5f) < (float)activeCount * 0.25f);
             if (inDrum) {
                 float distNorm = isCurrentFloatMatrix16x16() ? (fabsf(dc) / 4.2f) : (fabsf((float)i - (float)activeCount * 0.5f) / ((float)activeCount * 0.25f));
-                float rev = 0.0f;
-                if (distNorm <= revealPos) {
-                    float edge = min(1.0f, (revealPos - distNorm) / 0.18f);
-                    rev = edge * fadeAmt;
-                }
-                float edgeSpark = (fabsf(distNorm - revealPos) < 0.16f && p < 0.55f) ? (1.0f - fabsf(distNorm - revealPos) / 0.16f) : 0.0f;
-                // Dim baseline on unrevealed drum -> very bright golden yellow on revealed drum writing
-                uint8_t bri = (uint8_t)(44 + (uint8_t)(211.0f * max(rev, edgeSpark)));
-                uint8_t gg = (uint8_t)min(255.0f, 198.0f + 35.0f * edgeSpark);
-                uint8_t bb = (uint8_t)min(255.0f, 8.0f + 95.0f * edgeSpark);
-                CRGB c = CRGB(255, gg, bb);
+                // Wide 0.55 cosine S-curve so each column gradually fades up instead of stepping
+                float tFade = (revealPos - distNorm) / 0.55f;
+                if (tFade < 0.0f) tFade = 0.0f;
+                if (tFade > 1.0f) tFade = 1.0f;
+                float rev = (0.5f - 0.5f * cosf(3.14159265f * tFade)) * fadeAmt;
+                uint8_t bri = (uint8_t)(38 + (uint8_t)(217.0f * rev));
+                CRGB c = CRGB(255, 200, 12);
                 c.nscale8_video(bri);
                 leds[i] = c;
             } else {
