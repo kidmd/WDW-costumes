@@ -372,8 +372,17 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 scaleVal = isSparkle ? 192 : 64;
             } else if (i >= winCount) {
                 scaleVal = activeBacklightScale; // Default 25% duty cycle (64), or effect-boosted backlight (e.g. 168 for Pirate backlit waves)
-                if (myFloatNumber == 1 && scaleVal < 76) {
-                    scaleVal = 76;
+                if (myFloatNumber == 1) {
+                    if (scaleVal < 76) scaleVal = 76;
+                    if (activeBacklightScale == 64 && currentStandaloneMode != SHOW_MODE_CORRAL_STANDBY) {
+                        uint8_t mRow = physIdx / 16;
+                        uint8_t mCol = (mRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
+                        float dr = (float)mRow - 8.5f;
+                        float dc = (float)mCol - 8.0f;
+                        if ((dr * dr + dc * dc) <= 18.5f) {
+                            scaleVal = 255; // Really bright drum text backlighting in baseline sparkle & photo modes
+                        }
+                    }
                 }
                 // Float 2 (Lightning Bug): drive dense blue PLA wing backlit cells at 100% full power (windowed blue LEDs untouched!)
                 if (myFloatNumber == 2) {

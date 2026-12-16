@@ -29551,6 +29551,8 @@ function buildLiveStreamPixelArray(timeMs) {
                 let bBoost = (cell.role === 'backlight' && col.backlightBoost !== undefined) ? col.backlightBoost : 1.0;
                 if (cell.role === 'backlight' && activeSingleShirtRunnerSlot === 1 && cell.row <= 9 && cell.col <= 5 && cell.color && cell.color.b > 150 && cell.color.r < 100) {
                     bBoost = Math.max(bBoost, 4.0); // Match firmware 255/255 (100% full drive) through dense blue wing PLA
+                } else if (cell.role === 'backlight' && activeSingleShirtRunnerSlot === 0 && (((cell.row - 8.5) ** 2 + (cell.col - 8.0) ** 2) <= 18.5)) {
+                    bBoost = Math.max(bBoost, 4.0); // Match firmware 255/255 bright drum text backlighting in baseline & photo modes
                 }
                 const scale = Math.min(1.0, ((cell.role === 'backlight') ? (0.25 * bBoost) : 0.50) * alpha);
                 const base = (destOffset + mIdx) * 3;
