@@ -583,11 +583,22 @@ static inline CRGB evalClassicFleetMovePixel(
         }
 
         case EFF_FLEET_GRAND_FINALE: {
-            if (p > 0.78f && ((tMs / 55) % 2 == 0)) return CRGB::White;
-            uint8_t hue = (uint8_t)((int32_t)(fPos * 42.0f) + (int32_t)(tMs / 6));
-            CRGB c = CHSV(hue, 255, 255);
-            if (msepHashF(idx * 37U + (tMs / 40) * 101U) > 0.84f) c = CRGB::White;
-            return c;
+            if (p < 0.60f) {
+                float sp = p / 0.60f;
+                float sweep = (sinf(sp * 3.1415926f * 6.0f) * 0.5f + 0.5f) * 7.0f;
+                float delta = fabsf(sweep - fPos);
+                if (delta < 0.40f) return CRGB::White;
+                float inten = 0.40f + 0.60f * sp;
+                CRGB c = colA;
+                c.nscale8_video((uint8_t)(inten * 255.0f));
+                return c;
+            } else {
+                bool flash = sinf(((float)tMs / 1000.0f) * 3.1415926f * 30.0f) > 0.20f;
+                if (flash) return CRGB::White;
+                CRGB c = colA;
+                c.nscale8_video(230);
+                return c;
+            }
         }
 
         case EFF_FLEET_COLOR_COLLISION: {

@@ -93,6 +93,10 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Carnival Finale (`EFF_FLEET_GRAND_FINALE`) Simulator-to-Firmware Parity Fix
+- **1:1 Zipping White Sweep & Climax Strobe (`include/shared_effects.h`, `arduino/MSEP_Costume/shared_effects.h`):**
+  - Fixed `EFF_FLEET_GRAND_FINALE` (`63`) so the first 60% sweeps a crisp white beam (`delta < 0.40`) back and forth across all 7 floats over `colA`, followed by the 40% white/color climax strobe—matching `grand_finale` in `simulator/app.js` instead of the old rainbow sparkle hash.
+
 ### December 16, 2026 - Synchronized Solo Show t=0 Restart After 30s Fleet Show
 - **End-of-Show Solo Restart & Live-Stream Sync (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Fixed Fleet Live Stream idle fallback in `simulator/app.js`: when the 30s Fleet Show finishes (`fleetShowActive == false`), the simulator now sends `effectId: 101` (`EFF_RUN_SOLO_SHOW`) with `sharedClockMs` anchored to `fleetSoloEpochMs` (reset to `0` in `stopFleetShow()`) instead of falling back to `steady_sparkle` at `120` BPM.
