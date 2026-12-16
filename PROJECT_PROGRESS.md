@@ -96,7 +96,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 ### December 16, 2026 - Full 7-Float ROM Rebuild with EPCOT 10K Grand Processional (30s)
 - **Built-In Fleet Show & Firmware Rebuild (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_float1.bin`..`firmware_float7.bin`):**
   - Baked `presets/fleet_shows/epcot_grand_processional_30s.json` into `render30sFleetRoutine(uint32_t elapsedMs)` across both `src/main.cpp` and `arduino/MSEP_Costume/MSEP_Costume.ino` (with a forward declaration for `renderFleetBuildingBlock`).
-  - Rebuilt all 7 float ROMs (`firmware_float1.bin`–`firmware_float7.bin`), generic `firmware.bin`, and `firmware_panel_test.bin` via `build_fleet_binaries.py`—incorporating the `t = 0` solo-show restart fix and the `EFF_FLEET_GRAND_FINALE` Simulator-parity fix.
+  - Rebuilt all 7 float ROMs (`firmware_float1.bin`–`firmware_float7.bin`), `firmware_mickey_camera.bin` (Shirt #8), generic `firmware.bin`, and `firmware_panel_test.bin` via `build_fleet_binaries.py`—incorporating the `t = 0` solo-show restart fix and the `EFF_FLEET_GRAND_FINALE` Simulator-parity fix.
 
 ### December 16, 2026 - Carnival Finale (`EFF_FLEET_GRAND_FINALE`) Simulator-to-Firmware Parity Fix
 - **1:1 Zipping White Sweep & Climax Strobe (`include/shared_effects.h`, `arduino/MSEP_Costume/shared_effects.h`):**
