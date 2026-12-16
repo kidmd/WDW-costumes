@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 16, 2026 - Two 30-Second EPCOT 10K Fleet Show Presets (A/B Test Suite)
+- **New Building-Block Fleet Show Presets (`presets/fleet_shows/epcot_grand_processional_30s.json`, `presets/fleet_shows/epcot_center_bloom_encore_30s.json`):**
+  - Built two distinct 30.0-second 4-act parade routines tailored for WDW 10K dark-road visibility (100 yards, 30 yards, and 5–15 yards phone video):
+    1. **EPCOT 10K Grand Processional (30s):** `0.6s` Blackout ➔ `1➔7` Domino MSEP Gold Ignition (`On & Stay On`) ➔ Liquid Dual-Color Parade Red Rollback & Electric Blue Surge ➔ 3-beat *Baroque Hoedown* Odd/Even Marquee (`steady_sparkle`) ➔ `3.0s` Fairy-Lights-Only Starlight White Tease (`layerMask: 4`) ➔ `6.0s` Bottom-Up Own Float Theme Unmasking Reveal ➔ Starlight Pixie-Dust Finale ➔ Crossfade Soft Landing (`play_own_signature`).
+    2. **EPCOT 10K Center-Out Bloom & Rainbow Finale (30s):** Built for real-world 2×4 "Accordion" runner clusters, featuring Center-Out (`4➔1&7`) Gold Bloom, Diagonal Crimson & Reverse Blue Curtain wipes, 4-beat `0.75s` Hoedown Marquee swaps, Center-Out Fairy-Light Halo (`cinderella_twinkle`), Bottom-Up Artwork Reveal, Rainbow Parade Finale sweep, and Crossfade Soft Landing.
+  - Both presets use 100% `building_block` + `blackout` blocks with verified `EFFECT_ID_MAP` IDs for full 28-byte UDP Fleet Command Sync live streaming and 1:1 ESP32 ROM compilation parity.
+
 ### December 16, 2026 - Float 1 Dual-Panel Back (Casey Jr.) Solo Show Cues & Smoke Window Masking
 - **Casey Jr. Back Panel Solo Show Execution (`build_fleet_binaries.py`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `simulator/app.js`):**
   - Extended `build_fleet_binaries.py` to export `FLOAT1_BACK_SOLO_CUES` and `FLOAT1_BACK_SOLO_LOOP_MS` from `slot 0.backPreset` (`presets/casey_jr_train_2026-12-16_11-06.json`).
