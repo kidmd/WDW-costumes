@@ -648,11 +648,11 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         } else {
                             if (isWin) {
                                 bScale = 84;
-                                if (cb.r > 160 && cb.g > 100 && cb.b < 110) {
-                                    // Warm golden yellow (strip blue & trim green) so dimmed yellow windows never look pale/white
-                                    cb.g = scale8(cb.g, 140);
+                                if (cb.r > 150 && cb.g > 90 && cb.b < 160) {
+                                    // True Parade Gold (ratio G/R ~ 0.27, zero blue) so yellow/gold windows look rich gold, never white
+                                    cb.g = (uint8_t)(((uint16_t)cb.r * 68U) / 255U);
                                     cb.b = 0;
-                                    bScale = 72;
+                                    bScale = 76;
                                 }
                             }
                             if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE && random16(10000) < 35) {
@@ -709,7 +709,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                             if (s == 1 && offset > 12) continue;
                             uint8_t yy = (s == 0) ? pgm_read_byte(&FAIRY_STRAND1_PHYS_Y[offset])
                                                   : pgm_read_byte(&FAIRY_STRAND2_PHYS_Y[offset]);
-                            CRGB fc = CRGB(36, 18, 0);
+                            CRGB fc = CRGB(44, 12, 0); // Calibrated Parade Gold (G/R ~ 0.27) so fairy lights never look greenish-yellow
                             if (inAct1A || inAct1B) {
                                 fc = CRGB(255, 0, 0);
                                 fc.nscale8_video((uint8_t)(36 + ((uint16_t)bp1 * 110) / 255));
