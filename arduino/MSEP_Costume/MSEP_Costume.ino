@@ -463,7 +463,7 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                 uint8_t bCol = (bRow % 2 == 0) ? (15 - (bPhys % 16)) : (bPhys % 16);
                 bool isSmokeWin = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT && bRow <= 1 && bCol >= 6);
                 CRGB cb;
-                uint8_t bScale = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT) ? 128 : activeBacklightScale;
+                uint8_t bScale = (j < FLOAT1_BACK_MATRIX_WINDOW_COUNT) ? 128 : 64; // Independent of front panel's matrixBacklightScaleOverride!
                 if (activeBackEff == 45 && currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {
                     // Casey Jr. 3-Act Train Smoke (Boiler chugs -> Smokestack steam bolt -> Upper 14 Smoke Windows)
                     cb.r = pgm_read_byte(&FLOAT1_BACK_PALETTE[j].r);
