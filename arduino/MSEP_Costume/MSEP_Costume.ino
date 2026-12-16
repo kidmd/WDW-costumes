@@ -2920,7 +2920,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint32_t cycleMs = max((uint32_t)3200, (uint32_t)(beatMs * 9UL));
+            uint32_t cycleMs = max((uint32_t)5000, (uint32_t)(beatMs * 10UL));
             float p = (float)(elapsed % cycleMs) / (float)cycleMs;
             bool isMat = isCurrentFloatMatrix16x16();
             bool isFlash = isMat ? (row == 3 && col == 5) : (i == 0);
@@ -2933,27 +2933,18 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             bool isRightShoe = isMat && (row >= 12 && col >= 9);
 
             if (isFlash) {
-                if (p < 0.28f) {
-                    leds[i] = CRGB(26, 22, 16);
-                } else if (p < 0.52f) {
-                    float cp = (p - 0.28f) / 0.24f;
-                    float inten = 0.14f + 0.30f * cp;
-                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((180.0f + 60.0f * cp) * inten), (uint8_t)((80.0f + 100.0f * cp) * inten));
+                // Keep the bare windowed flashbulb strictly OFF until the dramatic xenon double-flash!
+                if (p < 0.52f || p >= 0.64f) {
+                    leds[i] = CRGB::Black;
                 } else if (p < 0.545f) {
                     leds[i] = CRGB(217, 217, 217);
                 } else if (p < 0.56f) {
                     leds[i] = CRGB(31, 29, 26);
-                } else if (p < 0.64f) {
+                } else {
                     float bp = (p - 0.56f) / 0.08f;
                     float decay = powf(max(0.0f, 1.0f - bp * 0.75f), 1.4f);
                     uint8_t v = (uint8_t)(min(1.0f, 0.35f + 0.65f * decay) * 255.0f);
                     leds[i] = CRGB(v, v, v);
-                } else if (p < 0.84f) {
-                    float cool = 1.0f - (p - 0.64f) / 0.20f;
-                    float inten = 0.10f + 0.50f * powf(cool, 1.6f);
-                    leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)((145.0f + 100.0f * cool) * inten), (uint8_t)((30.0f + 180.0f * cool * cool) * inten));
-                } else {
-                    leds[i] = CRGB(26, 22, 16);
                 }
             } else if (p >= 0.52f && p < 0.68f) {
                 if (isLensCenter && p < 0.57f) {
@@ -4077,9 +4068,9 @@ void renderAmbientFallback(uint32_t now) {
             leds[i] = CRGB::Black; // Keep Pirate Ship ocean water strictly OFF in baseline mode
         } else {
             if (myFloatNumber == 8) {
-                uint32_t tick = now / 180;
+                uint32_t tick = now / 220;
                 uint8_t h = catalogHash8((uint32_t)i * 37U + tick * 101U);
-                if (!(baseColor == CRGB(0, 0, 0)) && h > 251) {
+                if (!(baseColor == CRGB(0, 0, 0)) && h > 253) {
                     leds[i] = CRGB(255, 255, 255);
                 } else {
                     baseColor.nscale8_video(135); // Calm ~53% baseline so white sparkles pop cleanly on white/red/yellow cells
