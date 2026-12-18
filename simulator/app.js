@@ -2566,7 +2566,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 r: fCol[0],
                 g: fCol[1],
                 b: fCol[2],
-                intensity: amt
+                intensity: amt,
+                backlightBoost: 3.8
             };
         }
         case 'wipe_bottom_up':

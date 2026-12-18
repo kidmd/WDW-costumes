@@ -3683,9 +3683,16 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 }
             }
         } else if (effId == 70) { // patriotic_fireworks (15.0s cycle: solid Flag & Eagle; sequential B->R->W firework flashes 0-10s -> crazy 3-firework finale 10-15s)
+            matrixBacklightScaleOverride = 255; // Drive exploding firework backlights at 100% full power!
             if (baseColor == CRGB(0, 0, 0)) {
                 leds[i] = CRGB::Black;
             } else {
+                bool isWindowed = true;
+                if (isCurrentFloatMatrix16x16()) {
+                    uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                    uint8_t winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+                    isWindowed = (i < winCount);
+                }
                 uint32_t loopEl = elapsed % 90000UL;
                 uint32_t localMs = (loopEl >= 71000UL && loopEl < 86000UL) ? (loopEl - 71000UL) : loopEl;
                 float tSec = (float)(localMs % 15000UL) * 0.001f;
@@ -3706,7 +3713,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 
                 if (fwIdx == -1) {
                     CRGB c = baseColor;
-                    c.nscale8_video(184); // Steady Flag & Eagle (no sparkle)
+                    c.nscale8_video(isWindowed ? 150 : 75); // Steady Flag & Eagle (no sparkle)
                     leds[i] = c;
                 } else {
                     const CRGB fwCols[3] = { CRGB(40, 145, 255), CRGB(255, 25, 35), CRGB(255, 255, 255) };
