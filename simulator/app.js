@@ -2343,74 +2343,38 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
         }
         case 'flag_unfurl': {
             // 9.0s deterministic cycle (2x in 18s cue at 15s..33s):
-            // 0.0s - 1.2s: Blackout
-            // 1.2s - 3.0s: Blue & White star field + Eagle light up
-            // 3.0s - 5.4s: Red & White stripes unfurl down toward "To Honor America" banner
-            // 5.4s - 9.0s: Patriotic Red/White/Blue/Gold fireworks burst over the unfurled flag
+            // Eagle & Fireworks stay completely DARK.
+            // 0.0s - 1.0s: Blackout
+            // 1.0s - 2.4s: Blue & White star field (row 6..8, col 10..13) lights up
+            // 2.4s - 6.8s: Slow wave unfurls along flag flow (right->left & down) past To Honor America sign
+            // 6.8s - 9.0s: Hold full unfurled flag
             const cycleMs = 9000;
             const loopEl = (((timeMs % 90000) + 90000) % 90000);
             const localMs = (loopEl >= 15000 && loopEl < 33000) ? (loopEl - 15000) : loopEl;
             const tSec = (localMs % cycleMs) / 1000.0;
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
 
-            if (tSec < 1.2) {
+            if (tSec < 1.0) {
                 return { r: 0, g: 0, b: 0, intensity: 0 };
             }
-
-            // Starburst helper for fireworks phase (5.4s - 9.0s)
-            const computeFwOverlay = (px, py) => {
-                if (tSec < 5.4) return { amt: 0, r: 255, g: 255, b: 255 };
-                const fwT = tSec - 5.4; // 0 .. 3.6s
-                const bursts = [
-                    { t0: 0.0, cx: 0.28, cy: 0.28, col: [255, 255, 255] },
-                    { t0: 0.8, cx: 0.72, cy: 0.25, col: [255, 45, 55] },
-                    { t0: 1.6, cx: 0.45, cy: 0.48, col: [60, 145, 255] },
-                    { t0: 2.3, cx: 0.65, cy: 0.62, col: [255, 215, 70] }
-                ];
-                let bestAmt = 0;
-                let br = 255, bg = 255, bb = 255;
-                for (let bi = 0; bi < bursts.length; bi++) {
-                    const b = bursts[bi];
-                    const age = fwT - b.t0;
-                    if (age >= 0 && age < 1.25) {
-                        const rad = (age / 1.25) * 0.46;
-                        const d = Math.hypot(px - b.cx, py - b.cy);
-                        const ring = Math.exp(-Math.pow((d - rad) / 0.09, 2));
-                        const fade = Math.pow(1.0 - age / 1.25, 1.3);
-                        const sp = 0.75 + 0.25 * hash(index * 19 + bi * 41 + Math.floor(tSec * 14));
-                        const amt = Math.min(1.0, ring * fade * sp * 1.25);
-                        if (amt > bestAmt) {
-                            bestAmt = amt;
-                            br = b.col[0]; bg = b.col[1]; bb = b.col[2];
-                        }
-                    }
-                }
-                return { amt: bestAmt, r: br, g: bg, b: bb };
-            };
 
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
                 const yStep = step / 24.0; // 0 = bottom, 1 = shoulder/top
-                if (tSec < 3.0) {
-                    const u = (tSec - 1.2) / 1.8;
-                    const vis = (yStep > 0.62) ? Math.min(1.0, u * 1.5) : 0.0;
-                    return { r: baseR, g: baseG, b: baseB, intensity: vis * 0.75 };
+                if (tSec < 2.4) {
+                    return { r: 0, g: 0, b: 0, intensity: 0 };
                 }
-                if (tSec < 5.4) {
-                    const u = (tSec - 3.0) / 2.4;
-                    const frontY = 0.65 - u * 0.72;
-                    const vis = (yStep >= frontY) ? Math.min(1.0, (yStep - frontY) / 0.15) : 0.0;
-                    return { r: baseR, g: baseG, b: baseB, intensity: vis * 0.80 };
+                if (tSec < 6.8) {
+                    const u = (tSec - 2.4) / 4.4;
+                    const frontY = 0.72 - u * 0.85;
+                    const vis = (yStep >= frontY) ? Math.min(1.0, (yStep - frontY) / 0.18) : 0.0;
+                    return { r: baseR, g: baseG, b: baseB, intensity: vis * 0.82 };
                 }
-                const fw = computeFwOverlay((index < 281) ? 0.82 : 0.18, 1.0 - yStep);
-                const r = Math.round(baseR * (1 - fw.amt) + fw.r * fw.amt);
-                const g = Math.round(baseG * (1 - fw.amt) + fw.g * fw.amt);
-                const b = Math.round(baseB * (1 - fw.amt) + fw.b * fw.amt);
-                return { r, g, b, intensity: Math.min(1.0, 0.72 + fw.amt * 0.4) };
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.82 };
             }
 
             // Panel 16x16 coordinates
-            let nx = 0.5, ny = 0.5, row = 8, col = 8;
+            let row = 8, col = 8;
             if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active &&
                 typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let cell = null;
@@ -2425,49 +2389,53 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     cell = [...winCells, ...glowCells][index] || null;
                 }
                 if (cell) { row = cell.row; col = cell.col; }
-                nx = col / 15.0;
-                ny = row / 15.0;
             } else if (typeof leds !== 'undefined' && leds[index]) {
-                nx = leds[index].x;
-                ny = leds[index].y;
-                row = Math.round(ny * 15);
-                col = Math.round(nx * 15);
+                row = Math.round(leds[index].y * 15);
+                col = Math.round(leds[index].x * 15);
             }
 
             if (baseR === 0 && baseG === 0 && baseB === 0) {
                 return { r: 0, g: 0, b: 0, intensity: 0 };
             }
 
-            // Star field & Eagle crest region: upper rows (row <= 6)
-            const isStarFieldOrEagle = (row <= 6);
+            // Strictly mask out Eagle & Fireworks so ONLY the Flag + Star Field + Banner light up
+            const isFlagCell =
+                (row === 6 && col >= 11 && col <= 12) ||
+                (row === 7 && col >= 4 && col <= 13) ||
+                (row === 8 && col >= 3 && col <= 13) ||
+                (row === 9 && col >= 0 && col <= 14) ||
+                (row >= 10 && row <= 13);
+
+            if (!isFlagCell) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
+            }
+
+            // Blue star field (row 6..8, col 10..13)
+            const isStarField = (row >= 6 && row <= 8 && col >= 10 && col <= 13);
             let vis = 0.0;
             let leadSheen = 0.0;
 
-            if (tSec < 3.0) {
-                if (isStarFieldOrEagle) {
-                    const u = (tSec - 1.2) / 1.8;
-                    const delay = (col / 15.0) * 0.35 + (row / 6.0) * 0.25;
-                    vis = Math.max(0.0, Math.min(1.0, (u - delay) / 0.40));
-                    if (vis > 0.1 && vis < 0.9 && hash(index * 13 + Math.floor(tSec * 12)) < 0.35) {
-                        leadSheen = 0.45;
-                    }
-                } else {
-                    vis = 0.0;
+            if (tSec < 2.4) {
+                if (isStarField) {
+                    const u = (tSec - 1.0) / 1.4;
+                    vis = Math.max(0.0, Math.min(1.0, u * 1.35));
                 }
-            } else if (tSec < 5.4) {
-                if (isStarFieldOrEagle) {
+            } else if (tSec < 6.8) {
+                if (isStarField) {
                     vis = 1.0;
                 } else {
-                    // Unfurl downward from row 6.5 -> row 13.5 toward "To Honor America"
-                    const u = (tSec - 3.0) / 2.4;
-                    const frontRow = 6.2 + u * 8.0;
-                    const diff = frontRow - row;
-                    if (diff <= 0) vis = 0.0;
-                    else if (diff < 1.8) {
-                        vis = diff / 1.8;
-                        leadSheen = Math.sin(vis * Math.PI) * 0.45;
-                    } else {
-                        vis = 1.0;
+                    // Flow from Blue Star Field (col 13, row 6) -> Left & Down past To Honor America banner (col 0, row 13)
+                    const flow = Math.max(0.0, Math.min(1.0, ((13 - col) * 0.65 + (row - 6) * 0.35) / 11.0));
+                    const u = (tSec - 2.4) / 4.4;
+                    const front = u * 1.18;
+                    const diff = front - flow;
+                    if (diff > 0) {
+                        if (diff < 0.22) {
+                            vis = diff / 0.22;
+                            leadSheen = Math.sin(vis * Math.PI) * 0.35;
+                        } else {
+                            vis = 1.0;
+                        }
                     }
                 }
             } else {
@@ -2476,12 +2444,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
 
             if (vis <= 0.01) return { r: 0, g: 0, b: 0, intensity: 0 };
 
-            const fw = computeFwOverlay(nx, ny);
-            const r = Math.min(255, Math.round(baseR * (1 - fw.amt) + fw.r * fw.amt + 255 * leadSheen));
-            const g = Math.min(255, Math.round(baseG * (1 - fw.amt) + fw.g * fw.amt + 255 * leadSheen));
-            const b = Math.min(255, Math.round(baseB * (1 - fw.amt) + fw.b * fw.amt + 230 * leadSheen));
-            const inten = Math.min(1.0, vis * (tSec >= 5.4 ? 0.78 : 0.92) + fw.amt * 0.45 + leadSheen * 0.25);
-            return { r, g, b, intensity: inten };
+            const r = Math.min(255, Math.round(baseR + 255 * leadSheen));
+            const g = Math.min(255, Math.round(baseG + 255 * leadSheen));
+            const b = Math.min(255, Math.round(baseB + 230 * leadSheen));
+            return { r, g, b, intensity: Math.min(1.0, vis * 0.92 + leadSheen * 0.20) };
         }
         case 'patriotic_fireworks': {
             // Dedicated Red, White, Blue & Gold starbursts over gently dimmed Flag & Eagle

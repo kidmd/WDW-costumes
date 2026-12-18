@@ -95,7 +95,9 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ### December 18, 2026 - Float 7 (To Honor America) 90s Solo Show Upgrade
 - **New Effects (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `include/costume_config.h`, `build_fleet_binaries.py`):**
-  - **`flag_unfurl` (ID `69`):** 9.0-second cycle starting from blackout (`0–1.2s`), lighting the Blue & White star field & Eagle (`1.2–3.0s`), unfurling the Red & White stripes downward toward the *"To Honor America"* banner (`3.0–5.4s`), and bursting with Red/White/Blue/Gold fireworks over the lit flag (`5.4–9.0s`).
+- **Firework Window Colors & Refined `flag_unfurl` (`presets/to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-13_00-04.json`):**
+  - Set the 3 upper firework window pairs to Red (Left: `(5,0), (6,2)`), White (Middle: `(3,4), (4,5)`), and Blue (Right: `(4,8), (5,6)`) with all backlit cells lit in `steady_sparkle` and `photo_mode`.
+  - Updated `flag_unfurl` (ID `69`) so the Eagle & Fireworks stay completely dark while the Flag unfurls in a slow wave from the Blue star field (`row 6..8, col 10..13`) right-to-left and down past the *"To Honor America"* banner.
   - **`patriotic_fireworks` (ID `70`):** 3.0-second cycle of overlapping Red, White, Blue & Gold starbursts across the panel and fairy strands over a gently dimmed flag backdrop.
 - **90-Second Solo Show (`presets/to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-13_00-04.json`):**
   - Replaced the continuous 90s `tri_color_wipe` loop with a 4-cue showcase over the `steady_sparkle` baseline: `0:00–0:15` Steady+Sparkle → `0:15–0:33` `flag_unfurl` (2×) → `0:33–0:42` Steady+Sparkle → `0:42–0:54` `tri_color_wipe` → `0:54–1:06` `flag_ripple` → `1:06–1:11` Steady+Sparkle → `1:11–1:26` `patriotic_fireworks` → `1:26–1:30` Steady+Sparkle.
