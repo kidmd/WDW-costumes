@@ -3270,8 +3270,20 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             const d1 = Math.hypot(row - 11.5, col - 8.5);
             const d2 = Math.hypot(row - 11.5, col - 11.5);
 
+            const steadyRedCol = { r: 135, g: 5, b: 0, intensity: isWindow ? 0.22 : 0.36, backlightBoost: isWindow ? 1.0 : 3.0 };
+            const colSeed = (((col * 131 + 17) ^ (col << 3)) & 0xFF) * 0.0245; // Per-column independent flicker phase
+            const heightFade = Math.max(0.45, Math.min(1.0, (row - 1.0) / 11.0));
+            const flame = 0.5 + 0.32 * Math.sin(row * 1.15 + tSec * 9.5 + colSeed) + 0.18 * Math.sin(row * 1.9 + tSec * 14.5 + colSeed * 2.3);
+            const flameCol = {
+                r: Math.round((115 + 115 * flame) * heightFade),
+                g: Math.round((4 + 32 * flame * flame) * heightFade),
+                b: 0,
+                intensity: ((isWindow ? 0.15 : 0.24) + 0.18 * flame) * heightFade,
+                backlightBoost: isWindow ? 1.0 : 3.2
+            };
+
             if (tSec < 3.0) {
-                // Phase 1: Normal ship (0-0.5s) -> Cannonball impact & expanding red shockwave (0.5-3.0s)
+                // Phase 1: Normal ship (0-0.5s) -> Cannonball impact & expanding red shockwave (0.5-3.0s) into calm dark red
                 if (tSec < 0.5) {
                     const winG = (baseR > 180 && baseG > 100 && baseB < 40) ? Math.min(255, Math.round(baseR * 0.92)) : baseG;
                     return { r: baseR, g: winG, b: baseB, intensity: isWindow ? 0.50 : 0.92, backlightBoost: isWindow ? 1.0 : 3.8 };
@@ -3288,7 +3300,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     const ringAmt = 1.0 - Math.abs(ringDist + 0.2) / 1.0;
                     return { r: 255, g: Math.round(Math.max(0, ringAmt) * 95), b: 0, intensity: 0.55 + 0.45 * Math.max(0, ringAmt), backlightBoost: isWindow ? 1.0 : 3.8 };
                 }
-                return { r: 180, g: 10, b: 0, intensity: isWindow ? 0.28 : 0.48, backlightBoost: isWindow ? 1.0 : 3.2 };
+                return steadyRedCol;
             }
             if (tSec < 7.5) {
                 const shotIdx = Math.floor((tSec - 3.0) / 1.125);
@@ -3297,12 +3309,18 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 const activeDist = (shotIdx % 2 === 0) ? d1 : d2;
                 const blast = Math.max(0, 1.0 - activeDist / 3.4) * flashEnv;
                 if (blast > 0.05) {
-                    return { r: 255, g: Math.round(blast * 110), b: 0, intensity: 0.30 + 0.70 * blast, backlightBoost: isWindow ? 1.0 : 3.8 };
+                    return {
+                        r: 255,
+                        g: Math.round(blast * 115),
+                        b: Math.round(blast * blast * 25),
+                        intensity: 0.35 + 0.65 * blast,
+                        backlightBoost: isWindow ? 1.0 : 3.8
+                    };
                 }
-                return { r: 180, g: 10, b: 0, intensity: isWindow ? 0.25 : 0.45, backlightBoost: isWindow ? 1.0 : 3.0 };
+                return steadyRedCol;
             }
             if (tSec < 15.0) {
-                // Phase 3 (7.5s): Truly random 1.5x-rate cannon-flash bursts popping all over the red ship!
+                // Phase 3 (7.5s): Upward-rising flickering flames + high-contrast 1.5x random cannon flashes on top!
                 const slot = Math.floor((tSec - 7.5) / 0.15);
                 const slotLocal = (tSec - 7.5) % 0.15;
                 const hash8 = (x) => {
@@ -3324,9 +3342,15 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     if (pop > maxPop) maxPop = pop;
                 }
                 if (maxPop > 0.08) {
-                    return { r: 255, g: Math.round(maxPop * 95), b: 0, intensity: 0.42 + 0.58 * maxPop, backlightBoost: isWindow ? 1.0 : 3.8 };
+                    return {
+                        r: 255,
+                        g: Math.round(Math.max(flameCol.g, maxPop * 125)),
+                        b: Math.round(maxPop * maxPop * 35),
+                        intensity: Math.max(flameCol.intensity, 0.50 + 0.50 * maxPop),
+                        backlightBoost: isWindow ? 1.0 : 3.8
+                    };
                 }
-                return { r: 175, g: 8, b: 0, intensity: isWindow ? 0.28 : 0.48, backlightBoost: isWindow ? 1.0 : 3.2 };
+                return flameCol;
             }
             return { r: baseR, g: baseG, b: baseB, intensity: isWindow ? 0.50 : 0.90, backlightBoost: isWindow ? 1.0 : 3.8 };
         }

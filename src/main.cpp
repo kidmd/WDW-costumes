@@ -3438,6 +3438,16 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             } else {
                 float d1 = sqrtf(((float)row - 11.5f) * ((float)row - 11.5f) + ((float)col - 8.5f) * ((float)col - 8.5f));
                 float d2 = sqrtf(((float)row - 11.5f) * ((float)row - 11.5f) + ((float)col - 11.5f) * ((float)col - 11.5f));
+                CRGB steadyRedCol(135, 5, 0);
+                steadyRedCol.nscale8_video(isWindowed ? 56 : 92);
+                float colSeed = (float)catalogHash8((uint32_t)col * 73U + 17U) * 0.0245f;
+                float heightFade = max(0.45f, min(1.0f, ((float)row - 1.0f) / 11.0f));
+                float flame = 0.5f + 0.32f * sinf((float)row * 1.15f + tSec * 9.5f + colSeed)
+                                   + 0.18f * sinf((float)row * 1.9f + tSec * 14.5f + colSeed * 2.3f);
+                float flameInten = ((isWindowed ? 0.15f : 0.24f) + 0.18f * flame) * heightFade;
+                CRGB flameCol((uint8_t)((115.0f + 115.0f * flame) * flameInten),
+                              (uint8_t)((4.0f + 32.0f * flame * flame) * flameInten),
+                              0);
                 if (tSec < 3.0f) {
                     if (tSec < 0.5f) {
                         CRGB c = baseColor;
@@ -3461,10 +3471,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                             float inten = 0.55f + 0.45f * ringAmt;
                             leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(ringAmt * 95.0f * inten), 0);
                         } else {
-                            uint8_t sc = isWindowed ? 72 : 122;
-                            CRGB c(180, 10, 0);
-                            c.nscale8_video(sc);
-                            leds[i] = c;
+                            leds[i] = steadyRedCol;
                         }
                     }
                 } else if (tSec < 7.5f) {
@@ -3474,16 +3481,13 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     float activeDist = (shotIdx % 2 == 0) ? d1 : d2;
                     float blast = max(0.0f, 1.0f - activeDist / 3.4f) * flashEnv;
                     if (blast > 0.05f) {
-                        float inten = 0.30f + 0.70f * blast;
-                        leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(blast * 110.0f * inten), 0);
+                        float inten = 0.35f + 0.65f * blast;
+                        leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(blast * 115.0f * inten), (uint8_t)(blast * blast * 25.0f * inten));
                     } else {
-                        uint8_t sc = isWindowed ? 64 : 115;
-                        CRGB c(180, 10, 0);
-                        c.nscale8_video(sc);
-                        leds[i] = c;
+                        leds[i] = steadyRedCol;
                     }
                 } else if (tSec < 15.0f) {
-                    // Phase 3 (7.5s): Truly random 1.5x-rate cannon-flash bursts popping all over the red ship!
+                    // Phase 3 (7.5s): Upward-rising flickering flames + high-contrast 1.5x random cannon flashes on top!
                     int slot = (int)((tSec - 7.5f) / 0.15f);
                     float slotLocal = fmodf(tSec - 7.5f, 0.15f);
                     float maxPop = 0.0f;
@@ -3502,13 +3506,12 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         if (pop > maxPop) maxPop = pop;
                     }
                     if (maxPop > 0.08f) {
-                        float inten = 0.42f + 0.58f * maxPop;
-                        leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(maxPop * 95.0f * inten), 0);
+                        float inten = max(flameInten, 0.50f + 0.50f * maxPop);
+                        leds[i] = CRGB((uint8_t)(255.0f * inten),
+                                       (uint8_t)(max(4.0f + 32.0f * flame * flame, maxPop * 125.0f) * inten),
+                                       (uint8_t)(maxPop * maxPop * 35.0f * inten));
                     } else {
-                        uint8_t sc = isWindowed ? 72 : 122;
-                        CRGB c(175, 8, 0);
-                        c.nscale8_video(sc);
-                        leds[i] = c;
+                        leds[i] = flameCol;
                     }
                 } else {
                     CRGB c = baseColor;
