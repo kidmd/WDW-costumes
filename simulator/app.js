@@ -2699,12 +2699,13 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             // 0.42 - 0.94 (2.1s - 4.7s): Smoke plume erupts from nostrils while belly cools back down
             // 0.94 - 1.00 (4.7s - 5.0s): Brief rest before next cycle
             const cycleMs = 5000;
-            const p = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            const loopEl = (((timeMs % 90000) + 90000) % 90000);
+            const p = (loopEl % cycleMs) / cycleMs;
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
             // Rock-steady dimmed body baseline (~52% visible after computeLedColor squares intensity)
             const bodyDim = 0.72;
-            const smokeActive = (p >= 0.42 && p <= 0.94);
-            const smokeP = smokeActive ? ((p - 0.42) / 0.52) : 0.0;
+            const smokeActive = (p >= 0.38 && p <= 0.88);
+            const smokeP = smokeActive ? ((p - 0.38) / 0.50) : 0.0;
 
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
@@ -2764,13 +2765,13 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 if (!isYellowPixel) return null;
                 if (rRow < 5 || rRow > 14 || rCol < 7 || rCol > 12) return null;
                 let heat = 0.0;
-                if (p < 0.42) {
+                if (p < 0.38) {
                     // Build up from 0 -> 1.0 with slight bottom-to-top wave
-                    const build = Math.min(1.0, p / 0.36);
+                    const build = Math.min(1.0, p / 0.32);
                     heat = Math.pow(build, 1.3);
-                } else if (p < 0.72) {
+                } else if (p < 0.68) {
                     // Cool back down as smoke escapes
-                    const cool = (p - 0.42) / 0.30;
+                    const cool = (p - 0.38) / 0.30;
                     heat = 1.0 - Math.pow(cool, 0.85);
                 }
                 if (heat <= 0.02) return null;
@@ -2835,34 +2836,28 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 if (!smokeActive) {
                     return { r: 0, g: 0, b: 0, intensity: 0 };
                 }
-                // Clean bottom-up rising smoke plume with subtle per-puff & top-edge brightness variation
-                const puffIdx = Math.floor(timeMs / cycleMs);
-                const puffDrift = (hash(puffIdx * 17 + 3) - 0.5) * 0.9;
-                const puffSpeed = 0.92 + 0.16 * hash(puffIdx * 31 + 11);
-
-                const riseT = Math.min(1.0, (smokeP * puffSpeed) / 0.44);
+                // Consistent bottom-up rising smoke plume reaching row 0 at full brightness every puff
+                const riseT = Math.min(1.0, smokeP / 0.38);
                 const waveRow = 4.2 - 4.7 * riseT;
-                const bandWidth = 1.45 + 1.95 * riseT;
+                const bandWidth = 1.55 + 2.15 * riseT;
                 const rowDist = Math.abs(row - waveRow);
                 const rowEnv = Math.exp(-(rowDist * rowDist) / (bandWidth * bandWidth));
 
-                const swayCol = 12.6 + puffDrift * riseT + 0.45 * Math.sin(riseT * Math.PI + puffIdx * 1.3);
+                const swayCol = 12.6 + 0.35 * Math.sin(riseT * Math.PI);
                 const colDist = Math.abs(col - swayCol);
-                const colWidth = 3.4 + 2.6 * riseT;
+                const colWidth = 3.6 + 2.6 * riseT;
                 const colEnv = Math.exp(-(colDist * colDist) / (colWidth * colWidth));
 
                 const topFactor = Math.max(0, (3 - row) / 3);
-                const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.4 + col * 1.1 - normTime * 2.5 + puffIdx * 1.9);
-                const cellVar = 0.86 + 0.14 * hash(row * 19 + col * 37 + puffIdx * 53);
-                const wisp = (1.0 - 0.28 * topFactor * (1.0 - gentleWave)) * cellVar;
+                const gentleWave = 0.5 + 0.5 * Math.sin(row * 1.4 + col * 1.1 - normTime * 2.5);
+                const wisp = 1.0 - 0.22 * topFactor * (1.0 - gentleWave);
 
-                const trailEnv = (row <= 3 && smokeP >= 0.12 && smokeP <= 0.88)
-                    ? Math.exp(-Math.pow((row - (2.2 - 2.2 * riseT)) / 2.2, 2)) * 0.88
+                const trailEnv = (row <= 3 && smokeP >= 0.10 && smokeP <= 0.90)
+                    ? Math.exp(-Math.pow((row - (2.2 - 2.2 * riseT)) / 2.4, 2)) * 0.92
                     : 0;
-                const lifeT = smokeP;
                 const fadeIn = Math.min(1.0, smokeP / 0.08);
-                const fadeOut = 1.0 - Math.pow(lifeT, 2.0);
-                let smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv, trailEnv) * colEnv * wisp * 1.35);
+                const fadeOut = (smokeP <= 0.65) ? 1.0 : Math.max(0.0, 1.0 - Math.pow((smokeP - 0.65) / 0.35, 1.6));
+                let smokeAmt = Math.min(1.0, fadeIn * fadeOut * Math.max(rowEnv, trailEnv) * colEnv * wisp * 1.45);
                 if (smokeAmt < 0.05) smokeAmt = 0;
 
                 const coolMix = 1.0 - smokeAmt;

@@ -2923,8 +2923,8 @@
           "#00ff64",
           "#ffd700"
         ],
-        "fadeIn": 1.5,
-        "fadeOut": 1.5,
+        "fadeIn": 0.4,
+        "fadeOut": 0.4,
         "_subLane": 0
       },
       {
@@ -2949,8 +2949,8 @@
           "#00ff64",
           "#ffd700"
         ],
-        "fadeIn": 1.0,
-        "fadeOut": 1.0,
+        "fadeIn": 0.4,
+        "fadeOut": 0.4,
         "_subLane": 0
       },
       {
@@ -2975,8 +2975,8 @@
           "#00ff64",
           "#ffd700"
         ],
-        "fadeIn": 1.5,
-        "fadeOut": 1.5,
+        "fadeIn": 0.4,
+        "fadeOut": 0.4,
         "_subLane": 0
       }
     ]

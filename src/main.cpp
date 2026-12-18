@@ -2045,9 +2045,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
             uint32_t cycleMs = 5000;
-            uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
-            bool smokeActive = (p1000 >= 420 && p1000 <= 940);
-            uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 420) * 1000UL) / 520UL) : 0;
+            uint32_t loopEl = elapsed % 90000UL;
+            uint16_t p1000 = (uint16_t)(((loopEl % cycleMs) * 1000UL) / cycleMs);
+            bool smokeActive = (p1000 >= 380 && p1000 <= 880);
+            uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 380) * 1000UL) / 500UL) : 0;
 
             bool isWindowed = true;
             if (isCurrentFloatMatrix16x16()) {
@@ -2064,25 +2065,21 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             if (isWindowed && row <= 4 && col >= 10) {
                 uint8_t smokeAmt = 0;
                 if (smokeActive) {
-                    uint32_t puffIdx = elapsed / cycleMs;
-                    uint8_t puffHash = (uint8_t)((puffIdx * 73UL + 19UL) & 0xFF);
-                    uint8_t speedScale = (uint8_t)(235 + (puffHash & 0x27)); // ~0.92..1.07x
-                    uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)smokeP1000 * speedScale) >> 8) * 1000UL / 440));
+                    uint16_t rise1000 = (uint16_t)min<uint32_t>(1000, (uint32_t)smokeP1000 * 1000UL / 380UL);
 
                     int16_t waveR10 = 42 - (int16_t)((47L * rise1000) / 1000);
                     int16_t r10 = (int16_t)row * 10;
                     int16_t dr = (r10 >= waveR10) ? (r10 - waveR10) : (waveR10 - r10);
-                    int32_t band10 = 15 + (int32_t)rise1000 * 19 / 1000;
+                    int32_t band10 = 16 + (int32_t)rise1000 * 21 / 1000;
                     int32_t dr2 = (int32_t)dr * dr;
                     int32_t band2 = band10 * band10 * 2;
                     uint8_t rowEnv = (dr2 < band2)
                         ? (uint8_t)max((int32_t)0, (int32_t)(255 - (dr2 * 255L) / band2))
                         : 0;
 
-                    int16_t swayC10 = 126 + (((int16_t)(puffHash & 0x0F) - 8) * (int16_t)rise1000) / 1000
-                        + ((int16_t)sin8((uint8_t)(rise1000 / 8 + puffIdx * 37)) - 128) / 28;
+                    int16_t swayC10 = 126 + ((int16_t)sin8((uint8_t)(rise1000 / 8)) - 128) / 36;
                     int16_t dc = (int16_t)col * 10 - swayC10;
-                    int32_t colBand = 34 + (int32_t)rise1000 * 26 / 1000;
+                    int32_t colBand = 36 + (int32_t)rise1000 * 26 / 1000;
                     int32_t dc2 = (int32_t)dc * dc;
                     int32_t colBand2 = colBand * colBand * 2;
                     uint8_t colEnv = (dc2 < colBand2)
@@ -2090,16 +2087,18 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         : 0;
 
                     uint8_t topFactor = (row <= 3) ? (uint8_t)(((3 - row) * 255) / 3) : 0;
-                    uint8_t gentleWave = sin8((uint8_t)(row * 36 + col * 28 - (elapsed / 45) + puffIdx * 49));
-                    uint8_t cellVar = (uint8_t)(218 + (((row * 19 + col * 37 + puffIdx * 53) * 109) & 0x24));
-                    uint8_t topDim = scale8(topFactor, (uint8_t)(255 - gentleWave)) * 28 / 100;
-                    uint8_t wisp = scale8((uint8_t)(255 - topDim), cellVar);
+                    uint8_t gentleWave = sin8((uint8_t)(row * 36 + col * 28 - (loopEl / 45)));
+                    uint8_t topDim = scale8(topFactor, (uint8_t)(255 - gentleWave)) * 22 / 100;
+                    uint8_t wisp = (uint8_t)(255 - topDim);
 
                     uint8_t fadeIn = (smokeP1000 < 80) ? (uint8_t)((smokeP1000 * 255UL) / 80) : 255;
-                    uint8_t lifeSq = (uint8_t)((uint32_t)smokeP1000 * smokeP1000 / 3921);
-                    uint8_t fadeOut = (uint8_t)(255 - lifeSq);
+                    uint8_t fadeOut = 255;
+                    if (smokeP1000 > 650) {
+                        uint16_t fU = (uint16_t)(((uint32_t)(1000 - smokeP1000) * 255UL) / 350UL);
+                        fadeOut = (uint8_t)fU;
+                    }
                     uint8_t env = scale8(scale8(fadeIn, fadeOut), scale8(rowEnv, colEnv));
-                    smokeAmt = qadd8(scale8(env, wisp), scale8(env, wisp) / 3);
+                    smokeAmt = qadd8(env, scale8(env, wisp) / 2);
                     if (smokeAmt < 12) smokeAmt = 0;
                 }
                 uint8_t coolMix = (uint8_t)(255 - smokeAmt);
@@ -2109,10 +2108,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             } else if (baseColor.r > 180 && baseColor.g > 150 && baseColor.b < 80 && row >= 5 && row <= 14 && col >= 7 && col <= 12) {
                 // Yellow belly: "rumbly in his tumbly" burn & brighten before smoke erupts
                 uint16_t heat1000 = 0;
-                if (p1000 < 420) {
-                    heat1000 = (uint16_t)min<uint32_t>(1000, (uint32_t)p1000 * 1000UL / 360UL);
-                } else if (p1000 < 720) {
-                    heat1000 = (uint16_t)(1000UL - ((uint32_t)(p1000 - 420) * 1000UL) / 300UL);
+                if (p1000 < 380) {
+                    heat1000 = (uint16_t)min<uint32_t>(1000, (uint32_t)p1000 * 1000UL / 320UL);
+                } else if (p1000 < 680) {
+                    heat1000 = (uint16_t)(1000UL - ((uint32_t)(p1000 - 380) * 1000UL) / 300UL);
                 }
                 if (heat1000 > 20) {
                     uint8_t rWave = sin8((uint8_t)(row * 38 - (elapsed / 4) + col * 28));
@@ -3571,7 +3570,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[i] = CRGB::Black;
             } else {
                 uint32_t cycleMs = 6500;
-                float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+                uint32_t loopEl = elapsed % 90000UL;
+                uint32_t localMs = (loopEl >= 45000UL && loopEl < 65000UL) ? (loopEl - 45000UL) : loopEl;
+                float p = (float)(localMs % cycleMs) / (float)cycleMs;
                 uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
                 uint8_t row = physIdx / 16;
                 uint8_t col = isCurrentFloatMatrix16x16()
@@ -3657,9 +3658,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
         renderFlagSparklerFairyStrand(537, 2, elapsed, bpm);
     } else if (effId == 37 && NUM_LEDS >= 562) {
         uint32_t cycleMs = 5000;
-        uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
-        bool smokeActive = (p1000 >= 420 && p1000 <= 940);
-        uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 420) * 1000UL) / 520UL) : 0;
+        uint32_t loopEl = elapsed % 90000UL;
+        uint16_t p1000 = (uint16_t)(((loopEl % cycleMs) * 1000UL) / cycleMs);
+        bool smokeActive = (p1000 >= 380 && p1000 <= 880);
+        uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 380) * 1000UL) / 500UL) : 0;
         for (int offset = 0; offset < 25; offset++) {
             uint8_t step1 = pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]);
             uint8_t step2 = pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
@@ -4282,7 +4284,9 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
     } else if (effId == 68 && NUM_LEDS >= 562) {
         // Elliott Disappear on Fairy Strands (synced 6.5s cycle)
         uint32_t cycleMs = 6500;
-        float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+        uint32_t loopEl = elapsed % 90000UL;
+        uint32_t localMs = (loopEl >= 45000UL && loopEl < 65000UL) ? (loopEl - 45000UL) : loopEl;
+        float p = (float)(localMs % cycleMs) / (float)cycleMs;
         for (int offset = 0; offset < 25; offset++) {
             for (int s = 0; s < 2; s++) {
                 int idx = (s == 0) ? (256 + offset) : (537 + offset);
