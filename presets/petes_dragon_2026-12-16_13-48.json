@@ -2905,7 +2905,7 @@
         "id": "cue_1797450500036_582",
         "name": "Nostril Smoke",
         "isCustomName": false,
-        "startTime": 19,
+        "startTime": 15,
         "duration": 20,
         "targetType": "global",
         "groupId": "",
@@ -2931,7 +2931,7 @@
         "id": "cue_dragon_disappear_01",
         "name": "Elliott Disappear (3x)",
         "isCustomName": false,
-        "startTime": 50,
+        "startTime": 45,
         "duration": 20,
         "targetType": "global",
         "groupId": "",
@@ -2951,6 +2951,32 @@
         ],
         "fadeIn": 1.0,
         "fadeOut": 1.0,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_dragon_smoke_02",
+        "name": "Nostril Smoke (Encore 3x)",
+        "isCustomName": false,
+        "startTime": 70,
+        "duration": 15,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "dragon_smoke",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#00ff64",
+          "#ffd700"
+        ],
+        "fadeIn": 1.5,
+        "fadeOut": 1.5,
         "_subLane": 0
       }
     ]
