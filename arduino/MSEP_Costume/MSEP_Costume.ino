@@ -3487,29 +3487,29 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         leds[i] = steadyRedCol;
                     }
                 } else if (tSec < 15.0f) {
-                    // Phase 3 (7.5s): Upward-rising flickering flames + high-contrast 1.5x random cannon flashes on top!
-                    int slot = (int)((tSec - 7.5f) / 0.15f);
-                    float slotLocal = fmodf(tSec - 7.5f, 0.15f);
+                    // Phase 3 (7.5s): Upward-rising flickering flames + 1x-rate balanced battle reflection flashes on top!
+                    int slot = (int)((tSec - 7.5f) / 0.22f);
+                    float slotLocal = fmodf(tSec - 7.5f, 0.22f);
                     float maxPop = 0.0f;
-                    for (int b = 0; b < 4; b++) {
+                    for (int b = 0; b < 3; b++) {
                         int sIdx = slot - b;
                         if (sIdx < 0) continue;
-                        float age = slotLocal + (float)b * 0.15f;
-                        if (age > 0.48f) continue;
+                        float age = slotLocal + (float)b * 0.22f;
+                        if (age > 0.52f) continue;
                         int bRow = 2 + (int)(catalogHash8((uint32_t)(sIdx * 37 + b * 101 + 11)) % 12);
                         int bCol = 1 + (int)(catalogHash8((uint32_t)(sIdx * 73 + b * 59 + 29)) % 14);
                         float dr = (float)row - (float)bRow;
                         float dc = (float)col - (float)bCol;
                         float dist = sqrtf(dr * dr + dc * dc);
-                        float env = expf(-age * 5.4f);
+                        float env = expf(-age * 5.0f);
                         float pop = max(0.0f, 1.0f - dist / 2.7f) * env;
                         if (pop > maxPop) maxPop = pop;
                     }
                     if (maxPop > 0.08f) {
-                        float inten = max(flameInten, 0.50f + 0.50f * maxPop);
+                        float inten = max(flameInten, 0.36f + 0.46f * maxPop);
                         leds[i] = CRGB((uint8_t)(255.0f * inten),
-                                       (uint8_t)(max(4.0f + 32.0f * flame * flame, maxPop * 125.0f) * inten),
-                                       (uint8_t)(maxPop * maxPop * 35.0f * inten));
+                                       (uint8_t)(max(4.0f + 32.0f * flame * flame, maxPop * 80.0f) * inten),
+                                       0);
                     } else {
                         leds[i] = flameCol;
                     }
@@ -4129,12 +4129,12 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     fc.nscale8_video((uint8_t)(64 + hitU * 76.0f));
                     leds[idx] = fc;
                 } else if (tSec >= 7.5f && tSec < 15.0f) {
-                    int slot = (int)((tSec - 7.5f) / 0.15f);
-                    float slotT = fmodf(tSec - 7.5f, 0.15f) / 0.15f;
+                    int slot = (int)((tSec - 7.5f) / 0.22f);
+                    float slotT = fmodf(tSec - 7.5f, 0.22f) / 0.22f;
                     uint8_t h = catalogHash8((uint32_t)(slot * 197 + step * 83));
                     float pop = (h > 185) ? expf(-slotT * 3.5f) : 0.0f;
-                    float inten = 0.28f + 0.72f * pop;
-                    leds[idx] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(pop * 65.0f * inten), 0);
+                    float inten = 0.26f + 0.56f * pop;
+                    leds[idx] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(pop * 48.0f * inten), 0);
                 } else if (tSec < 7.5f) {
                     float burst = expf(-fmodf(tSec - 3.0f, 1.125f) * 3.8f);
                     float inten = 0.18f + 0.70f * burst;
