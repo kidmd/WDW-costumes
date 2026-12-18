@@ -56,25 +56,18 @@ An **ESP32** microcontroller on each runner coordinates lighting patterns wirele
   * **Float 1 (Primary Master Leader):** Front locomotive broadcasting timing ticks, BPM tempo, master brightness, show triggers, and photo mode.
   * **Float 7 (Co-Leader / Rear Marshal):** Rear anchor with full co-leader authority to command the rear pack independently if runners split.
   * **Floats 2–6 (Followers):** Listen to broadcast packets, lock to master clock, and execute individual autonomous sequences or synchronized routines.
-* **Dual Hardware Button Controls (Button 1: GPIO 4 / BOOT GPIO 0, Button 2: GPIO 33):**
-  * **Power-Up (Plug USB):** Boots directly into **🌙 Corral Standby Mode** (12% dim midnight starlight twinkle, < 120mA), saving 80%+ battery during the 60–90 min starting wait.
-  * **Button 1 — Single Tap (< 600ms):**
-    * 👑 *Leader (Float 1 & 7):* When asleep or in Photo Mode, wakes **ENTIRE FLEET** into **Solo Show Mode** (individual float identities). When running awake, launches the **30s Synchronized Fleet Routine** (or toggles/cancels during active routine).
-    * 👥 *Follower (Floats 2–6):* When asleep or in Photo Mode, wakes/exits **THAT RUNNER ONLY** into Solo Show Mode. When running awake, **IGNORED** (keeps parade show running without accidental interruption).
-  * **Button 1 — Double Tap (< 400ms):**
-    * 👑 *Leader:* Triggers **⚡ 4-Second Rapid Attendance Roll Call** wave across all 7 costumes.
-    * 👥 *Follower:* Ignored (roll call reserved for Leader).
-  * **Button 1 — Long Hold (5s):**
-    * Enter **Float ID Configuration Mode** (1 to 7) with a 1s–4s progressive white LED charging meter and permanent NVS flash auto-save. Releasing before 5s cleanly aborts back to baseline without triggering show routines.
-  * **Button 2 — Single Tap (< 600ms):**
-    * 👑 *Leader:* Toggles **📸 Castle Photo Mode** (solid, steady, non-flickering full graphic background colors) across the **ENTIRE FLEET**.
-    * 👥 *Follower:* Toggles **📸 Castle Photo Mode** **LOCALLY** (solid full graphic background colors) for that runner.
-  * **Button 2 — Double Tap (< 400ms):**
-    * 👑 *Leader:* Toggles **✨ 3% Warm White Starlight Mode** (~2500K golden incandescent filament glow with pure diamond sparkles) across the **ENTIRE FLEET** (with 2-pulse warm white confirmation). Tap or double-tap again resumes parade show.
-    * 👥 *Follower:* Toggles **✨ 3% Warm White Starlight Mode** **LOCALLY** for that runner.
+* **Dual Hardware Button Controls (Button 1: GPIO 4 / BOOT GPIO 0, Button 2: GPIO 33 — 4 Modes, Zero Double-Taps):**
+  * **Power-Up (Plug USB):** Boots directly into **🌙 Sleep / Corral Standby Mode** (12% dim midnight starlight twinkle, < 120mA), saving 80%+ battery during the 60–90 min starting wait.
+  * **Button 1 — Single Tap (< 600ms, instant):**
+    * 👑 *Leader (Float 1 & 7):* From Sleep or Photo Mode, wakes **ENTIRE FLEET** into **Solo Show Mode** (`0x51`). When already in Solo Show, launches the **30s Synchronized Fleet Show** (tap again to stop early — always returns everyone to Solo Show Mode).
+    * 👥 *Follower (Floats 2–6):* From Sleep or Photo Mode, wakes **THAT RUNNER ONLY** into Solo Show Mode. When running, **IGNORED** (prevents accidental interruption).
+  * **Button 2 — Single Tap (< 600ms, instant):**
+    * 👑 *Leader:* Always puts **ENTIRE FLEET** into **📸 Castle Photo Mode** (`0x46`, solid full-color graphic; never toggles off — tap Button 1 to return to Show Mode).
+    * 👥 *Follower:* Always puts **THAT RUNNER ONLY** into **📸 Castle Photo Mode**.
   * **Button 2 — Long Hold (3s):**
-    * 👑 *Leader:* Drops **ENTIRE FLEET into Corral Standby (Sleep) Mode**. Stays locked in Standby even if held >3s—requiring an explicit click to enter Photo Mode.
-    * 👥 *Follower:* Drops **THAT RUNNER ONLY into Corral Standby Mode**. Stays locked in Standby even if held >3s—waiting for physical release so it never accidentally pops into Photo Mode.
+    * 👑 *Leader:* Drops **ENTIRE FLEET into Sleep / Corral Standby Mode** (`0x50`). Stays locked in Sleep even if held >3s.
+    * 👥 *Follower:* Drops **THAT RUNNER ONLY into Sleep / Corral Standby Mode**. Stays locked in Sleep even if held >3s.
+  * *(Button 1 double-tap Roll Call, Button 2 double-tap Warm White Glow, and Button 1 Hold 5s Float ID Config are intentionally disabled in firmware for bulletproof race-day operation.)*
 
 ---
 

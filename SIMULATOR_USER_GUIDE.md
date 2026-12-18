@@ -1459,16 +1459,15 @@ The unified firmware in [`src/main.cpp`](file:///c:/Users/Kiddi/Desktop/WDW%20co
 ### 🌙 Power-On Corral Standby Mode
 Upon plugging in USB power at 3:30 AM, all costumes boot directly into **Corral Standby Mode** (12% dim midnight starlight twinkle drawing **< 120mA**). This saves 80%+ of power bank energy during the 60–90 minute starting corral wait and prevents blinding fellow runners in line.
 
-### 🎮 Dual Hardware Button Controls (Button 1: GPIO 4 / 0, Button 2: GPIO 33):
+### 🎮 Dual Hardware Button Controls (Button 1: GPIO 4 / 0, Button 2: GPIO 33 — 4 Modes, Zero Double-Taps):
 
 | Button & Gesture | 🚂 Float 1 & Float 7 (Leader Role) | 🐌 Floats 2–6 (Follower Role) |
 | :--- | :--- | :--- |
-| **Button 1 — Single Tap** (< 600ms) | **If in Sleep or Photo Mode:** Wakes ENTIRE FLEET into **Solo Show Mode** (baseline parade animations).<br>**If Running Awake:** Launches **30s Fleet Show Routine** (tap again during show for early stop). | **If in Sleep or Photo Mode:** Wakes/exits LOCALLY into **Solo Show Mode**.<br>**If Running Awake:** **IGNORED** (keeps parade show running without accidental disruption). |
-| **Button 1 — Double Tap** (< 400ms) | ⚡ Triggers **4-Second Rapid Attendance Roll Call Wave** across entire fleet. | 💡 Ignored (Roll call wave broadcast reserved for Leader). |
-| **Button 1 — Long Hold (5s)**<br>*(1s–4s white charging meter)* | ⚪ Enters **Float ID Configuration Mode** (⚪ 3 white flashes, tap to cycle Floats 1–7, 🟢 4 green auto-save flashes on 4s timeout). | ⚪ Enters **Float ID Configuration Mode** (⚪ 3 white flashes, tap to cycle Floats 1–7, 🟢 4 green auto-save flashes on 4s timeout). |
-| **Button 2 — Single Tap** (< 600ms) | 📸 Puts **ENTIRE FLEET** into **Castle Photo Mode** (100% steady, solid illumination with **full authentic graphic artwork background colors**). Tap again to resume parade. | 📸 Puts **LOCAL COSTUME** into **Castle Photo Mode** (solid steady glow with **full graphic background colors**). Tap again to resume parade. |
-| **Button 2 — Double Tap** (< 400ms) | ✨ Toggles **3% Warm White Starlight Mode** (~2500K golden incandescent filament glow with pure diamond starlight sparkles) across **ENTIRE FLEET** (broadcasts `0x48`/`0x49`). Tap or double-tap again resumes parade show. | ✨ Toggles **3% Warm White Starlight Mode** **LOCALLY** on this costume. |
-| **Button 2 — Long Hold (3s)**<br>*(1s–2s soft blue meter)* | 🌙 Puts **ENTIRE FLEET** into **Corral Standby / Sleep Mode** (broadcasts `0x50` standby packet). Stays locked in Standby even if held >3s—requiring an explicit click to enter Photo Mode. | 🌙 Puts **LOCAL COSTUME** into **Corral Standby / Sleep Mode**. Stays locked in Standby even if held >3s—waiting for physical release so it never accidentally enters Photo Mode. |
+| **Button 1 — Single Tap** (< 600ms, instant) | **From Sleep or Photo Mode:** Always wakes ENTIRE FLEET into **Solo Show Mode** (`0x51`).<br>**From Solo Show:** Launches **30s Fleet Show** (tap again to stop early — always returns all shirts to Solo Show). | **From Sleep or Photo Mode:** Wakes LOCALLY into **Solo Show Mode**.<br>**While Running:** **IGNORED** (keeps parade show running without accidental disruption). |
+| **Button 2 — Single Tap** (< 600ms, instant) | 📸 Always puts **ENTIRE FLEET** into **Castle Photo Mode** (`0x46`, 100% steady solid graphic colors). Tap Button 1 to return to Show Mode. | 📸 Always puts **LOCAL COSTUME** into **Castle Photo Mode** (solid steady graphic colors). Tap Button 1 to return to Show Mode. |
+| **Button 2 — Long Hold (3s)**<br>*(1s–2s soft blue meter)* | 🌙 Puts **ENTIRE FLEET** into **Sleep / Corral Standby** (`0x50`). Stays locked in Sleep even if held >3s. | 🌙 Puts **LOCAL COSTUME** into **Sleep / Corral Standby**. Stays locked in Sleep even if held >3s. |
+
+> *Note: Button 1 double-tap (Roll Call), Button 2 double-tap (Warm White Glow), and Button 1 Hold 5s (Float ID Config) are intentionally disabled in firmware for bulletproof race-day operation. Float IDs are set directly when flashing each color-coded controller box.*
 
 > 💡 **BOOT Button Fallback:** The onboard **BOOT button (GPIO 0)** remains active in software in parallel with Button 1, allowing bare boards to be tested on the bench without external switches wired up!
 

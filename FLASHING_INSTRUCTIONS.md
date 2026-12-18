@@ -130,16 +130,15 @@ Once your board is flashed:
     └─────────────────────────────────┘                       └─────────────────────────────────┘
 ```
 
-### Complete Button Gestures & Role Matrix:
+### Complete Button Gestures & Role Matrix (4 Modes, Zero Double-Taps):
 
 | Button & Gesture | 🚂 Float 1 & Float 7 (Leader Role) | 🐌 Floats 2–6 (Follower Role) |
 | :--- | :--- | :--- |
-| **Button 1 — Single Tap** (< 600ms) | **If in Sleep:** Wakes ENTIRE FLEET into **Solo Show Mode** (baseline parade animations).<br>**If Awake:** Launches **30s Fleet Show Routine** (tap again during show for early stop). | **If in Sleep:** Wakes LOCALLY to **Solo Show Mode** (does NOT start fleet show).<br>**If Awake:** Toggles local sequence. |
-| **Button 1 — Double Tap** (< 400ms) | ⚡ Triggers **4-Second Rapid Attendance Roll Call Wave** across entire fleet. | 💡 Ignored (Roll call wave broadcast reserved for Leader). |
-| **Button 1 — Long Hold (5s)**<br>*(1s–4s white charging meter)* | ⚪ Enters **Float ID Configuration Mode** (⚪ 3 white flashes, tap to cycle Floats 1–7, 🟢 4 green auto-save flashes on 4s timeout). | ⚪ Enters **Float ID Configuration Mode** (⚪ 3 white flashes, tap to cycle Floats 1–7, 🟢 4 green auto-save flashes on 4s timeout). |
-| **Button 2 — Single Tap** (< 600ms) | 📸 Puts **ENTIRE FLEET** into **Castle Photo Mode** (solid, 100% steady, zero-flicker glow). Tap again to resume parade. | 📸 Puts **LOCAL COSTUME** into **Castle Photo Mode** (solid steady glow). Tap again to resume parade. |
-| **Button 2 — Double Tap** (< 400ms) | ✨ Toggles **3% Warm White Starlight Mode** (~2500K golden incandescent filament glow with diamond starlight sparkles) across **ENTIRE FLEET** (broadcasts `0x48`/`0x49`). Tap or double-tap again resumes parade show. | ✨ Toggles **3% Warm White Starlight Mode** **LOCALLY** on this costume. |
-| **Button 2 — Long Hold (3s)**<br>*(1s–2s soft blue meter)* | 🌙 Puts **ENTIRE FLEET** into **Corral Standby / Sleep Mode** (broadcasts `0x50` standby packet). | 🌙 Puts **LOCAL COSTUME** into **Corral Standby / Sleep Mode**. |
+| **Button 1 — Single Tap** (< 600ms, instant) | **From Sleep or Photo Mode:** Always wakes ENTIRE FLEET into **Solo Show Mode** (`0x51`).<br>**From Solo Show:** Launches **30s Fleet Show** (tap again to stop early — always returns all shirts to Solo Show). | **From Sleep or Photo Mode:** Wakes LOCALLY to **Solo Show Mode**.<br>**While Running:** Ignored (protects against accidental taps). |
+| **Button 2 — Single Tap** (< 600ms, instant) | 📸 Always puts **ENTIRE FLEET** into **Castle Photo Mode** (`0x46`, solid full-color glow). Tap Button 1 to return to Show Mode. | 📸 Always puts **LOCAL COSTUME** into **Castle Photo Mode** (solid steady glow). Tap Button 1 to return to Show Mode. |
+| **Button 2 — Long Hold (3s)**<br>*(1s–2s soft blue meter)* | 🌙 Puts **ENTIRE FLEET** into **Sleep / Corral Standby** (`0x50`). | 🌙 Puts **LOCAL COSTUME** into **Sleep / Corral Standby**. |
+
+> *Note: Button 1 double-tap (Roll Call), Button 2 double-tap (Warm White Glow), and Button 1 Hold 5s (Float ID Config) are intentionally disabled in firmware for bulletproof race-day operation. Float IDs are set directly when flashing each color-coded controller box.*
 
 ---
 
