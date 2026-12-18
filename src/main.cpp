@@ -198,7 +198,7 @@ static const CRGB FLOAT_PALETTES[7][3] PROGMEM = {
     { CRGB(255, 0, 0),   CRGB(0, 7, 255),     CRGB(0, 103, 4) }, // Float 4 (The Snail): Bold Red, Royal Blue, Emerald Green
     { CRGB(255, 0, 0),   CRGB(255, 68, 8),    CRGB(0, 0, 0) },   // Float 5 (The Pirate Ship): Bold Red, Calibrated Parade Gold
     { CRGB(0, 115, 25),  CRGB(255, 149, 0),   CRGB(0, 0, 0) },   // Float 6 (Pete's Dragon): Calibrated Elliott Green, Yellow
-    { CRGB(255, 0, 0),   CRGB(220, 223, 128), CRGB(0, 0, 255) }  // Float 7 (To Honor America): Bold Patriotic Red, Calibrated Pure Star White, Deep Royal Blue
+    { CRGB(255, 0, 0),   CRGB(255, 215, 255), CRGB(0, 0, 255) }  // Float 7 (To Honor America): Bold Patriotic Red, Bright Pure White (no green tint), Deep Royal Blue
 };
 
 inline CRGB getFloatPaletteColor(uint8_t floatNum, uint8_t colorIdx = 0) {
@@ -3679,43 +3679,70 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     }
                 }
             }
-        } else if (effId == 70) { // patriotic_fireworks (3.0s cycle: Red/White/Blue/Gold starbursts over dimmed flag)
+        } else if (effId == 70) { // patriotic_fireworks (15.0s cycle: solid Flag & Eagle; sequential B->R->W firework flashes 0-10s -> crazy 3-firework finale 10-15s)
             if (baseColor == CRGB(0, 0, 0)) {
                 leds[i] = CRGB::Black;
             } else {
+                uint32_t loopEl = elapsed % 90000UL;
+                uint32_t localMs = (loopEl >= 71000UL && loopEl < 86000UL) ? (loopEl - 71000UL) : loopEl;
+                float tSec = (float)(localMs % 15000UL) * 0.001f;
                 uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
                 uint8_t row = physIdx / 16;
                 uint8_t col = isCurrentFloatMatrix16x16()
                     ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
                     : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
-                float nx = (float)col / 15.0f;
-                float ny = (float)row / 15.0f;
-                uint32_t cycleMs = 3000;
-                float tSec = (float)(elapsed % cycleMs) * 0.001f;
-                uint32_t burstIdx = elapsed / cycleMs;
-                const CRGB pal[4] = { CRGB(255,45,55), CRGB(255,255,255), CRGB(50,140,255), CRGB(255,215,65) };
 
-                float bestAmt = 0.0f;
-                CRGB bestCol = CRGB::White;
-                for (int b = 0; b < 3; b++) {
-                    float subAge = tSec - (float)b * 0.85f;
-                    if (subAge >= 0.0f && subAge < 1.35f) {
-                        uint32_t seed = burstIdx * 3UL + (uint32_t)b;
-                        float cx = 0.20f + 0.60f * ((float)catalogHash8(seed * 29UL + 7UL) / 255.0f);
-                        float cy = 0.18f + 0.50f * ((float)catalogHash8(seed * 47UL + 13UL) / 255.0f);
-                        float rad = (subAge / 1.35f) * 0.52f;
-                        float d = sqrtf((nx - cx) * (nx - cx) + (ny - cy) * (ny - cy));
-                        float ring = expf(-((d - rad) * (d - rad)) / (0.10f * 0.10f));
-                        float fade = powf(1.0f - subAge / 1.35f, 1.25f);
-                        float glit = 0.72f + 0.28f * ((float)catalogHash8((uint32_t)i * 17UL + seed * 31UL + elapsed / 65UL) / 255.0f);
-                        float amt = min(1.0f, ring * fade * glit * 1.35f);
-                        if (amt > bestAmt) { bestAmt = amt; bestCol = pal[(seed + (uint32_t)b) & 3]; }
+                float d0 = sqrtf(((float)row - 5.5f) * ((float)row - 5.5f) + ((float)col - 1.5f) * ((float)col - 1.5f));
+                float d1 = sqrtf(((float)row - 3.0f) * ((float)row - 3.0f) + ((float)col - 4.5f) * ((float)col - 4.5f));
+                float d2 = sqrtf(((float)row - 5.0f) * ((float)row - 5.0f) + ((float)col - 7.5f) * ((float)col - 7.5f));
+                int fwIdx = -1;
+                float fwDist = 99.0f;
+                if (row >= 4 && row <= 7 && col <= 3 && d0 < fwDist) { fwIdx = 0; fwDist = d0; }
+                if (row >= 2 && row <= 4 && col >= 3 && col <= 6 && d1 < fwDist) { fwIdx = 1; fwDist = d1; }
+                if (row >= 3 && row <= 6 && col >= 6 && col <= 9 && d2 < fwDist) { fwIdx = 2; fwDist = d2; }
+
+                if (fwIdx == -1) {
+                    CRGB c = baseColor;
+                    c.nscale8_video(184); // Steady Flag & Eagle (no sparkle)
+                    leds[i] = c;
+                } else {
+                    const CRGB fwCols[3] = { CRGB(40, 145, 255), CRGB(255, 25, 35), CRGB(255, 255, 255) };
+                    float flash = 0.0f;
+                    int cIdx = 0;
+                    if (tSec < 10.0f) {
+                        int slot = (int)(tSec / 0.85f);
+                        float slotT = tSec - (float)slot * 0.85f;
+                        int activeFw = (slot + (catalogHash8((uint32_t)slot * 17UL + 5UL) > 128 ? 1 : 0)) % 3;
+                        if (activeFw == fwIdx) {
+                            flash = expf(-slotT * 4.2f);
+                            cIdx = slot % 3;
+                        }
+                    } else {
+                        float fastT = tSec - 10.0f;
+                        int slot = (int)(fastT / 0.22f);
+                        float slotT = fastT - (float)slot * 0.22f;
+                        uint8_t hCurr = catalogHash8((uint32_t)slot * 43UL + (uint32_t)fwIdx * 71UL + 13UL);
+                        uint8_t hPrev = (slot > 0) ? catalogHash8((uint32_t)(slot - 1) * 43UL + (uint32_t)fwIdx * 71UL + 13UL) : 0;
+                        if (hCurr > 72) {
+                            flash = expf(-slotT * 5.2f);
+                            cIdx = (slot + fwIdx) % 3;
+                        } else if (hPrev > 72) {
+                            flash = expf(-(slotT + 0.22f) * 5.2f);
+                            cIdx = ((slot - 1) + fwIdx) % 3;
+                        }
+                    }
+                    if (flash <= 0.04f) {
+                        CRGB c = baseColor;
+                        c.nscale8_video(64);
+                        leds[i] = c;
+                    } else {
+                        float radial = max(0.55f, 1.0f - fwDist * 0.14f);
+                        float inten = min(1.0f, 0.25f + flash * radial * 0.75f);
+                        CRGB c = fwCols[cIdx];
+                        c.nscale8_video((uint8_t)(inten * 255.0f));
+                        leds[i] = c;
                     }
                 }
-                CRGB c = blend(baseColor, bestCol, (uint8_t)(bestAmt * 255.0f));
-                float inten = min(1.0f, 0.62f + bestAmt * 0.38f);
-                c.nscale8_video((uint8_t)(inten * 255.0f));
-                leds[i] = c;
             }
         }
     }
@@ -4439,36 +4466,49 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
         }
     } else if (effId == 70 && NUM_LEDS >= 562) {
-        uint32_t cycleMs = 3000;
-        float tSec = (float)(elapsed % cycleMs) * 0.001f;
-        uint32_t burstIdx = elapsed / cycleMs;
-        const CRGB pal[4] = { CRGB(255,45,55), CRGB(255,255,255), CRGB(50,140,255), CRGB(255,215,65) };
+        uint32_t loopEl = elapsed % 90000UL;
+        uint32_t localMs = (loopEl >= 71000UL && loopEl < 86000UL) ? (loopEl - 71000UL) : loopEl;
+        float tSec = (float)(localMs % 15000UL) * 0.001f;
+        const CRGB fwCols[3] = { CRGB(40, 145, 255), CRGB(255, 25, 35), CRGB(255, 255, 255) };
+        float fwInten[3] = { 0.0f, 0.0f, 0.0f };
+        int fwCIdx[3] = { 0, 1, 2 };
+        if (tSec < 10.0f) {
+            int slot = (int)(tSec / 0.85f);
+            float slotT = tSec - (float)slot * 0.85f;
+            int activeFw = (slot + (catalogHash8((uint32_t)slot * 17UL + 5UL) > 128 ? 1 : 0)) % 3;
+            fwInten[activeFw] = expf(-slotT * 4.2f);
+            fwCIdx[activeFw] = slot % 3;
+        } else {
+            float fastT = tSec - 10.0f;
+            int slot = (int)(fastT / 0.22f);
+            float slotT = fastT - (float)slot * 0.22f;
+            for (int fw = 0; fw < 3; fw++) {
+                uint8_t hCurr = catalogHash8((uint32_t)slot * 43UL + (uint32_t)fw * 71UL + 13UL);
+                uint8_t hPrev = (slot > 0) ? catalogHash8((uint32_t)(slot - 1) * 43UL + (uint32_t)fw * 71UL + 13UL) : 0;
+                if (hCurr > 72) {
+                    fwInten[fw] = expf(-slotT * 5.2f);
+                    fwCIdx[fw] = (slot + fw) % 3;
+                } else if (hPrev > 72) {
+                    fwInten[fw] = expf(-(slotT + 0.22f) * 5.2f);
+                    fwCIdx[fw] = ((slot - 1) + fw) % 3;
+                }
+            }
+        }
         for (int offset = 0; offset < 25; offset++) {
             for (int s = 0; s < 2; s++) {
                 int idx = (s == 0) ? (256 + offset) : (537 + offset);
                 uint8_t step = (s == 0) ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]) : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
-                float nx = (s == 0) ? 0.88f : 0.12f;
-                float ny = 1.0f - ((float)step / 24.0f);
-                float bestAmt = 0.0f;
-                CRGB bestCol = CRGB::White;
-                for (int b = 0; b < 3; b++) {
-                    float subAge = tSec - (float)b * 0.85f;
-                    if (subAge >= 0.0f && subAge < 1.35f) {
-                        uint32_t seed = burstIdx * 3UL + (uint32_t)b;
-                        float cx = 0.20f + 0.60f * ((float)catalogHash8(seed * 29UL + 7UL) / 255.0f);
-                        float cy = 0.18f + 0.50f * ((float)catalogHash8(seed * 47UL + 13UL) / 255.0f);
-                        float rad = (subAge / 1.35f) * 0.52f;
-                        float d = sqrtf((nx - cx) * (nx - cx) + (ny - cy) * (ny - cy));
-                        float ring = expf(-((d - rad) * (d - rad)) / (0.10f * 0.10f));
-                        float fade = powf(1.0f - subAge / 1.35f, 1.25f);
-                        float amt = min(1.0f, ring * fade * 1.35f);
-                        if (amt > bestAmt) { bestAmt = amt; bestCol = pal[(seed + (uint32_t)b) & 3]; }
-                    }
-                }
                 CRGB fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
-                fc = blend(fc, bestCol, (uint8_t)(bestAmt * 255.0f));
-                fc.nscale8_video((uint8_t)(min(1.0f, 0.48f + bestAmt * 0.52f) * 255.0f));
-                leds[idx] = fc;
+                if (step < 11) {
+                    fc.nscale8_video(115);
+                    leds[idx] = fc;
+                } else {
+                    int fw = (s == 0) ? 2 : (step >= 18 ? 1 : 0);
+                    float fAmt = fwInten[fw];
+                    fc = blend(fc, fwCols[fwCIdx[fw]], (uint8_t)(fAmt * 255.0f));
+                    fc.nscale8_video((uint8_t)(min(1.0f, 0.42f + fAmt * 0.58f) * 255.0f));
+                    leds[idx] = fc;
+                }
             }
         }
     }

@@ -2450,25 +2450,75 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             return { r, g, b, intensity: Math.min(1.0, vis * 0.92 + leadSheen * 0.20) };
         }
         case 'patriotic_fireworks': {
-            // Dedicated Red, White, Blue & Gold starbursts over gently dimmed Flag & Eagle
+            // 15.0s cycle (71s..86s in 90s show):
+            // - Flag & Eagle stay 100% SOLID steady color (no sparkle) so eyes focus on fireworks.
+            // - 0.0s - 10.0s: Sequential cannon-like bright flashes across the 3 fireworks (Blue -> Red -> White), lighting all windowed + backlit cells around each firework.
+            // - 10.0s - 15.0s: High-frequency crazy finale where all 3 fireworks explode rapidly in Red, White & Blue.
+            const cycleMs = 15000;
+            const loopEl = (((timeMs % 90000) + 90000) % 90000);
+            const localMs = (loopEl >= 71000 && loopEl < 86000) ? (loopEl - 71000) : loopEl;
+            const tSec = (localMs % cycleMs) / 1000.0;
             const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
-            const cycleMs = 3000;
-            const tSec = ((((timeMs % cycleMs) + cycleMs) % cycleMs) / 1000.0);
-            const burstIdx = Math.floor(timeMs / cycleMs);
 
-            const palette = [
-                [255, 45, 55],   // Patriotic Red
-                [255, 255, 255], // Starlight White
-                [50, 140, 255],  // Royal Blue
-                [255, 215, 65]   // Liberty Gold
+            const fwColors = [
+                [40, 145, 255],  // Bright Blue
+                [255, 25, 35],   // Bright Red
+                [255, 255, 255]  // Bright White
             ];
 
-            let nx = 0.5, ny = 0.5;
+            // Compute active burst intensity & color for each of the 3 fireworks (0=Left, 1=Middle, 2=Right)
+            const fwIntensity = [0, 0, 0];
+            const fwColIdx = [0, 1, 2];
+
+            if (tSec < 10.0) {
+                const slotMs = 0.85;
+                const slot = Math.floor(tSec / slotMs);
+                const slotT = tSec - slot * slotMs;
+                const activeFw = (slot + Math.floor(hash(slot * 17 + 5) * 2)) % 3;
+                const cIdx = slot % 3; // Blue -> Red -> White
+                fwIntensity[activeFw] = Math.exp(-slotT * 4.2);
+                fwColIdx[activeFw] = cIdx;
+            } else {
+                const fastT = tSec - 10.0;
+                const slotMs = 0.22;
+                const slot = Math.floor(fastT / slotMs);
+                const slotT = fastT - slot * slotMs;
+                for (let fw = 0; fw < 3; fw++) {
+                    // Check current slot and previous slot tail so all 3 overlap like crazy
+                    const hCurr = hash(slot * 43 + fw * 71 + 13);
+                    const hPrev = (slot > 0) ? hash((slot - 1) * 43 + fw * 71 + 13) : 0;
+                    if (hCurr > 0.28) {
+                        fwIntensity[fw] = Math.exp(-slotT * 5.2);
+                        fwColIdx[fw] = (slot + fw) % 3;
+                    } else if (hPrev > 0.28) {
+                        fwIntensity[fw] = Math.exp(-(slotT + slotMs) * 5.2);
+                        fwColIdx[fw] = ((slot - 1) + fw) % 3;
+                    }
+                }
+            }
+
             if (isFairy) {
                 const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
-                nx = (index < 281) ? 0.88 : 0.12;
-                ny = 1.0 - (step / 24.0);
-            } else if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active &&
+                const isRightStrand = (index < 281);
+                // Upper bulbs reflect nearby firework explosions; lower bulbs stay calm steady patriotic
+                if (step < 11) {
+                    return { r: baseR, g: baseG, b: baseB, intensity: 0.45 };
+                }
+                const fw = isRightStrand ? 2 : (step >= 18 ? 1 : 0);
+                const fAmt = fwIntensity[fw];
+                const col = fwColors[fwColIdx[fw]];
+                const r = Math.round(baseR * (1 - fAmt) + col[0] * fAmt);
+                const g = Math.round(baseG * (1 - fAmt) + col[1] * fAmt);
+                const b = Math.round(baseB * (1 - fAmt) + col[2] * fAmt);
+                return { r, g, b, intensity: Math.min(1.0, 0.42 + fAmt * 0.58) };
+            }
+
+            if (baseR === 0 && baseG === 0 && baseB === 0) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
+            }
+
+            let row = 8, col = 8;
+            if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active &&
                 typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
                 let cell = null;
                 if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
@@ -2481,42 +2531,40 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
                     cell = [...winCells, ...glowCells][index] || null;
                 }
-                if (cell) { nx = cell.col / 15.0; ny = cell.row / 15.0; }
+                if (cell) { row = cell.row; col = cell.col; }
             } else if (typeof leds !== 'undefined' && leds[index]) {
-                nx = leds[index].x; ny = leds[index].y;
+                row = Math.round(leds[index].y * 15);
+                col = Math.round(leds[index].x * 15);
             }
 
-            if (!isFairy && baseR === 0 && baseG === 0 && baseB === 0) {
-                return { r: 0, g: 0, b: 0, intensity: 0 };
+            // Determine if this cell belongs to one of the 3 fireworks (windowed + backlit)
+            const d0 = Math.hypot(row - 5.5, col - 1.5);
+            const d1 = Math.hypot(row - 3.0, col - 4.5);
+            const d2 = Math.hypot(row - 5.0, col - 7.5);
+            let fwIdx = -1;
+            let fwDist = 99;
+            if (row >= 4 && row <= 7 && col <= 3 && d0 < fwDist) { fwIdx = 0; fwDist = d0; }
+            if (row >= 2 && row <= 4 && col >= 3 && col <= 6 && d1 < fwDist) { fwIdx = 1; fwDist = d1; }
+            if (row >= 3 && row <= 6 && col >= 6 && col <= 9 && d2 < fwDist) { fwIdx = 2; fwDist = d2; }
+
+            if (fwIdx === -1) {
+                // Flag & Eagle: rock-steady solid color, zero sparkle
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.72 };
             }
 
-            let bestAmt = 0;
-            let br = 255, bg = 255, bb = 255;
-            for (let b = 0; b < 3; b++) {
-                const subAge = tSec - b * 0.85;
-                if (subAge >= 0 && subAge < 1.35) {
-                    const seed = burstIdx * 3 + b;
-                    const cx = 0.20 + 0.60 * hash(seed * 29 + 7);
-                    const cy = 0.18 + 0.50 * hash(seed * 47 + 13);
-                    const rad = (subAge / 1.35) * 0.52;
-                    const d = Math.hypot(nx - cx, ny - cy);
-                    const ring = Math.exp(-Math.pow((d - rad) / 0.10, 2));
-                    const fade = Math.pow(1.0 - subAge / 1.35, 1.25);
-                    const glitter = 0.72 + 0.28 * hash(index * 17 + seed * 31 + Math.floor(timeMs / 65));
-                    const amt = Math.min(1.0, ring * fade * glitter * 1.35);
-                    if (amt > bestAmt) {
-                        bestAmt = amt;
-                        const col = palette[(seed + b) % palette.length];
-                        br = col[0]; bg = col[1]; bb = col[2];
-                    }
-                }
+            const flash = fwIntensity[fwIdx];
+            if (flash <= 0.04) {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.25 };
             }
-
-            const baseDim = isFairy ? 0.48 : 0.62;
-            const r = Math.min(255, Math.round(baseR * (1 - bestAmt) + br * bestAmt));
-            const g = Math.min(255, Math.round(baseG * (1 - bestAmt) + bg * bestAmt));
-            const b = Math.min(255, Math.round(baseB * (1 - bestAmt) + bb * bestAmt));
-            return { r, g, b, intensity: Math.min(1.0, baseDim + bestAmt * (1.0 - baseDim)) };
+            const fCol = fwColors[fwColIdx[fwIdx]];
+            const radial = Math.max(0.55, 1.0 - fwDist * 0.14);
+            const amt = Math.min(1.0, flash * radial);
+            return {
+                r: fCol[0],
+                g: fCol[1],
+                b: fCol[2],
+                intensity: Math.min(1.0, 0.25 + amt * 0.75)
+            };
         }
         case 'wipe_bottom_up':
         case 'wipe_top_down':
