@@ -1216,9 +1216,11 @@ void onDataReceive(const uint8_t *mac_addr, const uint8_t *incomingData, int len
                                   packet.activeFloat, fleetRoutineCycle, packet.masterMillis);
                 }
             } else if (packet.mode == 0x00 && (currentStandaloneMode == SHOW_MODE_FLEET_30S_ROUTINE || currentStandaloneMode == SHOW_MODE_RAPID_ROLL_CALL)) {
-                // Early stop commanded by peer
-                currentStandaloneMode = previousStandaloneMode;
-                Serial.printf("[ESP-NOW] Fleet Show stopped early by Float %d -> reverting to baseline\n",
+                // Early stop commanded by peer -> always return to Solo Show Mode
+                previousStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
+                currentStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
+                autonomousShowStartTime = millis();
+                Serial.printf("[ESP-NOW] Fleet Show stopped early by Float %d -> returning to Solo Show Mode\n",
                               packet.activeFloat);
             } else if (packet.mode == 0x42) {
                 // Pre-race Corral Roll Call: Identify Flash command (debounced across burst packets)
@@ -6121,14 +6123,8 @@ void loop() {
 
         if (currentStandaloneMode == SHOW_MODE_CORRAL_STANDBY || currentStandaloneMode == SHOW_MODE_PHOTO_STATIC || currentStandaloneMode == SHOW_MODE_WARM_WHITE_SPARKLE) {
             if (isLeader) {
-                // Leader: Wake ENTIRE FLEET into Solo Show Mode (parade baseline, does NOT start 30s fleet routine)
-                if (currentStandaloneMode == SHOW_MODE_WARM_WHITE_SPARKLE) {
-                    broadcastWarmWhitePacket(0x49);
-                } else if (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC) {
-                    broadcastPhotoModePacket(0x47);
-                } else {
-                    broadcastStandbyPacket(0x51);   // Wake entire fleet into solo show mode
-                }
+                // Leader: Always wake ENTIRE FLEET into Solo Show Mode from Sleep, Photo, or Warm White
+                broadcastStandbyPacket(0x51);   // 0x51 forces all shirts into SHOW_MODE_AUTONOMOUS_SEQUENCE
                 previousStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
                 currentStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
                 autonomousShowStartTime = now;
@@ -6167,9 +6163,11 @@ void loop() {
         } else if (isLeader) {
             // Leader active toggle
             if (currentStandaloneMode == SHOW_MODE_FLEET_30S_ROUTINE || currentStandaloneMode == SHOW_MODE_RAPID_ROLL_CALL) {
+                previousStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
                 currentStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
+                autonomousShowStartTime = now;
                 broadcastFleetRoutinePacket(0x00, 0);
-                Serial.println("[LEADER] Early stop triggered via Button 1 -> returning to baseline.");
+                Serial.println("[LEADER] Early stop triggered via Button 1 -> returning all shirts to Solo Show Mode.");
 
                 for (int f = 0; f < 2; f++) {
                     fillActiveCostumeSolid(CRGB(255, 140, 0));
@@ -6592,9 +6590,10 @@ void loop() {
                 }
                 render30sFleetRoutine(elapsedMs);
             } else {
-                // Routine complete! Return automatically to regular individual program at t=0
+                // Routine complete! Always return automatically to Solo Show Mode at t=0
                 autonomousShowStartTime = now;
-                currentStandaloneMode = previousStandaloneMode;
+                previousStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
+                currentStandaloneMode = SHOW_MODE_AUTONOMOUS_SEQUENCE;
                 Serial.printf("[FLEET] %u ms Fleet Routine finished -> restarted all solo shows at t=0.\n", FLEET_ROUTINE_TOTAL_MS);
             }
         } else if (currentStandaloneMode == SHOW_MODE_AUTONOMOUS_SEQUENCE) {

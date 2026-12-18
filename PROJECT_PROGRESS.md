@@ -93,6 +93,14 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 18, 2026 - Leader Button 1 Fleet Wake Fix & Guaranteed Solo Show Return
+- **Firmware (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Fixed Leader Button 1 single-tap when exiting **Photo Mode** (`SHOW_MODE_PHOTO_STATIC`) or **Warm White Starlight Mode** (`SHOW_MODE_WARM_WHITE_SPARKLE`): previously sent `0x47` / `0x49` (which restored followers' `previousStandaloneMode`, e.g., sending them back to Sleep while only the Leader woke to Show Mode). Now unconditionally broadcasts **`0x51`** (`SHOW_MODE_AUTONOMOUS_SEQUENCE`), so Leaders can wake the **entire fleet** straight into Solo Show Mode from any state.
+  - Guaranteed that stopping the **30-second Fleet Show** or **Roll Call** (either early stop via Leader Button 1 `0x00` or natural timeout) explicitly returns **all shirts** to `SHOW_MODE_AUTONOMOUS_SEQUENCE` (Solo Show Mode) instead of reverting to `previousStandaloneMode`.
+- **Printable Controller Box Cheat Sheets (Google Docs):**
+  - Created single-page 8.5"×11" sheet with **2 Leader + 6 Follower** cut-out cards (55.7 mm wide to fit v6 62×80 mm controller box bottoms) using simplified plain-English wording (`BUTTON 1 — SHOW`, `BUTTON 2 — PHOTO`, `Starts asleep when plugged in`).
+
+
 ### December 18, 2026 - Float 7 (To Honor America) 90s Solo Show Upgrade
 - **New Effects (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `include/costume_config.h`, `build_fleet_binaries.py`):**
 - **Firework Window Colors & Refined `flag_unfurl` (`presets/to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-13_00-04.json`):**
