@@ -2406,7 +2406,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 (row === 9 && col >= 0 && col <= 14) ||
                 (row >= 10 && row <= 13);
 
-            if (!isFlagCell) {
+            if (!isFlagCell || (row >= 9 && baseB > 150 && baseR < 80)) {
                 return { r: 0, g: 0, b: 0, intensity: 0 };
             }
 

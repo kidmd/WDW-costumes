@@ -3640,7 +3640,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         (row == 8 && col >= 3 && col <= 13) ||
                         (row == 9 && col >= 0 && col <= 14) ||
                         (row >= 10 && row <= 13);
-                    if (!isFlagCell) {
+                    if (!isFlagCell || (row >= 9 && baseColor.b > 150 && baseColor.r < 80)) {
                         leds[i] = CRGB::Black;
                     } else {
                         bool isStarField =
