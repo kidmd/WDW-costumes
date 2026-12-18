@@ -95,6 +95,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ### December 18, 2026 - Leader Button 1 Fleet Wake Fix & Guaranteed Solo Show Return
 - **Firmware (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Removed **Button 1 Hold 5s Float ID Config Mode** and its 1s–4s white charging meter so no runner can accidentally reassign their Float ID in a pocket/FlipBelt on race morning. Cards and ROM now match 100% 1-to-1 with zero hidden button actions.
   - Made **Button 2 (Photo)** idempotent: tapping Button 2 now **always** enters **Castle Photo Mode** (`0x46` for fleet on Leader, local on Follower) instead of toggling back to `previousStandaloneMode`. Simple race-day mental model: press the button for where you want to go (Show → Show Mode, Photo → Photo Mode, Hold 3s → Sleep).
   - Removed Button 2 double-tap **Warm White Starlight Mode** trigger so Button 2 single-taps fire instantaneously with zero 400ms wait and zero risk of confusing runners with Sleep mode.
   - Removed Button 1 double-tap **Rapid Attendance Roll Call** trigger so Button 1 single-taps respond instantaneously with zero 400ms double-tap wait (waking all shirts with `0x51` and launching the `1→7` 30s Fleet Show already verifies connectivity and float order).

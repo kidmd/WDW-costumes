@@ -6051,10 +6051,9 @@ void loop() {
     }
 
     // --- BUTTON 1: PRIMARY SHOW DIRECTOR (GPIO 4 + BOOT GPIO 0) ---
-    // - Leader Single Tap: In sleep -> Wakes fleet into Solo Show Mode; While awake -> Toggle 30s fleet routine
-    // - Follower Single Tap: In sleep -> Wakes locally into Solo Show Mode; While awake -> Local sequence
-    // - Leader Double Tap (< 400ms): 4-Second Rapid Attendance Roll Call (Mode 0x44)
-    // - Long Hold (>= 5.0s): Float ID Configuration Mode (1s-4s white charging meter)
+    // - Leader Single Tap: From Sleep/Photo -> Wakes ENTIRE FLEET to Solo Show Mode; While in Solo Show -> Toggle 30s Fleet Show (always returns to Solo Show)
+    // - Follower Single Tap: From Sleep/Photo -> Wakes locally to Solo Show Mode; While running -> Ignored
+    // (Double-tap Roll Call and Hold 5s Float ID Config disabled for bulletproof race-day operation)
     static bool b1WasPressed = false;
     static uint32_t b1DownTime = 0;
     static bool b1LongHoldHandled = false;
@@ -6068,39 +6067,13 @@ void loop() {
         b1DownTime = now;
         b1LongHoldHandled = false;
         Serial.println("[BUTTON 1] Press detected (LOW)...");
-    } else if (b1Pressed && b1WasPressed) {
-        uint32_t holdElapsed = now - b1DownTime;
-        if (!b1LongHoldHandled) {
-            if (holdElapsed >= 5000) {
-                b1LongHoldHandled = true;
-                b1PendingTaps = 0;
-                handleFloatConfigMode();
-                b1WasPressed = false;
-                return;
-            } else if (holdElapsed >= 1000) {
-                // Progressive charging indicator (1 to 4 LEDs lit in crisp white)
-                uint8_t chargeCount = (holdElapsed / 1000);
-                if (chargeCount > 4) chargeCount = 4;
-
-                for (int i = 0; i < FRONT_LEDS; i++) {
-                    leds[i] = (i < chargeCount) ? CRGB(255, 255, 255) : CRGB::Black;
-                }
-                duplicateFrontToBack();
-                FastLED.show();
-                return;
-            }
-        }
     } else if (!b1Pressed && b1WasPressed) {
         b1WasPressed = false;
         uint32_t pressDuration = now - b1DownTime;
         Serial.printf("[BUTTON 1] Released (duration: %u ms)\n", pressDuration);
 
-        if (pressDuration >= 1000 && !b1LongHoldHandled) {
-            Serial.printf("[BUTTON 1] Hold aborted after %u ms -> returning to baseline with zero changes.\n", pressDuration);
-        }
-
         if (!b1LongHoldHandled && pressDuration >= 50 && pressDuration < 600) {
-            // Single tap only (Roll Call double-tap removed for simpler race-day controls)
+            // Single tap only
             b1PendingTaps = 1;
             b1FirstTapReleaseTime = now - 401;
         }
