@@ -3230,10 +3230,10 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     return { r, g, b, intensity: 0.25 + 0.30 * hitU };
                 }
                 if (tSec >= 7.5 && tSec < 15.0) {
-                    const slot = Math.floor((tSec - 7.5) / 0.22);
-                    const slotT = ((tSec - 7.5) % 0.22) / 0.22;
+                    const slot = Math.floor((tSec - 7.5) / 0.44);
+                    const slotT = ((tSec - 7.5) % 0.44) / 0.44;
                     const h = ((((slot * 197 + step * 83) ^ (slot >> 2)) * 2246822519) >>> 24) & 0xFF;
-                    const pop = (h > 185) ? Math.exp(-slotT * 3.5) : 0;
+                    const pop = (h > 185) ? Math.exp(-slotT * 3.2) : 0;
                     return { r: 255, g: Math.round(pop * 48), b: 0, intensity: 0.26 + 0.56 * pop };
                 }
                 if (tSec < 7.5) {
@@ -3320,9 +3320,9 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return steadyRedCol;
             }
             if (tSec < 15.0) {
-                // Phase 3 (7.5s): Upward-rising flickering flames + 1x-rate balanced battle reflection flashes on top!
-                const slot = Math.floor((tSec - 7.5) / 0.22);
-                const slotLocal = (tSec - 7.5) % 0.22;
+                // Phase 3 (7.5s): Upward-rising flickering flames + 0.5x-rate balanced battle reflection flashes on top!
+                const slot = Math.floor((tSec - 7.5) / 0.44);
+                const slotLocal = (tSec - 7.5) % 0.44;
                 const hash8 = (x) => {
                     let v = (x ^ (x >>> 4)) * 0x45d9f3b;
                     v = (v ^ (v >>> 8)) & 0xFF;
@@ -3332,12 +3332,12 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 for (let b = 0; b < 3; b++) {
                     const sIdx = slot - b;
                     if (sIdx < 0) continue;
-                    const age = slotLocal + b * 0.22;
-                    if (age > 0.52) continue;
+                    const age = slotLocal + b * 0.44;
+                    if (age > 0.85) continue;
                     const bRow = 2 + (hash8(sIdx * 37 + b * 101 + 11) % 12);
                     const bCol = 1 + (hash8(sIdx * 73 + b * 59 + 29) % 14);
                     const dist = Math.hypot(row - bRow, col - bCol);
-                    const env = Math.exp(-age * 5.0);
+                    const env = Math.exp(-age * 3.8);
                     const pop = Math.max(0, 1.0 - dist / 2.7) * env;
                     if (pop > maxPop) maxPop = pop;
                 }
