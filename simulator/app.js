@@ -2410,8 +2410,11 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r: 0, g: 0, b: 0, intensity: 0 };
             }
 
-            // Blue star field (row 6..8, col 10..13)
-            const isStarField = (row >= 6 && row <= 8 && col >= 10 && col <= 13);
+            // Strictly the pure Blue star field cells (excluding bottom-left red stripe cells 7,10 / 8,10 / 8,11)
+            const isStarField =
+                (row === 6 && col >= 11 && col <= 12) ||
+                (row === 7 && col >= 11 && col <= 13) ||
+                (row === 8 && col === 12);
             let vis = 0.0;
             let leadSheen = 0.0;
 
@@ -2553,8 +2556,8 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             }
 
             const flash = fwIntensity[fwIdx];
-            if (flash <= 0.04) {
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.25 };
+            if (flash <= 0.03) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
             }
             const fCol = fwColors[fwColIdx[fwIdx]];
             const radial = Math.max(0.55, 1.0 - fwDist * 0.14);
@@ -2563,7 +2566,7 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 r: fCol[0],
                 g: fCol[1],
                 b: fCol[2],
-                intensity: Math.min(1.0, 0.25 + amt * 0.75)
+                intensity: amt
             };
         }
         case 'wipe_bottom_up':

@@ -1692,7 +1692,7 @@ inline CRGB evalTriColorWipePixel(uint16_t pos1000, uint8_t stage, uint16_t wipe
     const CRGB TRI_COLORS[3] = {
         isFairy ? CRGB(0, 7, 255) : CRGB(0, 0, 255),          // Blue
         CRGB(255, 0, 0),                                      // Red
-        isFairy ? CRGB(220, 223, 128) : CRGB(255, 255, 255)   // Calibrated Pure Star White on bare fairy bulbs
+        isFairy ? CRGB(255, 215, 255) : CRGB(255, 255, 255)   // Bright Pure White on bare fairy bulbs (no green tint)
     };
     CRGB prevCol = TRI_COLORS[(stage + 2) % 3];
     CRGB nextCol = TRI_COLORS[stage % 3];
@@ -3643,7 +3643,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     if (!isFlagCell) {
                         leds[i] = CRGB::Black;
                     } else {
-                        bool isStarField = (row >= 6 && row <= 8 && col >= 10 && col <= 13);
+                        bool isStarField =
+                            (row == 6 && col >= 11 && col <= 12) ||
+                            (row == 7 && col >= 11 && col <= 13) ||
+                            (row == 8 && col == 12);
                         float vis = 0.0f;
                         float leadSheen = 0.0f;
                         if (tSec < 2.4f) {
@@ -3731,13 +3734,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                             cIdx = ((slot - 1) + fwIdx) % 3;
                         }
                     }
-                    if (flash <= 0.04f) {
-                        CRGB c = baseColor;
-                        c.nscale8_video(64);
-                        leds[i] = c;
+                    if (flash <= 0.03f) {
+                        leds[i] = CRGB::Black;
                     } else {
                         float radial = max(0.55f, 1.0f - fwDist * 0.14f);
-                        float inten = min(1.0f, 0.25f + flash * radial * 0.75f);
+                        float inten = min(1.0f, flash * radial);
                         CRGB c = fwCols[cIdx];
                         c.nscale8_video((uint8_t)(inten * 255.0f));
                         leds[i] = c;
