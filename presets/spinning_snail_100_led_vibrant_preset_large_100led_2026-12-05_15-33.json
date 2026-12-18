@@ -3199,11 +3199,11 @@
     "loopDuration": 90,
     "cues": [
       {
-        "id": "cue_1796504871449_79",
+        "id": "cue_snail_1_wipe",
         "name": "Snail Spiral Fill",
         "isCustomName": false,
-        "startTime": 0,
-        "duration": 20,
+        "startTime": 15,
+        "duration": 10,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
@@ -3226,11 +3226,11 @@
         "_subLane": 0
       },
       {
-        "id": "cue_1796504917005_114",
+        "id": "cue_snail_2_flash",
         "name": "Snail B\u2194G Flash",
         "isCustomName": false,
-        "startTime": 20,
-        "duration": 20,
+        "startTime": 25,
+        "duration": 15,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
@@ -3253,11 +3253,11 @@
         "_subLane": 0
       },
       {
-        "id": "cue_1796504928144_802",
+        "id": "cue_snail_3_spiral",
         "name": "Snail Spiral",
         "isCustomName": false,
-        "startTime": 40,
-        "duration": 20,
+        "startTime": 52,
+        "duration": 15,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
@@ -3280,38 +3280,11 @@
         "_subLane": 0
       },
       {
-        "id": "cue_1796504946608_68",
-        "name": "Snail Pinwheel",
-        "isCustomName": false,
-        "startTime": 62.5,
-        "duration": 8.5,
-        "targetType": "global",
-        "groupId": "",
-        "groupName": "",
-        "effect": "snail_pinwheel",
-        "direction": 1,
-        "speedBpm": 120,
-        "progression": "waterfall",
-        "panelColorMode": "graphic",
-        "panelColors": [
-          "#ffffff"
-        ],
-        "fairyColorMode": "float_baseline",
-        "fairyColors": [
-          "#ff0000",
-          "#003cff",
-          "#00dc28"
-        ],
-        "fadeIn": 1.5,
-        "fadeOut": 1.5,
-        "_subLane": 0
-      },
-      {
-        "id": "cue_1796504963745_237",
+        "id": "cue_snail_4_glide",
         "name": "Snail Glide",
         "isCustomName": false,
-        "startTime": 72,
-        "duration": 28,
+        "startTime": 75,
+        "duration": 15,
         "targetType": "global",
         "groupId": "",
         "groupName": "",

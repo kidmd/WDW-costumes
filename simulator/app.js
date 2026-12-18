@@ -72,8 +72,10 @@ const EFFECT_CATALOG = [
     { id: 'lightning_bug',         cat: 'float2', icon: '🪲', short: 'Firefly Pulse',  label: '🪲 Classic Firefly Pulse',           desc: 'Organic firefly flash: quick warm-up, bright peak, slow fade across the whole costume.' },
 
     // --- Float 3: The Spinning Turtle ---
-    { id: 'turtle_flash',   cat: 'float3',   icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) while head, feet & red accents stay steadily lit.' },
-    { id: 'turtle_spin',    cat: 'float3',   icon: '🐢', short: 'Turtle Spin',      label: '🐢🌀 Spinning Turtle Optical Spin & Whirlpool', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with counter-rotating 3-bulb whirlpool bars wrapping the fairy strands.' },
+    { id: 'turtle_flash',      cat: 'float3',   icon: '🐢', short: 'Turtle B↔G Flash', label: '🐢💡 Spinning Turtle Blue ↔ Green Flash', desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue and Green shell LEDs (windowed + backlit) with subtle swimming head/flipper life.' },
+    { id: 'turtle_spin',       cat: 'float3',   icon: '🐢', short: 'Turtle Spin',      label: '🐢🌀 Spinning Turtle Optical Spin & Whirlpool', desc: 'Optical left-to-right shell conveyor wave across the blue/green shell paired with counter-rotating 3-bulb whirlpool bars wrapping the fairy strands.' },
+    { id: 'turtle_lagoon',     cat: 'float3',   icon: '🐢', short: 'Lagoon Ripple',    label: '🐢🌊 Spinning Turtle Lagoon Wave & Swimming Life', desc: 'Concentric aqua-emerald-sapphire ocean ripples radiating from the shell center, gentle swimming flipper/head bob with a cute eye wink, and bioluminescent lagoon-tide fairy strands.' },
+    { id: 'turtle_turbo_spin', cat: 'float3',   icon: '🐢', short: 'Turbo Spin',       label: '🐢⚡ Spinning Turtle Turbo Shell Spin Finale', desc: 'Accelerating 2D rotational shell vortex & optical conveyor surge paired with dazzling counter-rotating aqua-white fairy whirlpool bursts and energetic flipper paddle.' },
 
     // --- Float 4: The Spinning Snail ---
     { id: 'snail_flash',       cat: 'float4', icon: '🐌', short: 'Snail B↔G Flash',  label: '🐌💡 Spinning Snail Blue ↔ Green Flash',   desc: 'Vintage 1972 MSEP incandescent toggle alternating all Blue & Green shell LEDs (windowed + backlit) with twinkling yellow antennae and synced Blue/Green/Magenta fairy triplets.' },
@@ -83,8 +85,10 @@ const EFFECT_CATALOG = [
     { id: 'snail_glide',       cat: 'float4', icon: '🐌', short: 'Snail Glide',      label: '🐌✨ Scooting Snail & Winking Antennae',   desc: 'Peristaltic gliding wave along the magenta foot, alternating winking yellow antennae, and concentric ripples expanding outward across the shell.' },
 
     // --- Float 5: The Pirate Ship ---
-    { id: 'pirate_waves',   cat: 'float5',   icon: '🏴‍☠️', short: 'Pirate Waves',  label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
-    { id: 'pirate_cannon',  cat: 'float5',   icon: '💥', short: 'Cannon Fire',   label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, optional water reflections, and rising white smoke.' },
+    { id: 'pirate_waves',      cat: 'float5',   icon: '🏴‍☠️', short: 'Pirate Waves',     label: '🏴‍☠️🌊 Pirate Ship Rolling Ocean Waves', desc: 'Steady glowing Pirate Ship sailing over rolling deep-blue, turquoise & whitecap ocean waves across the bottom windows and lower fairy lights.' },
+    { id: 'pirate_tidal_wave', cat: 'float5',   icon: '🌊', short: 'Tidal Wave Rise',  label: '🌊🏴‍☠️ Pirate Ship Rogue Wave & Rise from Sea', desc: 'A giant blue rogue wave surges diagonally from the front-bottom bow corner to submerge the entire ship, holds shimmering deep ocean blue, then wipes from the top down as the ship rises back out of the sea.' },
+    { id: 'pirate_battle',     cat: 'float5',   icon: '⚔️', short: 'Red Ship Battle',  label: '⚔️🔴 Pirate Ship Cannon Battle & Red Flash', desc: 'Cannonball impact & expanding red shockwave (0-3s), alternating twin cannon flashes L-R-L-R (3-7.5s), and 1.5x-rate random bright red bursts across the ship (7.5-15s).' },
+    { id: 'pirate_cannon',     cat: 'float5',   icon: '💥', short: 'Cannon Fire',      label: '🏴‍☠️💥 Pirate Ship Broadside Cannon & Smoke', desc: 'Staggered twin broadside cannon blasts from the hull portholes with blazing red-orange muzzle flashes, optional water reflections, and rising white smoke.' },
 
     // --- Float 6: Pete's Dragon (Elliott) ---
     { id: 'dragon_smoke',   cat: 'float6',   icon: '💨', short: 'Nostril Smoke',  label: '🐉💨 Elliott Nostril Smoke',         desc: 'Dims body lights while billowing rising, fading smoke puffs up & out from Elliott\'s nostrils.' },
@@ -3092,7 +3096,11 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                     (row === 11 && col <= 1)
                 );
                 if (isOceanCell) {
-                    return evalOceanPixel(row, col);
+                    const waveRes = evalOceanPixel(row, col);
+                    if (row === 13 && col >= 3 && col <= 13 && waveRes.intensity <= 0.02) {
+                        return { r: 0, g: 215, b: 45, intensity: 0.92 };
+                    }
+                    return waveRes;
                 }
 
                 if (!isWindow) {
@@ -3107,6 +3115,220 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r: baseR, g: winG, b: baseB, intensity: shipWinDim };
             }
             return evalOceanPixel(14.0, normPos * 15.0);
+        }
+        case 'pirate_tidal_wave': {
+            // 12s theatrical cycle: 0-3.5s bow rogue wave -> 3.5-7.0s all-blue underwater shimmer -> 7.0-10.5s top-down rise -> 10.5-12.0s steady ship
+            const localMs = ((timeMs % 12000) + 12000) % 12000;
+            const tSec = localMs * 0.001;
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            let row = 8, col = 8, isWindow = true;
+            if (isFairy) {
+                const xy = getCostumePhysicalXY(index);
+                row = xy.y * 15.0;
+                col = (1.0 - xy.x) * 15.0;
+            } else {
+                const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+                if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    let cell = null;
+                    if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                        const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                        const rRow = Math.floor(mIdx / 16.0);
+                        const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                        cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                    } else {
+                        cell = [...winCells, ...glowCells][index] || null;
+                    }
+                    if (cell) {
+                        row = cell.row;
+                        col = cell.col;
+                        isWindow = (cell.role === 'window');
+                    }
+                } else {
+                    row = (1.0 - normPos) * 15.0;
+                }
+            }
+
+            const waveCurve = 0.06 * Math.sin(col * 0.45 + tSec * 2.4);
+            const diagPos = ((15.0 - row) + col * 0.65) / 24.75; // 0.0 at bottom-left (row 15, col 0) -> 1.0 at top-right (0, 15)
+
+            if (tSec < 7.0) {
+                // 0-3.5s: Rogue wave surges diagonally from bottom-left -> 3.5-7.0s: submerged all blue shimmer (3.5s)
+                let front = 1.25;
+                if (tSec < 3.5) {
+                    const u = tSec / 3.5;
+                    const ease = u * u * (3.0 - 2.0 * u);
+                    front = -0.15 + ease * 1.40;
+                }
+                const depth = (front + waveCurve) - diagPos;
+                if (depth >= 0) {
+                    const crest = Math.max(0.0, 1.0 - depth / 0.22);
+                    const shimmer = 0.85 + 0.15 * Math.sin(tSec * 4.5 + row * 0.7 + col * 0.5);
+                    const r = Math.round(crest * crest * 165);
+                    const g = Math.round(70 + crest * 175);
+                    const b = 255;
+                    return { r, g, b, intensity: Math.min(1.0, (0.78 + 0.22 * crest) * shimmer), backlightBoost: isWindow ? 1.0 : 3.2 };
+                }
+                if (depth > -0.10) {
+                    const spray = 1.0 + depth / 0.10;
+                    const r = Math.round(baseR + (140 - baseR) * spray * 0.5);
+                    const g = Math.round(baseG + (235 - baseG) * spray * 0.5);
+                    const b = Math.round(baseB + (255 - baseB) * spray * 0.5);
+                    return { r, g, b, intensity: 0.92, backlightBoost: isWindow ? 1.0 : 3.4 };
+                }
+            } else {
+                // 7.0-10.5s: Recedes DOWN from -2.5 to 16.5 (top-down ship reveal rising from sea) -> 10.5-12.0s steady ship
+                let waterLineRow = 16.5;
+                if (tSec < 10.5) {
+                    const u = (tSec - 7.0) / 3.5;
+                    const ease = u * u * (3.0 - 2.0 * u);
+                    waterLineRow = -2.5 + ease * 19.0;
+                }
+                const depth = row - (waterLineRow + 0.55 * Math.sin(col * 0.45 + tSec * 2.4));
+                if (depth >= 0) {
+                    const crest = Math.max(0.0, 1.0 - depth / 2.2);
+                    const shimmer = 0.85 + 0.15 * Math.sin(tSec * 4.5 + row * 0.7 + col * 0.5);
+                    const r = Math.round(crest * crest * 165);
+                    const g = Math.round(70 + crest * 175);
+                    const b = 255;
+                    return { r, g, b, intensity: Math.min(1.0, (0.78 + 0.22 * crest) * shimmer), backlightBoost: isWindow ? 1.0 : 3.2 };
+                }
+                if (depth > -1.1) {
+                    const spray = 1.0 + depth / 1.1;
+                    const r = Math.round(baseR + (140 - baseR) * spray * 0.5);
+                    const g = Math.round(baseG + (235 - baseG) * spray * 0.5);
+                    const b = Math.round(baseB + (255 - baseB) * spray * 0.5);
+                    return { r, g, b, intensity: 0.92, backlightBoost: isWindow ? 1.0 : 3.4 };
+                }
+            }
+            if (isFairy) {
+                return { r: 255, g: 180, b: 0, intensity: 0.45 };
+            }
+            if (row >= 14) return { r: 0, g: 0, b: 0, intensity: 0 };
+            if (!isWindow) {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.95, backlightBoost: 3.8 };
+            }
+            const winG = (baseR > 180 && baseG > 100 && baseB < 40) ? Math.min(255, Math.round(baseR * 0.92)) : baseG;
+            return { r: baseR, g: winG, b: baseB, intensity: 0.50 };
+        }
+        case 'pirate_battle': {
+            // 16s battle cycle: 0-3s porthole red explosions -> 3-7.5s alternating L/R/L/R cannon flashes -> 7.5-15s random bright red impact bursts all over red ship -> 15-16s settle
+            const localMs = ((timeMs % 16000) + 16000) % 16000;
+            const tSec = localMs * 0.001;
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                if (step <= 3 || step >= 21) return { r: 0, g: 0, b: 0, intensity: 0 }; // Keep ocean curve dark
+                if (tSec < 3.0) {
+                    const hitU = Math.max(0, (tSec - 0.5) / 2.5);
+                    const r = Math.round(baseR + (255 - baseR) * hitU);
+                    const g = Math.round(baseG * (1.0 - hitU));
+                    const b = Math.round(baseB * (1.0 - hitU));
+                    return { r, g, b, intensity: 0.25 + 0.30 * hitU };
+                }
+                if (tSec >= 7.5 && tSec < 15.0) {
+                    const slot = Math.floor((tSec - 7.5) / 0.15);
+                    const slotT = ((tSec - 7.5) % 0.15) / 0.15;
+                    const h = ((((slot * 197 + step * 83) ^ (slot >> 2)) * 2246822519) >>> 24) & 0xFF;
+                    const pop = (h > 185) ? Math.exp(-slotT * 3.5) : 0;
+                    return { r: 255, g: Math.round(pop * 65), b: 0, intensity: 0.28 + 0.72 * pop };
+                }
+                if (tSec < 7.5) {
+                    const shotBurst = Math.exp(-(((tSec - 3.0) % 1.125) * 3.8));
+                    return { r: 255, g: Math.round(shotBurst * 45), b: 0, intensity: 0.18 + 0.70 * shotBurst };
+                }
+                return { r: 255, g: 140, b: 0, intensity: 0.35 };
+            }
+
+            let row = 8, col = 8, isWindow = true;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) {
+                    row = cell.row;
+                    col = cell.col;
+                    isWindow = (cell.role === 'window');
+                }
+            }
+
+            const isOceanOnly = (row >= 14) || (row === 13 && (col < 3 || col > 13)) || (row === 12 && (col === 0 || col === 15)) || (row === 11 && col <= 1);
+            if (isOceanOnly) return { r: 0, g: 0, b: 0, intensity: 0 };
+
+            const d1 = Math.hypot(row - 11.5, col - 8.5);
+            const d2 = Math.hypot(row - 11.5, col - 11.5);
+
+            if (tSec < 3.0) {
+                // Phase 1: Normal ship (0-0.5s) -> Cannonball impact & expanding red shockwave (0.5-3.0s)
+                if (tSec < 0.5) {
+                    const winG = (baseR > 180 && baseG > 100 && baseB < 40) ? Math.min(255, Math.round(baseR * 0.92)) : baseG;
+                    return { r: baseR, g: winG, b: baseB, intensity: isWindow ? 0.50 : 0.92, backlightBoost: isWindow ? 1.0 : 3.8 };
+                }
+                const u = (tSec - 0.5) / 2.5;
+                const shockRad = u * 16.5;
+                const hitDist = Math.hypot(row - 11.5, col - 10.0);
+                const ringDist = hitDist - shockRad;
+                if (ringDist > 0.8) {
+                    const winG = (baseR > 180 && baseG > 100 && baseB < 40) ? Math.min(255, Math.round(baseR * 0.92)) : baseG;
+                    return { r: baseR, g: winG, b: baseB, intensity: isWindow ? 0.50 : 0.92, backlightBoost: isWindow ? 1.0 : 3.8 };
+                }
+                if (ringDist > -1.2) {
+                    const ringAmt = 1.0 - Math.abs(ringDist + 0.2) / 1.0;
+                    return { r: 255, g: Math.round(Math.max(0, ringAmt) * 95), b: 0, intensity: 0.55 + 0.45 * Math.max(0, ringAmt), backlightBoost: isWindow ? 1.0 : 3.8 };
+                }
+                return { r: 180, g: 10, b: 0, intensity: isWindow ? 0.28 : 0.48, backlightBoost: isWindow ? 1.0 : 3.2 };
+            }
+            if (tSec < 7.5) {
+                const shotIdx = Math.floor((tSec - 3.0) / 1.125);
+                const shotLocal = (tSec - 3.0) % 1.125;
+                const flashEnv = Math.exp(-shotLocal * 3.8);
+                const activeDist = (shotIdx % 2 === 0) ? d1 : d2;
+                const blast = Math.max(0, 1.0 - activeDist / 3.4) * flashEnv;
+                if (blast > 0.05) {
+                    return { r: 255, g: Math.round(blast * 110), b: 0, intensity: 0.30 + 0.70 * blast, backlightBoost: isWindow ? 1.0 : 3.8 };
+                }
+                return { r: 180, g: 10, b: 0, intensity: isWindow ? 0.25 : 0.45, backlightBoost: isWindow ? 1.0 : 3.0 };
+            }
+            if (tSec < 15.0) {
+                // Phase 3 (7.5s): Truly random 1.5x-rate cannon-flash bursts popping all over the red ship!
+                const slot = Math.floor((tSec - 7.5) / 0.15);
+                const slotLocal = (tSec - 7.5) % 0.15;
+                const hash8 = (x) => {
+                    let v = (x ^ (x >>> 4)) * 0x45d9f3b;
+                    v = (v ^ (v >>> 8)) & 0xFF;
+                    return v;
+                };
+                let maxPop = 0;
+                for (let b = 0; b < 4; b++) {
+                    const sIdx = slot - b;
+                    if (sIdx < 0) continue;
+                    const age = slotLocal + b * 0.15;
+                    if (age > 0.48) continue;
+                    const bRow = 2 + (hash8(sIdx * 37 + b * 101 + 11) % 12);
+                    const bCol = 1 + (hash8(sIdx * 73 + b * 59 + 29) % 14);
+                    const dist = Math.hypot(row - bRow, col - bCol);
+                    const env = Math.exp(-age * 5.4);
+                    const pop = Math.max(0, 1.0 - dist / 2.7) * env;
+                    if (pop > maxPop) maxPop = pop;
+                }
+                if (maxPop > 0.08) {
+                    return { r: 255, g: Math.round(maxPop * 95), b: 0, intensity: 0.42 + 0.58 * maxPop, backlightBoost: isWindow ? 1.0 : 3.8 };
+                }
+                return { r: 175, g: 8, b: 0, intensity: isWindow ? 0.28 : 0.48, backlightBoost: isWindow ? 1.0 : 3.2 };
+            }
+            return { r: baseR, g: baseG, b: baseB, intensity: isWindow ? 0.50 : 0.90, backlightBoost: isWindow ? 1.0 : 3.8 };
         }
         case 'drum_spin': {
             const revMs = Math.max(800, beatMs * 3);
@@ -3367,8 +3589,31 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             if (isGreenLed) {
                 return { r: baseR, g: baseG, b: baseB, intensity: greenAmt };
             }
-            // Yellow head/neck/feet/tail & Red collar/accents stay steadily lit with subtle vintage filament life
-            const steadyGlow = 0.94 + 0.06 * Math.sin(timeMs * 0.005 + index * 0.29);
+            // Yellow head/neck/feet/tail & Red collar/accents stay warmly lit with subtle swimming/breathing & occasional eye wink
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            }
+            const isRedAccent = (baseR > 150 && baseG < 100 && baseB < 100);
+            const winkPhase = ((timeMs % 6000) + 6000) % 6000;
+            const isWinking = isRedAccent && (row <= 7 && col <= 4) && (winkPhase > 250 && winkPhase < 430);
+            if (isWinking) {
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.18 };
+            }
+            const swimWave = Math.sin(timeMs * 0.004 + col * 0.45 + row * 0.25);
+            const steadyGlow = 0.88 + 0.12 * swimWave;
             return { r: baseR, g: baseG, b: baseB, intensity: steadyGlow };
         }
         case 'turtle_spin': {
@@ -3448,6 +3693,148 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
             }
 
             // Smooth optical conveyor wave sweeping left-to-right across the shell (cols 6..15 wrapped)
+            const colNorm = (((col - 6.0) / 10.0) % 1 + 1) % 1;
+            const waveCos = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * (colNorm - spinP));
+            const crest = Math.pow(waveCos, 1.8);
+            const spec = Math.max(0, (crest - 0.70) / 0.30);
+            const r = Math.min(255, Math.round(baseR + (210 - baseR) * spec * 0.45));
+            const g = Math.min(255, Math.round(baseG + (255 - baseG) * spec * 0.35));
+            const b = Math.min(255, Math.round(baseB + (245 - baseB) * spec * 0.40));
+            return { r, g, b, intensity: 0.24 + 0.76 * crest };
+        }
+        case 'turtle_lagoon': {
+            // Concentric Aqua-Emerald-Sapphire Shell Ripples (relaxed tidal_ripple tempo) + Swimming Flippers/Head Bob & Eye Wink
+            const cycleMs = Math.max(2000, beatMs * 4.0);
+            const rawP = (((timeMs % cycleMs) + cycleMs) % cycleMs) / cycleMs;
+            const waveP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isFront = (step <= 11);
+                const pos = isFront ? step : (24 - step); // 0 (bottom) -> 11/12 (shoulder)
+                const tide = 0.5 + 0.5 * Math.sin(2.0 * Math.PI * ((pos / 12.0) - waveP));
+                const crest = Math.pow(tide, 1.6);
+                const r = Math.round(12 + 45 * crest);
+                const g = Math.round(170 + 85 * crest);
+                const b = Math.round(215 + 40 * crest);
+                return { r, g, b, intensity: 0.16 + 0.84 * crest };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            } else {
+                col = Math.round(normPos * 15.0);
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            const isRedAccent = (baseR > 150 && baseG < 100 && baseB < 100);
+
+            if (!isBlueLed && !isGreenLed) {
+                // Cute eye/head wink every 5.5s + gentle swimming flipper paddle & head bob
+                const winkPhase = ((timeMs % 5500) + 5500) % 5500;
+                if (isRedAccent && row <= 7 && col <= 4 && winkPhase > 200 && winkPhase < 420) {
+                    return { r: baseR, g: baseG, b: baseB, intensity: 0.14 };
+                }
+                const isFlipper = (row >= 13);
+                const swim = isFlipper
+                    ? (0.76 + 0.24 * Math.sin(timeMs * 0.0055 + col * 0.7))
+                    : (0.86 + 0.14 * Math.sin(timeMs * 0.0038 + row * 0.4));
+                return { r: baseR, g: baseG, b: baseB, intensity: swim };
+            }
+
+            // Concentric ocean ripple radiating from shell center (row=7.0, col=10.5)
+            const dr = row - 7.0;
+            const dc = col - 10.5;
+            const dist = Math.sqrt(dr * dr + dc * dc); // 0..~7.5
+            const ripple = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * (dist / 4.2 - waveP));
+            const crest = Math.pow(ripple, 1.7);
+            const foam = Math.max(0, (crest - 0.68) / 0.32);
+            const r = Math.min(255, Math.round(baseR + (90 - baseR) * foam * 0.55));
+            const g = Math.min(255, Math.round(baseG + (255 - baseG) * foam * 0.45));
+            const b = Math.min(255, Math.round(baseB + (255 - baseB) * foam * 0.50));
+            return { r, g, b, intensity: 0.22 + 0.78 * crest };
+        }
+        case 'turtle_turbo_spin': {
+            // Classic turtle_spin optical conveyor wave: slow-start 23s cubic ramp -> super-fast 2s finale
+            const localMs = ((timeMs % 25000) + 25000) % 25000;
+            const tSec = localMs * 0.001;
+            const tRamp = 23.0;
+            const wMin = 0.30;
+            const wMax = 2.20;
+            const u = Math.min(1.0, tSec / tRamp);
+            const u4 = u * u * u * u;
+            const phaseRev = wMin * tSec + (wMax - wMin) * (tRamp / 4.0) * u4 + ((tSec > tRamp) ? (wMax - wMin) * (tSec - tRamp) : 0.0);
+            const rawP = phaseRev % 1.0;
+            const spinP = (dir >= 0) ? rawP : (1.0 - rawP);
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const isStrand1 = (index >= 256 && index <= 280);
+                const isFront = (step <= 11);
+                const pos = isFront ? step : (24 - step);
+                const sweepsUp = (isFront && isStrand1) || (!isFront && !isStrand1);
+                const phase6 = spinP * 6.0;
+                const d = sweepsUp
+                    ? (((phase6 - pos) % 6 + 6) % 6)
+                    : (((pos + phase6) % 6 + 6) % 6);
+                let barAmt = 0;
+                if (d >= 5.3) barAmt = (d - 5.3) / 0.7;
+                else if (d <= 2.6) barAmt = 1.0;
+                else if (d < 3.4) barAmt = (3.4 - d) / 0.8;
+                const leadHot = (d <= 1.4 || d >= 5.3) ? 1.0 : Math.max(0, 1.0 - (d - 1.4) / 1.4);
+                const r = Math.min(255, Math.round(45 + 210 * leadHot * barAmt));
+                const g = Math.min(255, Math.round(240 + 15 * leadHot * barAmt));
+                const b = Math.min(255, Math.round(205 + 50 * leadHot * barAmt));
+                return { r, g, b, intensity: 0.10 + 0.90 * barAmt };
+            }
+
+            let row = 8, col = 8;
+            const isMatrix = (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active);
+            if (isMatrix && typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+            } else {
+                col = Math.round(normPos * 15.0);
+            }
+
+            const isBlueLed = (baseB > 150 && baseB > baseG + 30 && baseR < 120);
+            const isGreenLed = (baseG > 150 && baseG > baseB + 30 && baseR < 160);
+            if (!isBlueLed && !isGreenLed) {
+                // Energetic flipper paddle + head cheer on the beat
+                const isFlipper = (row >= 13);
+                const cheer = isFlipper
+                    ? (0.76 + 0.24 * Math.sin(timeMs * 0.008 + col * 0.9))
+                    : (0.88 + 0.12 * Math.sin(timeMs * 0.005 + row * 0.5));
+                return { r: baseR, g: baseG, b: baseB, intensity: cheer };
+            }
+
+            // Classic horizontal optical conveyor wave sweeping left-to-right across the shell (cols 6..15 wrapped)
             const colNorm = (((col - 6.0) / 10.0) % 1 + 1) % 1;
             const waveCos = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * (colNorm - spinP));
             const crest = Math.pow(waveCos, 1.8);
@@ -3731,14 +4118,19 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 return { r: baseR, g: baseG, b: baseB, intensity: 0.95 };
             }
 
-            // 3. Blue & Green Shell: concentric expanding ripples pulsing outward from shell hub (7.0, 10.2)
+            // 3. Blue & Green Shell: calm steady glow with occasional gentle sparkle so the gliding snail stands out
             if (isBlueLed || isGreenLed) {
-                const ripMs = Math.max(950, beatMs * 3.0);
-                const rP = (((timeMs % ripMs) + ripMs) % ripMs) / ripMs;
-                const rad = Math.hypot(row - 7.0, col - 10.2);
-                const ripCos = 0.5 + 0.5 * Math.cos(rad * 1.15 - rP * Math.PI * 2.0 * (dir >= 0 ? 1 : -1));
-                const rip = Math.pow(ripCos, 1.8);
-                return { r: baseR, g: baseG, b: baseB, intensity: 0.22 + 0.78 * rip };
+                const tick = Math.floor(timeMs / 180);
+                const h = ((index * 73 + tick * 137) % 256);
+                if (h > 246) {
+                    return {
+                        r: Math.min(255, baseR + 130),
+                        g: Math.min(255, baseG + 130),
+                        b: Math.min(255, baseB + 130),
+                        intensity: 0.98
+                    };
+                }
+                return { r: baseR, g: baseG, b: baseB, intensity: 0.68 };
             }
 
             // 4. Yellow Shell Trim: gentle warm glow

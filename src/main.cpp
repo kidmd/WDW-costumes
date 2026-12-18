@@ -394,6 +394,12 @@ inline void duplicateFrontToBack(bool preserveRenderedFairy = false) {
                         c.g = qadd8(c.g, 16);
                     }
                 }
+                // Float 3 (The Spinning Turtle): drive blue backlight LEDs at 100% full power (windowed LEDs untouched!)
+                if (myFloatNumber == 3 && currentStandaloneMode != SHOW_MODE_CORRAL_STANDBY) {
+                    if (c.b >= 12 && c.b > (uint16_t)c.r + 6 && c.b > (uint16_t)c.g + 6) {
+                        scaleVal = 255;
+                    }
+                }
             }
             c.nscale8_video(scaleVal);
 #if !COMPILED_COLOR_ORDER_IS_GRB
@@ -948,8 +954,8 @@ inline void applyPirateShipPhotoBalance(int activeCount) {
             uint8_t physIdx = getMatrixPhysicalIndex(i);
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            if (isPirateShipOceanWindow(row, col)) {
-                leds[i] = CRGB::Black; // Keep ocean water strictly dark in Photo Mode
+            if (isPirateShipOceanWindow(row, col) && !(row == 13 && col >= 3 && col <= 13)) {
+                leds[i] = CRGB::Black; // Keep ocean water strictly dark in Photo Mode (bottom hull row 13 col 3..13 stays green!)
             } else if (!(leds[i] == CRGB(0, 0, 0))) {
                 applyPirateShipDimmedWindow(leds[i], 50); // ~10% HW gold-compensated ship windows matching baseline
             }
@@ -1772,8 +1778,8 @@ inline CRGB evalSyncedWipePixel(CRGB baseColor, uint16_t u1000, uint16_t p1000, 
 inline int16_t evalPirateWaveSurface100(uint32_t elapsed, uint16_t bpm, int8_t dir, uint8_t col16) {
     uint16_t effBpm = max((uint16_t)20, bpm);
     // Slow ~0.22 cycles/beat (256 units per cycle)
-    uint8_t p1 = (uint8_t)(((elapsed * effBpm * 56UL) / 6000000UL) & 0xFF);
-    uint8_t p2 = (uint8_t)(((elapsed * effBpm * 35UL) / 6000000UL) & 0xFF);
+    uint8_t p1 = (uint8_t)(((elapsed * effBpm * 56UL) / 60000UL) & 0xFF);
+    uint8_t p2 = (uint8_t)(((elapsed * effBpm * 35UL) / 60000UL) & 0xFF);
     uint8_t a1 = (dir >= 0) ? (uint8_t)(p1 + col16 * 20) : (uint8_t)((255 - p1) + col16 * 20);
     uint8_t a2 = (dir >= 0) ? (uint8_t)(p2 - col16 * 11 + 45) : (uint8_t)((255 - p2) - col16 * 11 + 45);
     int16_t w1 = (int16_t)sin8(a1) - 128; // -128..+127
@@ -1827,7 +1833,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 63) return false;
+    if (effId < 20 || effId > 67) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2341,8 +2347,15 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             }
 
             bool isOceanCell = isWindowed && isPirateShipOceanWindow(row, col);
-            if (isOceanCell) {
-                leds[i] = evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false);
+            CRGB wavePixel = isOceanCell ? evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false) : CRGB::Black;
+            bool hullExposedAboveWave = (row == 13 && col >= 3 && col <= 13 && (wavePixel == CRGB(0, 0, 0)));
+            if (hullExposedAboveWave) {
+                // Keep bottom hull line brightly lit in Emerald Green until a blue wave crashes over it!
+                CRGB hullG = CRGB(0, 215, 45);
+                hullG.nscale8_video(220);
+                leds[i] = hullG;
+            } else if (isOceanCell) {
+                leds[i] = wavePixel;
             } else if (!isWindowed) {
                 // Boosted backlit ship silhouette (95% HW duty cycle via matrixBacklightScaleOverride) so the ship reads clearly in backlit mode
                 matrixBacklightScaleOverride = 242;
@@ -2389,8 +2402,19 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             } else if (isGreenLed) {
                 c.nscale8_video(greenBri);
             } else {
-                uint8_t steadyBri = (uint8_t)(240 + scale8(sin8((uint8_t)((elapsed / 120) + i * 19)), 15));
-                c.nscale8_video(steadyBri);
+                uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+                uint8_t row = physIdx / 16;
+                uint8_t col = isCurrentFloatMatrix16x16()
+                    ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                    : 8;
+                bool isRedAccent = (baseColor.r > 150 && baseColor.g < 100 && baseColor.b < 100);
+                uint32_t winkPhase = elapsed % 6000UL;
+                if (isRedAccent && row <= 7 && col <= 4 && winkPhase > 250 && winkPhase < 430) {
+                    c.nscale8_video(46);
+                } else {
+                    float swim = 0.88f + 0.12f * sinf((float)elapsed * 0.004f + (float)col * 0.45f + (float)row * 0.25f);
+                    c.nscale8_video((uint8_t)(255.0f * swim));
+                }
             }
             leds[i] = c;
         } else if (effId == 48) { // turtle_spin (Optical Shell Conveyor Wave + Counter-Rotating 3-Bulb Fairy Whirlpool Bars)
@@ -2555,15 +2579,17 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 }
                 leds[i] = c;
             } else if (isBlueLed || isGreenLed) {
-                uint32_t ripMs = max((uint32_t)950, (uint32_t)(beatMs * 3UL));
-                float rP = (float)(elapsed % ripMs) / (float)ripMs;
-                float dr = (float)row - 7.0f;
-                float dc = (float)col - 10.2f;
-                float rad = sqrtf(dr * dr + dc * dc);
-                float ripCos = 0.5f + 0.5f * cosf(rad * 1.15f - rP * 6.2831853f * (dir >= 0 ? 1.0f : -1.0f));
-                float inten = 0.22f + 0.78f * powf(ripCos, 1.8f);
+                uint32_t tick = elapsed / 180UL;
+                uint8_t h = catalogHash8((uint32_t)i * 73U + tick * 137U);
                 CRGB c = baseColor;
-                c.nscale8_video((uint8_t)(inten * 255.0f));
+                if (h > 246) {
+                    c.r = qadd8(c.r, 130);
+                    c.g = qadd8(c.g, 130);
+                    c.b = qadd8(c.b, 130);
+                    c.nscale8_video(250);
+                } else {
+                    c.nscale8_video(173); // Calm ~68% shell glow so gliding foot & winking antennae shine
+                }
                 leds[i] = c;
             } else {
                 CRGB c = baseColor;
@@ -3223,6 +3249,274 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.nscale8_video(isWindowed ? 48 : 56);
                 leds[i] = c;
             }
+        } else if (effId == 64) { // turtle_lagoon (Concentric Aqua-Emerald-Sapphire Shell Ripples at tidal_ripple tempo + Swimming Flippers/Head & Eye Wink)
+            uint32_t cycleMs = max((uint32_t)2000, (uint32_t)(beatMs * 4UL));
+            float rawP = (float)(elapsed % cycleMs) / (float)cycleMs;
+            float waveP = (dir >= 0) ? rawP : (1.0f - rawP);
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = isCurrentFloatMatrix16x16()
+                ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            bool isRedAccent = (baseColor.r > 150 && baseColor.g < 100 && baseColor.b < 100);
+            if (!isBlueLed && !isGreenLed) {
+                CRGB c = baseColor;
+                uint32_t winkPhase = elapsed % 5500UL;
+                if (isRedAccent && row <= 7 && col <= 4 && winkPhase > 200 && winkPhase < 420) {
+                    c.nscale8_video(36);
+                } else {
+                    bool isFlipper = (row >= 13);
+                    float swim = isFlipper
+                        ? (0.76f + 0.24f * sinf((float)elapsed * 0.0055f + (float)col * 0.7f))
+                        : (0.86f + 0.14f * sinf((float)elapsed * 0.0038f + (float)row * 0.4f));
+                    c.nscale8_video((uint8_t)(255.0f * swim));
+                }
+                leds[i] = c;
+            } else {
+                float dr = (float)row - 7.0f;
+                float dc = (float)col - 10.5f;
+                float dist = sqrtf(dr * dr + dc * dc);
+                float ripple = 0.5f + 0.5f * cosf(6.2831853f * (dist / 4.2f - waveP));
+                float crest = powf(ripple, 1.7f);
+                float foam = (crest > 0.68f) ? ((crest - 0.68f) / 0.32f) : 0.0f;
+                float inten = 0.22f + 0.78f * crest;
+                uint8_t rr = (uint8_t)min(255.0f, (baseColor.r + (90.0f - baseColor.r) * foam * 0.55f) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (baseColor.g + (255.0f - baseColor.g) * foam * 0.45f) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + (255.0f - baseColor.b) * foam * 0.50f) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            }
+        } else if (effId == 65) { // turtle_turbo_spin (Classic turtle_spin optical conveyor wave: slow-start 23s cubic ramp -> super-fast 2s finale)
+            uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 65000UL) ? ((loopEl - 65000UL) % 25000UL) : (loopEl % 25000UL);
+            float tSec = (float)localMs * 0.001f;
+            const float tRamp = 23.0f;
+            const float wMin = 0.30f; // Slow 3.33s/sweep start
+            const float wMax = 2.20f; // Super-fast ~455ms/sweep finale (last 2s)
+            float u = min(1.0f, tSec / tRamp);
+            float u4 = u * u * u * u;
+            float phaseRev = wMin * tSec + (wMax - wMin) * (tRamp / 4.0f) * u4 + ((tSec > tRamp) ? (wMax - wMin) * (tSec - tRamp) : 0.0f);
+            float rawP = fmodf(phaseRev, 1.0f);
+            float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = isCurrentFloatMatrix16x16()
+                ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
+            bool isBlueLed = (baseColor.b > 150 && baseColor.b > (uint16_t)baseColor.g + 30 && baseColor.r < 120);
+            bool isGreenLed = (baseColor.g > 150 && baseColor.g > (uint16_t)baseColor.b + 30 && baseColor.r < 160);
+            if (!isBlueLed && !isGreenLed) {
+                CRGB c = baseColor;
+                bool isFlipper = (row >= 13);
+                float cheer = isFlipper
+                    ? (0.76f + 0.24f * sinf((float)elapsed * 0.008f + (float)col * 0.9f))
+                    : (0.88f + 0.12f * sinf((float)elapsed * 0.005f + (float)row * 0.5f));
+                c.nscale8_video((uint8_t)(255.0f * cheer));
+                leds[i] = c;
+            } else {
+                float colNorm = fmodf(((float)col - 6.0f) / 10.0f + 10.0f, 1.0f);
+                float waveCos = 0.5f + 0.5f * cosf(6.2831853f * (colNorm - spinP));
+                float crest = powf(waveCos, 1.8f);
+                float spec = (crest > 0.70f) ? ((crest - 0.70f) / 0.30f) : 0.0f;
+                float inten = 0.24f + 0.76f * crest;
+                uint8_t rr = (uint8_t)min(255.0f, (baseColor.r + (210.0f - baseColor.r) * spec * 0.45f) * inten);
+                uint8_t gg = (uint8_t)min(255.0f, (baseColor.g + (255.0f - baseColor.g) * spec * 0.35f) * inten);
+                uint8_t bb = (uint8_t)min(255.0f, (baseColor.b + (245.0f - baseColor.b) * spec * 0.40f) * inten);
+                leds[i] = CRGB(rr, gg, bb);
+            }
+        } else if (effId == 66) { // pirate_tidal_wave (12s cycle: 0.5s blend -> bow rogue wave -> 3.5s all-blue shimmer -> top-down reveal)
+            matrixBacklightScaleOverride = 242;
+            uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 35000UL) ? ((loopEl - 35000UL) % 12000UL) : (loopEl % 12000UL);
+            float tSec = (float)localMs * 0.001f;
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = isCurrentFloatMatrix16x16()
+                ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                uint8_t winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+                isWindowed = (i < winCount);
+            }
+            CRGB targetCol = CRGB::Black;
+            bool waveHit = false;
+            if (tSec < 7.0f) {
+                float diagPos = ((15.0f - (float)row) + (float)col * 0.65f) / 24.75f;
+                float waveCurve = 0.06f * sinf((float)col * 0.45f + tSec * 2.4f);
+                float front = 1.25f;
+                if (tSec < 3.5f) {
+                    float u = tSec / 3.5f;
+                    front = -0.15f + (u * u * (3.0f - 2.0f * u)) * 1.40f;
+                }
+                float depth = (front + waveCurve) - diagPos;
+                if (depth >= 0.0f) {
+                    float crest = max(0.0f, 1.0f - depth / 0.22f);
+                    float shimmer = 0.85f + 0.15f * sinf(tSec * 4.5f + (float)row * 0.7f + (float)col * 0.5f);
+                    float inten = min(1.0f, (0.78f + 0.22f * crest) * shimmer);
+                    targetCol = CRGB((uint8_t)(crest * crest * 165.0f * inten), (uint8_t)((70.0f + crest * 175.0f) * inten), (uint8_t)(255.0f * inten));
+                    waveHit = true;
+                } else if (depth > -0.10f) {
+                    float spray = 1.0f + depth / 0.10f;
+                    targetCol = CRGB((uint8_t)((baseColor.r + (140.0f - baseColor.r) * spray * 0.5f) * 0.92f),
+                                     (uint8_t)((baseColor.g + (235.0f - baseColor.g) * spray * 0.5f) * 0.92f),
+                                     (uint8_t)((baseColor.b + (255.0f - baseColor.b) * spray * 0.5f) * 0.92f));
+                    waveHit = true;
+                }
+            } else {
+                float waveCurve = 0.55f * sinf((float)col * 0.45f + tSec * 2.4f);
+                float waterLineRow = 16.5f;
+                if (tSec < 10.5f) {
+                    float u = (tSec - 7.0f) / 3.5f;
+                    waterLineRow = -2.5f + (u * u * (3.0f - 2.0f * u)) * 19.0f;
+                }
+                float depth = (float)row - (waterLineRow + waveCurve);
+                if (depth >= 0.0f) {
+                    float crest = max(0.0f, 1.0f - depth / 2.2f);
+                    float shimmer = 0.85f + 0.15f * sinf(tSec * 4.5f + (float)row * 0.7f + (float)col * 0.5f);
+                    float inten = min(1.0f, (0.78f + 0.22f * crest) * shimmer);
+                    targetCol = CRGB((uint8_t)(crest * crest * 165.0f * inten), (uint8_t)((70.0f + crest * 175.0f) * inten), (uint8_t)(255.0f * inten));
+                    waveHit = true;
+                } else if (depth > -1.1f) {
+                    float spray = 1.0f + depth / 1.1f;
+                    targetCol = CRGB((uint8_t)((baseColor.r + (140.0f - baseColor.r) * spray * 0.5f) * 0.92f),
+                                     (uint8_t)((baseColor.g + (235.0f - baseColor.g) * spray * 0.5f) * 0.92f),
+                                     (uint8_t)((baseColor.b + (255.0f - baseColor.b) * spray * 0.5f) * 0.92f));
+                    waveHit = true;
+                }
+            }
+            if (!waveHit) {
+                if (row >= 14) {
+                    targetCol = CRGB::Black;
+                } else if (!isWindowed) {
+                    targetCol = baseColor;
+                    targetCol.nscale8_video(242);
+                } else {
+                    targetCol = baseColor;
+                    applyPirateShipDimmedWindow(targetCol, 50);
+                }
+            }
+            // Smooth 1.2s cosine cross-fade from pirate_waves (dir = -1, including green bottom hull!) into pirate_tidal_wave
+            if (tSec < 1.2f) {
+                CRGB prevCol = baseColor;
+                bool isOceanCell = isWindowed && isPirateShipOceanWindow(row, col);
+                CRGB wavePixel = isOceanCell ? evalPirateOceanWavePixel(elapsed, bpm, -1, row, col, false) : CRGB::Black;
+                bool hullExposed = (row == 13 && col >= 3 && col <= 13 && (wavePixel == CRGB(0, 0, 0)));
+                if (hullExposed) {
+                    prevCol = CRGB(0, 215, 45);
+                    prevCol.nscale8_video(220);
+                } else if (isOceanCell) {
+                    prevCol = wavePixel;
+                } else if (!isWindowed) {
+                    prevCol.nscale8_video(242);
+                } else {
+                    applyPirateShipDimmedWindow(prevCol, 32);
+                }
+                float fadeU = tSec / 1.2f;
+                uint8_t blendAmt = (uint8_t)((0.5f - 0.5f * cosf(3.14159265f * fadeU)) * 255.0f);
+                targetCol = blend(prevCol, targetCol, blendAmt);
+            }
+            leds[i] = targetCol;
+        } else if (effId == 67) { // pirate_battle (16s cycle: porthole red explosions -> L/R/L/R cannon flashes -> 7.5s random bright red bursts all over red ship)
+            matrixBacklightScaleOverride = 242;
+            uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 57000UL) ? ((loopEl - 57000UL) % 16000UL) : (loopEl % 16000UL);
+            float tSec = (float)localMs * 0.001f;
+            uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+            uint8_t row = physIdx / 16;
+            uint8_t col = isCurrentFloatMatrix16x16()
+                ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
+            bool isWindowed = true;
+            if (isCurrentFloatMatrix16x16()) {
+                uint8_t fIdxW = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
+                uint8_t winCount = pgm_read_byte(&FLOAT_MATRIX_WINDOW_COUNT[fIdxW]);
+                isWindowed = (i < winCount);
+            }
+            bool isOceanOnly = (row >= 14) || (row == 13 && (col < 3 || col > 13)) || (row == 12 && (col == 0 || col == 15)) || (row == 11 && col <= 1);
+            if (isOceanOnly) {
+                leds[i] = CRGB::Black;
+            } else {
+                float d1 = sqrtf(((float)row - 11.5f) * ((float)row - 11.5f) + ((float)col - 8.5f) * ((float)col - 8.5f));
+                float d2 = sqrtf(((float)row - 11.5f) * ((float)row - 11.5f) + ((float)col - 11.5f) * ((float)col - 11.5f));
+                if (tSec < 3.0f) {
+                    if (tSec < 0.5f) {
+                        CRGB c = baseColor;
+                        if (isWindowed) applyPirateShipDimmedWindow(c, 50);
+                        else c.nscale8_video(242);
+                        leds[i] = c;
+                    } else {
+                        float u = (tSec - 0.5f) / 2.5f;
+                        float shockRad = u * 16.5f;
+                        float hdr = (float)row - 11.5f;
+                        float hdc = (float)col - 10.0f;
+                        float hitDist = sqrtf(hdr * hdr + hdc * hdc);
+                        float ringDist = hitDist - shockRad;
+                        if (ringDist > 0.8f) {
+                            CRGB c = baseColor;
+                            if (isWindowed) applyPirateShipDimmedWindow(c, 50);
+                            else c.nscale8_video(242);
+                            leds[i] = c;
+                        } else if (ringDist > -1.2f) {
+                            float ringAmt = max(0.0f, 1.0f - fabsf(ringDist + 0.2f) / 1.0f);
+                            float inten = 0.55f + 0.45f * ringAmt;
+                            leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(ringAmt * 95.0f * inten), 0);
+                        } else {
+                            uint8_t sc = isWindowed ? 72 : 122;
+                            CRGB c(180, 10, 0);
+                            c.nscale8_video(sc);
+                            leds[i] = c;
+                        }
+                    }
+                } else if (tSec < 7.5f) {
+                    int shotIdx = (int)((tSec - 3.0f) / 1.125f);
+                    float shotLocal = fmodf(tSec - 3.0f, 1.125f);
+                    float flashEnv = expf(-shotLocal * 3.8f);
+                    float activeDist = (shotIdx % 2 == 0) ? d1 : d2;
+                    float blast = max(0.0f, 1.0f - activeDist / 3.4f) * flashEnv;
+                    if (blast > 0.05f) {
+                        float inten = 0.30f + 0.70f * blast;
+                        leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(blast * 110.0f * inten), 0);
+                    } else {
+                        uint8_t sc = isWindowed ? 64 : 115;
+                        CRGB c(180, 10, 0);
+                        c.nscale8_video(sc);
+                        leds[i] = c;
+                    }
+                } else if (tSec < 15.0f) {
+                    // Phase 3 (7.5s): Truly random 1.5x-rate cannon-flash bursts popping all over the red ship!
+                    int slot = (int)((tSec - 7.5f) / 0.15f);
+                    float slotLocal = fmodf(tSec - 7.5f, 0.15f);
+                    float maxPop = 0.0f;
+                    for (int b = 0; b < 4; b++) {
+                        int sIdx = slot - b;
+                        if (sIdx < 0) continue;
+                        float age = slotLocal + (float)b * 0.15f;
+                        if (age > 0.48f) continue;
+                        int bRow = 2 + (int)(catalogHash8((uint32_t)(sIdx * 37 + b * 101 + 11)) % 12);
+                        int bCol = 1 + (int)(catalogHash8((uint32_t)(sIdx * 73 + b * 59 + 29)) % 14);
+                        float dr = (float)row - (float)bRow;
+                        float dc = (float)col - (float)bCol;
+                        float dist = sqrtf(dr * dr + dc * dc);
+                        float env = expf(-age * 5.4f);
+                        float pop = max(0.0f, 1.0f - dist / 2.7f) * env;
+                        if (pop > maxPop) maxPop = pop;
+                    }
+                    if (maxPop > 0.08f) {
+                        float inten = 0.42f + 0.58f * maxPop;
+                        leds[i] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(maxPop * 95.0f * inten), 0);
+                    } else {
+                        uint8_t sc = isWindowed ? 72 : 122;
+                        CRGB c(175, 8, 0);
+                        c.nscale8_video(sc);
+                        leds[i] = c;
+                    }
+                } else {
+                    CRGB c = baseColor;
+                    if (isWindowed) applyPirateShipDimmedWindow(c, 128);
+                    else c.nscale8_video(230);
+                    leds[i] = c;
+                }
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -3503,6 +3797,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if (effId == 49 && NUM_LEDS >= 562) {
         // Spinning Snail Blue <-> Green vintage incandescent flash + warm Magenta bridge on fairy triplets
         uint32_t cycleMs = max((uint32_t)1200, (uint32_t)(beatMs * 4UL));
@@ -3544,6 +3839,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if ((effId == 50 || effId == 51 || effId == 52 || effId == 53) && NUM_LEDS >= 562) {
         // Spinning Snail Soft Pulsing Halo on fairy strands
         uint32_t haloCycleMs = max((uint32_t)1600, (uint32_t)(beatMs * 4UL));
@@ -3564,6 +3860,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if (effId == 54 && NUM_LEDS >= 562) {
         // Pirate Ship Broadside Cannon fairy strands: muzzle shockwave on lower curve, rising smoke wisps on shoulders
         uint32_t cycleMs = max((uint32_t)3600, (uint32_t)(beatMs * 10UL));
@@ -3605,6 +3902,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if ((effId == 55 || effId == 58) && NUM_LEDS >= 562) {
         // Lightning Bug Drifting Firefly Swarm on fairy strands
         // Half-speed dreamy cycle on effId 55: flashes bright white at peak, then fades out into glowing firefly green!
@@ -3642,6 +3940,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if (effId == 56 && NUM_LEDS >= 562) {
         // Lightning Bug Lift-Off Breeze on fairy strands
         uint32_t breezeMs = max((uint32_t)700, (uint32_t)(beatMs * 2UL));
@@ -3660,6 +3959,7 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 leds[idx] = fc;
             }
         }
+
     } else if (effId == 57 && NUM_LEDS >= 562) {
         // Lightning Bug Marching Green Footprints: groups of 4 green LEDs (matching the 4 legs) slowly marching around the outside, rest dark!
         allowDarkFairyThisFrame = true;
@@ -3705,13 +4005,149 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             leds[256 + offset] = fc;
             leds[537 + offset] = fc;
         }
+    } else if (effId == 64 && NUM_LEDS >= 562) {
+        // Spinning Turtle Lagoon Tide: bioluminescent aqua-emerald shimmer drifting along both fairy arcs
+        uint32_t cycleMs = max((uint32_t)2000, (uint32_t)(beatMs * 4UL));
+        float rawP = (float)(elapsed % cycleMs) / (float)cycleMs;
+        float waveP = (dir >= 0) ? rawP : (1.0f - rawP);
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                bool isStrand1 = (s == 0);
+                int idx = isStrand1 ? (256 + offset) : (537 + offset);
+                uint8_t step = isStrand1
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                float pos = (step <= 11) ? (float)step : (float)(24 - step);
+                float tide = 0.5f + 0.5f * sinf(6.2831853f * ((pos / 12.0f) - waveP));
+                float crest = powf(tide, 1.6f);
+                float inten = 0.16f + 0.84f * crest;
+                CRGB fc(
+                    (uint8_t)((12.0f + 45.0f * crest) * inten),
+                    (uint8_t)((170.0f + 85.0f * crest) * inten),
+                    (uint8_t)((215.0f + 40.0f * crest) * inten)
+                );
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
+
+    } else if (effId == 65 && NUM_LEDS >= 562) {
+        // Spinning Turtle Turbo Whirlpool Burst: slow-start 23s cubic ramp -> super-fast 2s finale counter-rotating 3-bulb aqua-white bars
+        uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 65000UL) ? ((loopEl - 65000UL) % 25000UL) : (loopEl % 25000UL);
+        float tSec = (float)localMs * 0.001f;
+        const float tRamp = 23.0f;
+        const float wMin = 0.30f;
+        const float wMax = 2.20f;
+        float u = min(1.0f, tSec / tRamp);
+        float u4 = u * u * u * u;
+        float phaseRev = wMin * tSec + (wMax - wMin) * (tRamp / 4.0f) * u4 + ((tSec > tRamp) ? (wMax - wMin) * (tSec - tRamp) : 0.0f);
+        float rawP = fmodf(phaseRev, 1.0f);
+        float spinP = (dir >= 0) ? rawP : (1.0f - rawP);
+        float phase6 = spinP * 6.0f;
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                bool isStrand1 = (s == 0);
+                int idx = isStrand1 ? (256 + offset) : (537 + offset);
+                uint8_t step = isStrand1
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                bool isFront = (step <= 11);
+                float pos = isFront ? (float)step : (float)(24 - step);
+                bool sweepsUp = (isFront && isStrand1) || (!isFront && !isStrand1);
+                float d = sweepsUp
+                    ? fmodf(phase6 - pos + 24.0f, 6.0f)
+                    : fmodf(pos + phase6 + 24.0f, 6.0f);
+                float barAmt = 0.0f;
+                if (d >= 5.3f) barAmt = (d - 5.3f) / 0.7f;
+                else if (d <= 2.6f) barAmt = 1.0f;
+                else if (d < 3.4f) barAmt = (3.4f - d) / 0.8f;
+                float leadHot = (d <= 1.4f || d >= 5.3f) ? 1.0f : max(0.0f, 1.0f - (d - 1.4f) / 1.4f);
+                float inten = 0.10f + 0.90f * barAmt;
+                CRGB fc(
+                    (uint8_t)min(255.0f, (45.0f + 210.0f * leadHot * barAmt) * inten),
+                    (uint8_t)min(255.0f, (240.0f + 15.0f * leadHot * barAmt) * inten),
+                    (uint8_t)min(255.0f, (205.0f + 50.0f * leadHot * barAmt) * inten)
+                );
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
+
+    } else if (effId == 66 && NUM_LEDS >= 562) {
+        // Pirate Ship Rogue Wave & Rise from Sea on Fairy Strands (12s cycle)
+        uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 35000UL) ? ((loopEl - 35000UL) % 12000UL) : (loopEl % 12000UL);
+        float tSec = (float)localMs * 0.001f;
+        float waterLineRow = 16.5f;
+        if (tSec < 3.5f) {
+            float u = tSec / 3.5f;
+            waterLineRow = 16.5f - (u * u * (3.0f - 2.0f * u)) * 19.0f;
+        } else if (tSec < 7.0f) {
+            waterLineRow = -2.5f;
+        } else if (tSec < 10.5f) {
+            float u = (tSec - 7.0f) / 3.5f;
+            waterLineRow = -2.5f + (u * u * (3.0f - 2.0f * u)) * 19.0f;
+        }
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t step = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                float pos = (step <= 11) ? (float)step : (float)(24 - step); // 0 bottom -> 12 top
+                float rowEq = 15.0f - (pos / 12.0f) * 14.0f;
+                float depth = rowEq - waterLineRow;
+                CRGB fc;
+                if (depth >= 0.0f) {
+                    float crest = max(0.0f, 1.0f - depth / 2.5f);
+                    fc = CRGB((uint8_t)(crest * crest * 165.0f), (uint8_t)(70.0f + crest * 175.0f), 255);
+                } else {
+                    fc = CRGB(115, 81, 0); // Warm gold fairy frame above the rising waterline
+                }
+                if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
+                leds[idx] = fc;
+            }
+        }
+    } else if (effId == 67 && NUM_LEDS >= 562) {
+        // Pirate Ship Red Battle on Fairy Strands (16s cycle, ocean curve dark)
+        uint32_t loopEl = elapsed % 90000UL; uint32_t localMs = (loopEl >= 57000UL) ? ((loopEl - 57000UL) % 16000UL) : (loopEl % 16000UL);
+        float tSec = (float)localMs * 0.001f;
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t step = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                if (step <= 3 || step >= 21) {
+                    leds[idx] = CRGB::Black;
+                } else if (tSec < 3.0f) {
+                    float hitU = max(0.0f, (tSec - 0.5f) / 2.5f);
+                    CRGB fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    fc = blend(fc, CRGB(255, 0, 0), (uint8_t)(hitU * 255.0f));
+                    fc.nscale8_video((uint8_t)(64 + hitU * 76.0f));
+                    leds[idx] = fc;
+                } else if (tSec >= 7.5f && tSec < 15.0f) {
+                    int slot = (int)((tSec - 7.5f) / 0.15f);
+                    float slotT = fmodf(tSec - 7.5f, 0.15f) / 0.15f;
+                    uint8_t h = catalogHash8((uint32_t)(slot * 197 + step * 83));
+                    float pop = (h > 185) ? expf(-slotT * 3.5f) : 0.0f;
+                    float inten = 0.28f + 0.72f * pop;
+                    leds[idx] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(pop * 65.0f * inten), 0);
+                } else if (tSec < 7.5f) {
+                    float burst = expf(-fmodf(tSec - 3.0f, 1.125f) * 3.8f);
+                    float inten = 0.18f + 0.70f * burst;
+                    leds[idx] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(burst * 45.0f * inten), 0);
+                } else {
+                    leds[idx] = CRGB(90, 50, 0);
+                }
+            }
+        }
     }
 #endif
     return true;
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 61)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 67)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -4059,7 +4495,7 @@ void renderAmbientFallback(uint32_t now) {
                 uint8_t physIdx = getMatrixPhysicalIndex(i);
                 uint8_t pRow = physIdx / 16;
                 uint8_t pCol = (pRow % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-                if (isPirateShipOceanWindow(pRow, pCol)) {
+                if (isPirateShipOceanWindow(pRow, pCol) && !(pRow == 13 && pCol >= 3 && pCol <= 13)) {
                     isPirateOcean = true;
                 }
             }
@@ -4583,8 +5019,8 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 63) {
-                renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, 1);
+            } else if (eff >= 20 && eff <= 67) {
+                renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, (eff == 46) ? -1 : 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {
 #if defined(HAS_CUSTOM_PALETTE) && HAS_CUSTOM_PALETTE

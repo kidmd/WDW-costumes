@@ -93,6 +93,28 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 17, 2026 - Float 4 (Spinning Snail) & Float 5 (Pirate Ship) Solo Show Upgrades
+- **Float 4 — The Spinning Snail (`presets/spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Updated `snail_glide` (`effId == 52`) so the Blue & Green shell holds a calm ~68% glow with occasional gentle sparkles (`h > 246`), keeping focus on the gliding magenta foot and winking yellow antennae.
+  - Removed `snail_pinwheel` (rainbow pinwheel) from the Snail's 90s solo show and added 3 calm `steady_sparkle` breaks: `0–15s` sparkle ➔ `15–25s` `snail_spiral_wipe` ➔ `25–40s` `snail_flash` ➔ `40–52s` sparkle ➔ `52–67s` `snail_spiral` ➔ `67–75s` sparkle ➔ `75–90s` `snail_glide`.
+- **Float 5 — The Pirate Ship (`presets/pirate_ship_2026-12-16_00-47.json`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Filled the 5 dark gap LEDs along the bottom of the green hull (`row 13, col 3..13`) with solid Hull Green (`rgb(0, 210, 45)`) and updated `renderAmbientFallback()` / `applyPirateShipPhotoBalance()` so the entire bottom hull stays continuously lit in `steady_sparkle` and Castle Photo Mode.
+  - Fixed a `100×` integer-divisor bug in `evalPirateWaveSurface100()` (`/ 6000000UL` ➔ `/ 60000UL`), restoring the intended `~2.28s` rolling ocean wave cycle in `pirate_waves` (`effId == 46`).
+  - Fixed 90s loop-wrap phase offsets (`elapsed % 90000UL`) in `effId == 65` (`turtle_turbo_spin`), `66` (`pirate_tidal_wave`), and `67` (`pirate_battle`) so cues always start at `localMs = 0` on Loop 2+ instead of mid-cycle.
+  - Upgraded `pirate_tidal_wave` (`effId == 66`) with a full-panel `1.2s` cosine cross-fade from `pirate_waves` (`dir = -1`, including exposed green bottom hull) and upgraded **`pirate_battle`** (`effId == 67`, `57–73s`, `16s`) so Phase 3 (`7.5–15.0s`) pops rapid random bright red cannon-flash bursts all over the deep-red ship: `0–15s` sparkle ➔ `15–35s` `pirate_waves` ➔ `35–47s` `pirate_tidal_wave` ➔ `47–57s` sparkle ➔ `57–73s` `pirate_battle` ➔ `73–78s` sparkle ➔ `78–90s` `pirate_waves`.
+
+### December 17, 2026 - Spinning Turtle (Float 3) 90s 3-Act Solo Program Upgrade
+- **3-Act Choreography + Dual 15s Calm Sparkle Breathers (`presets/spinning_turtle_2026-12-17_09-10.json`, `presets/fleet_lineup.json`):**
+  - Replaced the single 49s `turtle_spin` cue (which left 41s of generic sparkle) with a balanced 90s showcase:
+    - **Breather 1 (`0–15s`):** 15s calm `steady_sparkle` ambient opening.
+    - **Act 1 (`15–30s`):** `turtle_flash` (ID `47`, 15s vintage 1972 MSEP Blue ↔ Green incandescent shell toggle + subtle swimming head/flipper life & occasional eye wink).
+    - **Act 2 (`30–50s`):** `turtle_lagoon` (ID `64`, 20s concentric aqua-emerald-sapphire ocean ripples radiating from shell center `row 7.0, col 10.5`, gentle swimming flipper/head bob, cute eye wink, and bioluminescent lagoon-tide fairy strands).
+    - **Breather 2 (`50–65s`):** 15s calm `steady_sparkle` ambient breather for battery efficiency and classic artwork showcase.
+    - **Act 3 (`65–90s`):** `turtle_turbo_spin` (ID `65`, 25s accelerating 2D rotational pinwheel shell vortex + dazzling counter-rotating aqua-white 3-bulb fairy whirlpool bursts + energetic flipper paddle).
+- **Simulator & Dual-Core Firmware Sync (`simulator/app.js`, `include/costume_config.h`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `build_fleet_binaries.py`):**
+  - Added `turtle_lagoon` (`64`) and `turtle_turbo_spin` (`65`) to `EFFECT_CATALOG`, `CUE_EFFECT_MAP`, and both firmware renderers (16×16 matrix + 562-LED fairy arcs), plus subtle swimming life & eye wink to `turtle_flash` (`47`).
+  - Regenerated `include/fleet_palettes.h` and rebuilt fleet binaries via `build_fleet_binaries.py`.
+
 ### December 16, 2026 - Guarded Undefined `COSTUME_PATTERN_*` Macros in `renderAmbientFallback()`
 - **Preprocessor Guard Fix (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `firmware/firmware_mickey_camera.bin`):**
   - Guarded all 22 `AMBIENT_FALLBACK_PATTERN == COSTUME_PATTERN_*` preprocessor checks with `defined(COSTUME_PATTERN_*)` so undefined pattern macros no longer evaluate to `0` and hijack `AMBIENT_FALLBACK_PATTERN 0` (`COSTUME_PATTERN_STEADY_SPARKLE`) with `COSTUME_PATTERN_COMET`.

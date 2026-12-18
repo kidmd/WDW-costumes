@@ -1523,8 +1523,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 0,
-        "b": 0
+        "g": 210,
+        "b": 45
       }
     },
     {
@@ -1547,8 +1547,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 0,
-        "b": 0
+        "g": 210,
+        "b": 45
       }
     },
     {
@@ -1559,8 +1559,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 0,
-        "b": 0
+        "g": 210,
+        "b": 45
       }
     },
     {
@@ -1583,8 +1583,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 0,
-        "b": 0
+        "g": 210,
+        "b": 45
       }
     },
     {
@@ -1595,8 +1595,8 @@
       "y": 33,
       "color": {
         "r": 0,
-        "g": 0,
-        "b": 0
+        "g": 210,
+        "b": 45
       }
     },
     {
@@ -3623,42 +3623,16 @@
     "loopDuration": 90,
     "cues": [
       {
-        "id": "cue_1796416516919_280",
-        "name": "Photo Mode",
-        "isCustomName": false,
-        "startTime": 14,
-        "duration": 20,
-        "targetType": "global",
-        "groupId": "",
-        "groupName": "",
-        "effect": "photo_mode",
-        "direction": 1,
-        "speedBpm": 120,
-        "progression": "waterfall",
-        "panelColorMode": "graphic",
-        "panelColors": [
-          "#ffffff"
-        ],
-        "fairyColorMode": "float_baseline",
-        "fairyColors": [
-          "#ff0000",
-          "#ffb400"
-        ],
-        "fadeIn": 1.5,
-        "fadeOut": 1.5,
-        "_subLane": 0
-      },
-      {
-        "id": "cue_1796416519667_855",
+        "id": "cue_pirate_1_waves",
         "name": "Pirate Waves",
         "isCustomName": false,
-        "startTime": 44,
+        "startTime": 15,
         "duration": 20,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
         "effect": "pirate_waves",
-        "direction": 1,
+        "direction": -1,
         "speedBpm": 120,
         "progression": "waterfall",
         "panelColorMode": "graphic",
@@ -3675,16 +3649,68 @@
         "_subLane": 0
       },
       {
-        "id": "cue_1796506925874_337",
-        "name": "Cannon Fire",
+        "id": "cue_pirate_2_rogue",
+        "name": "Tidal Wave Rise",
         "isCustomName": false,
-        "startTime": 64,
-        "duration": 26,
+        "startTime": 35,
+        "duration": 12,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
-        "effect": "pirate_cannon",
+        "effect": "pirate_tidal_wave",
         "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#ff0000",
+          "#ffb400"
+        ],
+        "fadeIn": 1.2,
+        "fadeOut": 0.6,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_pirate_3_cannon",
+        "name": "Red Ship Battle",
+        "isCustomName": false,
+        "startTime": 57,
+        "duration": 16,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "pirate_battle",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#ff0000",
+          "#ffb400"
+        ],
+        "fadeIn": 0.5,
+        "fadeOut": 0.5,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_pirate_4_waves2",
+        "name": "Pirate Waves",
+        "isCustomName": false,
+        "startTime": 78,
+        "duration": 12,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "pirate_waves",
+        "direction": -1,
         "speedBpm": 120,
         "progression": "waterfall",
         "panelColorMode": "graphic",
