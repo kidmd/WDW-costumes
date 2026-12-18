@@ -6261,49 +6261,10 @@ void loop() {
             return;
         }
 
-        // Button 2 Tap & Double-Tap detection (< 400ms double-tap window)
+        // Button 2 single tap only (Warm White double-tap removed for simpler race-day controls)
         if (!b2HoldHandled && pressDuration >= 50 && pressDuration < 600) {
-            if (b2PendingTaps == 1 && (now - b2FirstTapReleaseTime <= 400)) {
-                // DOUBLE TAP DETECTED on Button 2: Toggle 3% Warm White Starlight Mode!
-                b2PendingTaps = 0;
-                if (currentStandaloneMode == SHOW_MODE_WARM_WHITE_SPARKLE) {
-                    // Turn OFF Warm White Mode -> return to Solo Show
-                    currentStandaloneMode = previousStandaloneMode;
-                    if (isLeader) {
-                        broadcastWarmWhitePacket(0x49);
-                        Serial.println("[LEADER] ✨ Button 2 Double-Tap -> Warm White Mode turned OFF for ENTIRE FLEET!");
-                    } else {
-                        Serial.printf("[FOLLOWER] Float %d Button 2 Double-Tap -> Warm White Mode turned OFF (local only).\n", myFloatNumber);
-                    }
-                    uint8_t wakeFloatIdx = (myFloatNumber >= 1 && myFloatNumber <= 7) ? (myFloatNumber - 1) : 0;
-                    fillActiveCostumeSolid(FLEET_ROSTER_INFO[wakeFloatIdx].color);
-                    duplicateFrontToBack();
-                    FastLED.show();
-                    delay(100);
-                } else {
-                    // Turn ON Warm White Mode!
-                    previousStandaloneMode = currentStandaloneMode;
-                    if (isLeader) {
-                        broadcastWarmWhitePacket(0x48);
-                        Serial.println("[LEADER] ✨ Button 2 Double-Tap -> 3% Warm White Starlight Mode engaged for ENTIRE FLEET!");
-                    } else {
-                        Serial.printf("[FOLLOWER] Float %d Button 2 Double-Tap -> 3% Warm White Starlight Mode engaged (local only).\n", myFloatNumber);
-                    }
-                    // Visible confirmation: 2 distinct warm white pulses (150ms ON, 100ms OFF)
-                    for (int f = 0; f < 2; f++) {
-                        fillActiveCostumeSolid(CRGB(255, 185, 110));
-                        FastLED.show();
-                        delay(150);
-                        fillActiveCostumeSolid(CRGB::Black);
-                        FastLED.show();
-                        delay(100);
-                    }
-                    currentStandaloneMode = SHOW_MODE_WARM_WHITE_SPARKLE;
-                }
-            } else {
-                b2PendingTaps = 1;
-                b2FirstTapReleaseTime = now;
-            }
+            b2PendingTaps = 1;
+            b2FirstTapReleaseTime = now - 401;
         }
     }
 

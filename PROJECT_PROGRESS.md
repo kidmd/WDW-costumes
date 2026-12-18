@@ -95,6 +95,7 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ### December 18, 2026 - Leader Button 1 Fleet Wake Fix & Guaranteed Solo Show Return
 - **Firmware (`src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Removed Button 2 double-tap **Warm White Starlight Mode** trigger so Button 2 single-taps toggle Castle Photo Mode instantaneously with zero 400ms wait and zero risk of confusing runners with Sleep mode.
   - Removed Button 1 double-tap **Rapid Attendance Roll Call** trigger so Button 1 single-taps respond instantaneously with zero 400ms double-tap wait (waking all shirts with `0x51` and launching the `1→7` 30s Fleet Show already verifies connectivity and float order).
   - Fixed Leader Button 1 single-tap when exiting **Photo Mode** (`SHOW_MODE_PHOTO_STATIC`) or **Warm White Starlight Mode** (`SHOW_MODE_WARM_WHITE_SPARKLE`): previously sent `0x47` / `0x49` (which restored followers' `previousStandaloneMode`, e.g., sending them back to Sleep while only the Leader woke to Show Mode). Now unconditionally broadcasts **`0x51`** (`SHOW_MODE_AUTONOMOUS_SEQUENCE`), so Leaders can wake the **entire fleet** straight into Solo Show Mode from any state.
   - Guaranteed that stopping the **30-second Fleet Show** or **Roll Call** (either early stop via Leader Button 1 `0x00` or natural timeout) explicitly returns **all shirts** to `SHOW_MODE_AUTONOMOUS_SEQUENCE` (Solo Show Mode) instead of reverting to `previousStandaloneMode`.
