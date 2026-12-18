@@ -6286,27 +6286,16 @@ void loop() {
             FastLED.show();
             delay(100);
         } else if (isLeader) {
-            // Leader: Toggle Castle Photo Mode across ENTIRE FLEET
-            if (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC) {
-                currentStandaloneMode = previousStandaloneMode;
-                broadcastPhotoModePacket(0x47);
-                Serial.println("[LEADER] 📸 Button 2 Tap -> Castle Photo Mode turned OFF for ENTIRE FLEET!");
-            } else {
-                previousStandaloneMode = currentStandaloneMode;
-                currentStandaloneMode = SHOW_MODE_PHOTO_STATIC;
-                broadcastPhotoModePacket(0x46);
-                Serial.println("[LEADER] 📸 Button 2 Tap -> Castle Photo Mode turned ON for ENTIRE FLEET!");
-            }
+            // Leader: Always put ENTIRE FLEET into Castle Photo Mode (never toggles back off)
+            previousStandaloneMode = currentStandaloneMode;
+            currentStandaloneMode = SHOW_MODE_PHOTO_STATIC;
+            broadcastPhotoModePacket(0x46);
+            Serial.println("[LEADER] 📸 Button 2 Tap -> Castle Photo Mode engaged for ENTIRE FLEET!");
         } else {
-            // Follower: Toggle Castle Photo Mode LOCALLY only
-            if (currentStandaloneMode == SHOW_MODE_PHOTO_STATIC) {
-                currentStandaloneMode = previousStandaloneMode;
-                Serial.printf("[FOLLOWER] Float %d Button 2 Tap -> Castle Photo Mode turned OFF (local only).\n", myFloatNumber);
-            } else {
-                previousStandaloneMode = currentStandaloneMode;
-                currentStandaloneMode = SHOW_MODE_PHOTO_STATIC;
-                Serial.printf("[FOLLOWER] Float %d Button 2 Tap -> Castle Photo Mode turned ON (local only).\n", myFloatNumber);
-            }
+            // Follower: Always put THIS COSTUME into Castle Photo Mode (never toggles back off)
+            previousStandaloneMode = currentStandaloneMode;
+            currentStandaloneMode = SHOW_MODE_PHOTO_STATIC;
+            Serial.printf("[FOLLOWER] Float %d Button 2 Tap -> Castle Photo Mode engaged (local only).\n", myFloatNumber);
         }
     }
 
