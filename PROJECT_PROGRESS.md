@@ -93,6 +93,17 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 18, 2026 - Float 6 (Pete's Dragon / Elliott) Mask, Color Fixes, Disappear & Belly-Burn Smoke
+- **Full Graphic Mask Backlighting & Color Uniformity (`presets/petes_dragon_2026-12-16_13-48.json`, `include/fleet_palettes.h`, `arduino/MSEP_Costume/fleet_palettes.h`):**
+  - Expanded `matrixBacklightLeds` from 40 to **109** cells (plus 56 `matrixWindowedLeds` = **165 total active LEDs**) so every cell inside Elliott's graphic mask is lit in `steady_sparkle` and `photo_mode` (keeping the 15 smoke windows at `rgb(0,0,0)`).
+  - Normalized all green body LEDs (including spot/outline edge cells such as `(4,12)`, `(13,6)`, `(12,2)`, `(10,0)`) to uniform solid green `(0, 254, 0)`.
+  - Fixed the foot window `(15,6)` from `rgb(229, 229, 229)` (light pink/white) to pure yellow `(255, 254, 0)` to match the other yellow foot.
+- **New Effect — `dragon_disappear` (ID `68`) (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `include/costume_config.h`, `build_fleet_binaries.py`):**
+  - Added a 6.5-second cycle (3× in a 20s Solo Show cue) where Elliott disappears from the **outside in** with a subtle pixie-dust boundary, stays **completely dark for 2.0 seconds**, and reappears from the **inside out** across both the 16×16 panels and fairy strands.
+- **Upgraded `dragon_smoke` (ID `37`) (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
+  - Upgraded to a 5.0-second cycle (4× in a 20s Solo Show cue) where Elliott's yellow belly (`row 5..14, col 7..12`) heats up and flickers with a "rumbly in his tumbly" amber-gold burn before erupting into rising white nostril smoke plumes.
+- **Solo Show & Firmware:** Added the `Elliott Disappear (3x)` cue to Float 6's 90s Solo Show sequence and rebuilt all 7 float firmware binaries (`firmware/firmware_float1.bin`–`firmware_float7.bin`).
+
 ### December 17, 2026 - Float 4 (Spinning Snail) & Float 5 (Pirate Ship) Solo Show Upgrades
 - **Float 4 — The Spinning Snail (`presets/spinning_snail_100_led_vibrant_preset_large_100led_2026-12-05_15-33.json`, `simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`):**
   - Updated `snail_glide` (`effId == 52`) so the Blue & Green shell holds a calm ~68% glow with occasional gentle sparkles (`h > 246`), keeping focus on the gliding magenta foot and winking yellow antennae.

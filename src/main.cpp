@@ -1833,7 +1833,7 @@ inline CRGB evalPirateOceanWavePixel(uint32_t elapsed, uint16_t bpm, int8_t dir,
 }
 
 bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32_t originMs, int8_t dir) {
-    if (effId < 20 || effId > 67) return false;
+    if (effId < 20 || effId > 68) return false;
 
     uint32_t elapsed = now - originMs;
     uint32_t beatMs = 60000 / max((uint16_t)20, bpm);
@@ -2040,12 +2040,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 c.b = qadd8(c.b, sheen);
             }
             leds[i] = c;
-        } else if (effId == 37) { // dragon_smoke (Elliott's Nostril Smoke: dim body + bright wide white plumes to top row)
+        } else if (effId == 37) { // dragon_smoke (5.0s cycle: 0..42% rumbly yellow belly burn -> 42..94% nostril smoke plume -> 94..100% rest)
             uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
             uint8_t row = physIdx / 16;
             uint8_t col = (row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16);
-            uint32_t cycleMs = max((uint32_t)1800, beatMs * 4);
+            uint32_t cycleMs = 5000;
             uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
+            bool smokeActive = (p1000 >= 420 && p1000 <= 940);
+            uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 420) * 1000UL) / 520UL) : 0;
 
             bool isWindowed = true;
             if (isCurrentFloatMatrix16x16()) {
@@ -2061,11 +2063,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 
             if (isWindowed && row <= 4 && col >= 10) {
                 uint8_t smokeAmt = 0;
-                if (p1000 <= 940) {
+                if (smokeActive) {
                     uint32_t puffIdx = elapsed / cycleMs;
                     uint8_t puffHash = (uint8_t)((puffIdx * 73UL + 19UL) & 0xFF);
                     uint8_t speedScale = (uint8_t)(235 + (puffHash & 0x27)); // ~0.92..1.07x
-                    uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)p1000 * speedScale) >> 8) * 1000UL / 440));
+                    uint16_t rise1000 = (uint16_t)min((uint32_t)1000, (uint32_t)((((uint32_t)smokeP1000 * speedScale) >> 8) * 1000UL / 440));
 
                     int16_t waveR10 = 42 - (int16_t)((47L * rise1000) / 1000);
                     int16_t r10 = (int16_t)row * 10;
@@ -2077,7 +2079,6 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         ? (uint8_t)max((int32_t)0, (int32_t)(255 - (dr2 * 255L) / band2))
                         : 0;
 
-                    // Gentle horizontal sway, wide enough to keep the full plume cohesive
                     int16_t swayC10 = 126 + (((int16_t)(puffHash & 0x0F) - 8) * (int16_t)rise1000) / 1000
                         + ((int16_t)sin8((uint8_t)(rise1000 / 8 + puffIdx * 37)) - 128) / 28;
                     int16_t dc = (int16_t)col * 10 - swayC10;
@@ -2088,16 +2089,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         ? (uint8_t)max((int32_t)0, (int32_t)(255 - (dc2 * 255L) / colBand2))
                         : 0;
 
-                    // Subtle variation, slightly stronger near the top (row 0..1)
                     uint8_t topFactor = (row <= 3) ? (uint8_t)(((3 - row) * 255) / 3) : 0;
                     uint8_t gentleWave = sin8((uint8_t)(row * 36 + col * 28 - (elapsed / 45) + puffIdx * 49));
                     uint8_t cellVar = (uint8_t)(218 + (((row * 19 + col * 37 + puffIdx * 53) * 109) & 0x24));
                     uint8_t topDim = scale8(topFactor, (uint8_t)(255 - gentleWave)) * 28 / 100;
                     uint8_t wisp = scale8((uint8_t)(255 - topDim), cellVar);
 
-                    uint16_t life1000 = (uint16_t)(((uint32_t)p1000 * 1000UL) / 940);
-                    uint8_t fadeIn = (p1000 < 60) ? (uint8_t)((p1000 * 255UL) / 60) : 255;
-                    uint8_t lifeSq = (uint8_t)((uint32_t)life1000 * life1000 / 3921);
+                    uint8_t fadeIn = (smokeP1000 < 80) ? (uint8_t)((smokeP1000 * 255UL) / 80) : 255;
+                    uint8_t lifeSq = (uint8_t)((uint32_t)smokeP1000 * smokeP1000 / 3921);
                     uint8_t fadeOut = (uint8_t)(255 - lifeSq);
                     uint8_t env = scale8(scale8(fadeIn, fadeOut), scale8(rowEnv, colEnv));
                     smokeAmt = qadd8(scale8(env, wisp), scale8(env, wisp) / 3);
@@ -2107,6 +2106,31 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 CRGB s = CRGB((uint8_t)(255 - scale8(coolMix, 30)), (uint8_t)(255 - scale8(coolMix, 12)), 255);
                 s.nscale8_video(smokeAmt);
                 leds[i] = s;
+            } else if (baseColor.r > 180 && baseColor.g > 150 && baseColor.b < 80 && row >= 5 && row <= 14 && col >= 7 && col <= 12) {
+                // Yellow belly: "rumbly in his tumbly" burn & brighten before smoke erupts
+                uint16_t heat1000 = 0;
+                if (p1000 < 420) {
+                    heat1000 = (uint16_t)min<uint32_t>(1000, (uint32_t)p1000 * 1000UL / 360UL);
+                } else if (p1000 < 720) {
+                    heat1000 = (uint16_t)(1000UL - ((uint32_t)(p1000 - 420) * 1000UL) / 300UL);
+                }
+                if (heat1000 > 20) {
+                    uint8_t rWave = sin8((uint8_t)(row * 38 - (elapsed / 4) + col * 28));
+                    uint8_t eHash = catalogHash8((uint32_t)row * 29UL + (uint32_t)col * 43UL + (elapsed / 65UL) * 17UL);
+                    uint16_t rumble255 = (uint16_t)((184 + (rWave * 71) / 255) * (209 + (eHash * 46) / 255)) / 255;
+                    uint8_t burnAmt = (uint8_t)min<uint32_t>(255, (uint32_t)heat1000 * rumble255 / 1000UL);
+                    uint8_t coreHot = (burnAmt > 191) ? (uint8_t)(((uint16_t)(burnAmt - 191) * 255U) / 64U) : 0;
+                    uint8_t bg = (uint8_t)min(255, max(0, 254 - (burnAmt * 95) / 255 + (coreHot * 70) / 255));
+                    uint8_t bb = (uint8_t)((coreHot * 85) / 255);
+                    CRGB bc(255, bg, bb);
+                    uint8_t bScale = (uint8_t)(120 + (burnAmt * 135) / 255);
+                    bc.nscale8_video(bScale);
+                    leds[i] = bc;
+                } else {
+                    CRGB c = baseColor;
+                    c.nscale8_video(120);
+                    leds[i] = c;
+                }
             } else {
                 CRGB c = baseColor;
                 c.nscale8_video(120); // ~47% dimmed dragon body so green/magenta silhouette stays clear
@@ -3542,6 +3566,58 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     leds[i] = blend(flameCol, c, blendAmt);
                 }
             }
+        } else if (effId == 68) { // dragon_disappear (6.5s cycle: outside-in vanish -> 2s dark -> inside-out reappear -> hold)
+            if (baseColor == CRGB(0, 0, 0)) {
+                leds[i] = CRGB::Black;
+            } else {
+                uint32_t cycleMs = 6500;
+                float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+                uint8_t physIdx = isCurrentFloatMatrix16x16() ? getMatrixPhysicalIndex(i) : (uint8_t)i;
+                uint8_t row = physIdx / 16;
+                uint8_t col = isCurrentFloatMatrix16x16()
+                    ? ((row % 2 == 0) ? (15 - (physIdx % 16)) : (physIdx % 16))
+                    : (uint8_t)(((uint16_t)i * 15) / max(1, activeCount - 1));
+                float dx = ((float)col - 7.5f) / 8.0f;
+                float dy = ((float)row - 8.0f) / 8.0f;
+                float rNorm = min(1.0f, sqrtf(dx * dx + dy * dy) / 1.15f);
+
+                float vis = 1.0f;
+                float magicEdge = 0.0f;
+                const float band = 0.22f;
+                if (p < 0.28f) {
+                    float u = p / 0.28f;
+                    float thresh = 1.22f - u * 1.44f;
+                    float diff = thresh - rNorm;
+                    if (diff <= 0.0f) vis = 0.0f;
+                    else if (diff < band) {
+                        vis = diff / band;
+                        magicEdge = sinf(vis * 3.14159265f);
+                    }
+                } else if (p < 0.59f) {
+                    vis = 0.0f;
+                } else if (p < 0.87f) {
+                    float u = (p - 0.59f) / 0.28f;
+                    float thresh = -0.22f + u * 1.44f;
+                    float diff = thresh - rNorm;
+                    if (diff <= 0.0f) vis = 0.0f;
+                    else if (diff < band) {
+                        vis = diff / band;
+                        magicEdge = sinf(vis * 3.14159265f);
+                    }
+                }
+
+                if (vis <= 0.01f) {
+                    leds[i] = CRGB::Black;
+                } else {
+                    CRGB c = baseColor;
+                    if (magicEdge > 0.2f && catalogHash8((uint32_t)i * 19UL + (elapsed / 70UL) * 31UL) < 90) {
+                        uint8_t spAmt = (uint8_t)(magicEdge * 190.0f);
+                        c = blend(c, CRGB(255, 255, 220), spAmt);
+                    }
+                    c.nscale8_video((uint8_t)min(255.0f, vis * 235.0f + magicEdge * 40.0f));
+                    leds[i] = c;
+                }
+            }
         }
     }
 #if defined(COSTUME_FULL_562_MODE) && COSTUME_FULL_562_MODE
@@ -3580,8 +3656,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
         renderFlagSparklerFairyStrand(256, 1, elapsed, bpm);
         renderFlagSparklerFairyStrand(537, 2, elapsed, bpm);
     } else if (effId == 37 && NUM_LEDS >= 562) {
-        uint32_t cycleMs = max((uint32_t)1800, beatMs * 4);
+        uint32_t cycleMs = 5000;
         uint16_t p1000 = (uint16_t)(((elapsed % cycleMs) * 1000UL) / cycleMs);
+        bool smokeActive = (p1000 >= 420 && p1000 <= 940);
+        uint16_t smokeP1000 = smokeActive ? (uint16_t)(((uint32_t)(p1000 - 420) * 1000UL) / 520UL) : 0;
         for (int offset = 0; offset < 25; offset++) {
             uint8_t step1 = pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]);
             uint8_t step2 = pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
@@ -3603,26 +3681,30 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 }
 
                 if (tier > 0) {
-                    uint16_t tStart = (tier == 3) ? 60 : ((tier == 2) ? 180 : 340);
-                    uint16_t tPeak  = (tier == 3) ? 280 : ((tier == 2) ? 420 : 600);
-                    uint16_t tEnd   = (tier == 3) ? 720 : ((tier == 2) ? 840 : 960);
-                    uint8_t fSmoke = 0;
-                    if (p1000 >= tStart && p1000 <= tEnd) {
-                        if (p1000 <= tPeak) {
-                            uint16_t u = (uint16_t)(((uint32_t)(p1000 - tStart) * 128UL) / max((uint16_t)1, (uint16_t)(tPeak - tStart)));
-                            fSmoke = sin8((uint8_t)u);
-                        } else {
-                            uint16_t u = (uint16_t)(((uint32_t)(tEnd - p1000) * 255UL) / max((uint16_t)1, (uint16_t)(tEnd - tPeak)));
-                            fSmoke = scale8((uint8_t)u, (uint8_t)u);
-                        }
-                        if (fSmoke < 12) fSmoke = 0;
-                    }
-                    if (fSmoke > 0) {
-                        uint8_t warmMix = (uint8_t)(255 - fSmoke);
-                        fc = CRGB((uint8_t)(220 + scale8(warmMix, 25)), (uint8_t)(223 - scale8(warmMix, 23)), (uint8_t)(128 - scale8(warmMix, 53)));
-                        fc.nscale8_video(fSmoke);
-                    } else {
+                    if (!smokeActive) {
                         fc = CRGB::Black;
+                    } else {
+                        uint16_t tStart = (tier == 3) ? 60 : ((tier == 2) ? 180 : 340);
+                        uint16_t tPeak  = (tier == 3) ? 280 : ((tier == 2) ? 420 : 600);
+                        uint16_t tEnd   = (tier == 3) ? 720 : ((tier == 2) ? 840 : 960);
+                        uint8_t fSmoke = 0;
+                        if (smokeP1000 >= tStart && smokeP1000 <= tEnd) {
+                            if (smokeP1000 <= tPeak) {
+                                uint16_t u = (uint16_t)(((uint32_t)(smokeP1000 - tStart) * 128UL) / max((uint16_t)1, (uint16_t)(tPeak - tStart)));
+                                fSmoke = sin8((uint8_t)u);
+                            } else {
+                                uint16_t u = (uint16_t)(((uint32_t)(tEnd - smokeP1000) * 255UL) / max((uint16_t)1, (uint16_t)(tEnd - tPeak)));
+                                fSmoke = scale8((uint8_t)u, (uint8_t)u);
+                            }
+                            if (fSmoke < 12) fSmoke = 0;
+                        }
+                        if (fSmoke > 0) {
+                            uint8_t warmMix = (uint8_t)(255 - fSmoke);
+                            fc = CRGB((uint8_t)(220 + scale8(warmMix, 25)), (uint8_t)(223 - scale8(warmMix, 23)), (uint8_t)(128 - scale8(warmMix, 53)));
+                            fc.nscale8_video(fSmoke);
+                        } else {
+                            fc = CRGB::Black;
+                        }
                     }
                 }
                 leds[indices[s]] = fc;
@@ -4197,13 +4279,48 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 }
             }
         }
+    } else if (effId == 68 && NUM_LEDS >= 562) {
+        // Elliott Disappear on Fairy Strands (synced 6.5s cycle)
+        uint32_t cycleMs = 6500;
+        float p = (float)(elapsed % cycleMs) / (float)cycleMs;
+        for (int offset = 0; offset < 25; offset++) {
+            for (int s = 0; s < 2; s++) {
+                int idx = (s == 0) ? (256 + offset) : (537 + offset);
+                uint8_t step = (s == 0)
+                    ? pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset])
+                    : pgm_read_byte(&FAIRY_STRAND2_SPATIAL_STEP[offset]);
+                float rNorm = min(1.0f, fabsf((float)step - 12.0f) / 12.0f);
+                float vis = 1.0f;
+                const float band = 0.22f;
+                if (p < 0.28f) {
+                    float thresh = 1.22f - (p / 0.28f) * 1.44f;
+                    float diff = thresh - rNorm;
+                    if (diff <= 0.0f) vis = 0.0f;
+                    else if (diff < band) vis = diff / band;
+                } else if (p < 0.59f) {
+                    vis = 0.0f;
+                } else if (p < 0.87f) {
+                    float thresh = -0.22f + ((p - 0.59f) / 0.28f) * 1.44f;
+                    float diff = thresh - rNorm;
+                    if (diff <= 0.0f) vis = 0.0f;
+                    else if (diff < band) vis = diff / band;
+                }
+                if (vis <= 0.01f) {
+                    leds[idx] = CRGB::Black;
+                } else {
+                    CRGB fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    fc.nscale8_video((uint8_t)(vis * 235.0f));
+                    leds[idx] = fc;
+                }
+            }
+        }
     }
 #endif
     return true;
 }
 
 void renderAmbientFallback(uint32_t now) {
-#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 67)
+#if defined(AMBIENT_FALLBACK_PATTERN) && (AMBIENT_FALLBACK_PATTERN >= 20) && (AMBIENT_FALLBACK_PATTERN <= 68)
     if (renderCatalogEffect20to32(AMBIENT_FALLBACK_PATTERN, COSTUME_SPEED_BPM, now, 0, COSTUME_AMBIENT_DIRECTION)) return;
 #endif
     uint32_t beatMs = 60000 / max((uint16_t)20, (uint16_t)COSTUME_SPEED_BPM);
@@ -5075,7 +5192,7 @@ void runAutonomousShowSequence(uint32_t now) {
                     }
 #endif
                 }
-            } else if (eff >= 20 && eff <= 67) {
+            } else if (eff >= 20 && eff <= 68) {
                 renderCatalogEffect20to32(eff, bpm, now, autonomousShowStartTime, (eff == 46) ? -1 : 1);
             } else { // 0: steady_sparkle / default
                 for (int i = 0; i < FRONT_LEDS && i < MAX_LEDS_CAPACITY; i++) {

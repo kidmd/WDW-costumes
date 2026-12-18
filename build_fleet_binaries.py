@@ -73,7 +73,7 @@ def sync_fleet_palettes():
         "bug_alive": 58, "mickey_photo_shoot": 59, "mickey_paparazzi": 60,
         "mickey_ambient_flash": 61, "drum_tires_spin": 62, "drum_curtain_reveal": 63,
         "turtle_lagoon": 64, "turtle_turbo_spin": 65, "pirate_tidal_wave": 66,
-        "pirate_battle": 67
+        "pirate_battle": 67, "dragon_disappear": 68
     }
 
     for flt in lineup:
