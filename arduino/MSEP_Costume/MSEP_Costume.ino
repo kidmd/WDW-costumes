@@ -2348,6 +2348,18 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
 
             bool isOceanCell = isWindowed && isPirateShipOceanWindow(row, col);
             CRGB wavePixel = isOceanCell ? evalPirateOceanWavePixel(elapsed, bpm, dir, row, col, false) : CRGB::Black;
+            uint32_t loopEl46 = elapsed % 90000UL;
+            float oceanFade46 = 1.0f;
+            if (loopEl46 >= 15000UL && loopEl46 < 16500UL) {
+                float u = (float)(loopEl46 - 15000UL) / 1500.0f;
+                oceanFade46 = 0.5f - 0.5f * cosf(3.14159265f * u);
+            } else if (loopEl46 >= 78000UL && loopEl46 < 79500UL) {
+                float u = (float)(loopEl46 - 78000UL) / 1500.0f;
+                oceanFade46 = 0.5f - 0.5f * cosf(3.14159265f * u);
+            } else if (loopEl46 >= 88500UL) {
+                float u = (float)(loopEl46 - 88500UL) / 1500.0f;
+                oceanFade46 = 0.5f + 0.5f * cosf(3.14159265f * u);
+            }
             bool hullExposedAboveWave = (row == 13 && col >= 3 && col <= 13 && (wavePixel == CRGB(0, 0, 0)));
             if (hullExposedAboveWave) {
                 // Keep bottom hull line brightly lit in Emerald Green until a blue wave crashes over it!
@@ -2355,7 +2367,14 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                 hullG.nscale8_video(220);
                 leds[i] = hullG;
             } else if (isOceanCell) {
-                leds[i] = wavePixel;
+                if (row == 13 && col >= 3 && col <= 13 && oceanFade46 < 0.999f) {
+                    CRGB hullG = CRGB(0, 215, 45);
+                    hullG.nscale8_video(220);
+                    leds[i] = blend(hullG, wavePixel, (uint8_t)(oceanFade46 * 255.0f));
+                } else {
+                    wavePixel.nscale8_video((uint8_t)(oceanFade46 * 255.0f));
+                    leds[i] = wavePixel;
+                }
             } else if (!isWindowed) {
                 // Boosted backlit ship silhouette (95% HW duty cycle via matrixBacklightScaleOverride) so the ship reads clearly in backlit mode
                 matrixBacklightScaleOverride = 242;
@@ -3514,10 +3533,13 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                         leds[i] = flameCol;
                     }
                 } else {
+                    // Phase 4 (15.0s - 16.0s): Smooth 1.0s cosine cross-fade from flickering flames -> normal ship colors
+                    float settleU = max(0.0f, min(1.0f, tSec - 15.0f));
+                    uint8_t blendAmt = (uint8_t)((0.5f - 0.5f * cosf(3.14159265f * settleU)) * 255.0f);
                     CRGB c = baseColor;
-                    if (isWindowed) applyPirateShipDimmedWindow(c, 128);
-                    else c.nscale8_video(230);
-                    leds[i] = c;
+                    if (isWindowed) applyPirateShipDimmedWindow(c, 50);
+                    else c.nscale8_video(242);
+                    leds[i] = blend(flameCol, c, blendAmt);
                 }
             }
         }
@@ -3703,12 +3725,24 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
         }
     } else if (effId == 46 && NUM_LEDS >= 562) {
         // Pirate Ship Rolling Ocean Waves on fairy strands: lower curve rolls in ocean blue, upper ribs/shoulders glow Pirate Red & Gold
+        uint32_t loopEl46 = elapsed % 90000UL;
+        float oceanFade46 = 1.0f;
+        if (loopEl46 >= 15000UL && loopEl46 < 16500UL) {
+            oceanFade46 = 0.5f - 0.5f * cosf(3.14159265f * (float)(loopEl46 - 15000UL) / 1500.0f);
+        } else if (loopEl46 >= 78000UL && loopEl46 < 79500UL) {
+            oceanFade46 = 0.5f - 0.5f * cosf(3.14159265f * (float)(loopEl46 - 78000UL) / 1500.0f);
+        } else if (loopEl46 >= 88500UL) {
+            oceanFade46 = 0.5f + 0.5f * cosf(3.14159265f * (float)(loopEl46 - 88500UL) / 1500.0f);
+        }
         for (int offset = 0; offset < 25; offset++) {
             uint8_t st1 = pgm_read_byte(&FAIRY_STRAND1_SPATIAL_STEP[offset]);
             if (st1 <= 3 || st1 >= 21) {
                 uint8_t x1 = pgm_read_byte(&FAIRY_STRAND1_PHYS_X[offset]);
                 uint8_t colEq1 = (uint8_t)(((uint16_t)(255 - x1) * 15) / 255);
-                leds[256 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq1, true);
+                CRGB waveC1 = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq1, true);
+                CRGB baseF1 = getFloatFairyBulbColor(myFloatNumber, 1, offset);
+                baseF1.nscale8_video(34);
+                leds[256 + offset] = blend(baseF1, waveC1, (uint8_t)(oceanFade46 * 255.0f));
             } else {
                 CRGB f1 = getFloatFairyBulbColor(myFloatNumber, 1, offset);
                 uint8_t sw1 = (uint8_t)(30 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st1 * 16)) * 12) / 255);
@@ -3721,7 +3755,10 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
             if (st2 <= 3 || st2 >= 21) {
                 uint8_t x2 = pgm_read_byte(&FAIRY_STRAND2_PHYS_X[offset]);
                 uint8_t colEq2 = (uint8_t)(((uint16_t)(255 - x2) * 15) / 255);
-                leds[537 + offset] = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq2, true);
+                CRGB waveC2 = evalPirateOceanWavePixel(elapsed, bpm, dir, 15, colEq2, true);
+                CRGB baseF2 = getFloatFairyBulbColor(myFloatNumber, 2, offset);
+                baseF2.nscale8_video(34);
+                leds[537 + offset] = blend(baseF2, waveC2, (uint8_t)(oceanFade46 * 255.0f));
             } else {
                 CRGB f2 = getFloatFairyBulbColor(myFloatNumber, 2, offset);
                 uint8_t sw2 = (uint8_t)(30 + ((uint16_t)sin8((uint8_t)((elapsed / 45) + st2 * 16)) * 12) / 255);
@@ -4104,7 +4141,19 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     float crest = max(0.0f, 1.0f - depth / 2.5f);
                     fc = CRGB((uint8_t)(crest * crest * 165.0f), (uint8_t)(70.0f + crest * 175.0f), 255);
                 } else {
-                    fc = CRGB(115, 81, 0); // Warm gold fairy frame above the rising waterline
+                    fc = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    fc.nscale8_video(34); // Match pirate_waves dim gold frame so fairy lights never flash before being swallowed!
+                }
+                if (tSec < 1.2f) {
+                    CRGB prevF = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    prevF.nscale8_video(34);
+                    if (step <= 3 || step >= 21) {
+                        uint8_t x = (s == 0) ? pgm_read_byte(&FAIRY_STRAND1_PHYS_X[offset]) : pgm_read_byte(&FAIRY_STRAND2_PHYS_X[offset]);
+                        uint8_t colEq = (uint8_t)(((uint16_t)(255 - x) * 15) / 255);
+                        prevF = evalPirateOceanWavePixel(elapsed, bpm, -1, 15, colEq, true);
+                    }
+                    uint8_t bAmt = (uint8_t)((0.5f - 0.5f * cosf(3.14159265f * (tSec / 1.2f))) * 255.0f);
+                    fc = blend(prevF, fc, bAmt);
                 }
                 if (fc == CRGB(0, 0, 0)) fc = CRGB(1, 1, 1);
                 leds[idx] = fc;
@@ -4140,7 +4189,11 @@ bool renderCatalogEffect20to32(uint8_t effId, uint16_t bpm, uint32_t now, uint32
                     float inten = 0.18f + 0.70f * burst;
                     leds[idx] = CRGB((uint8_t)(255.0f * inten), (uint8_t)(burst * 45.0f * inten), 0);
                 } else {
-                    leds[idx] = CRGB(90, 50, 0);
+                    float settleU = max(0.0f, min(1.0f, tSec - 15.0f));
+                    uint8_t blendAmt = (uint8_t)((0.5f - 0.5f * cosf(3.14159265f * settleU)) * 255.0f);
+                    CRGB baseF = getFloatFairyBulbColor(myFloatNumber, (s == 0) ? 1 : 2, offset);
+                    baseF.nscale8_video(64);
+                    leds[idx] = blend(CRGB(90, 20, 0), baseF, blendAmt);
                 }
             }
         }
