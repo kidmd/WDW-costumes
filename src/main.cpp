@@ -6100,20 +6100,9 @@ void loop() {
         }
 
         if (!b1LongHoldHandled && pressDuration >= 50 && pressDuration < 600) {
-            if (b1PendingTaps == 1 && (now - b1FirstTapReleaseTime <= 400)) {
-                // DOUBLE TAP DETECTED
-                b1PendingTaps = 0;
-                if (isLeader) {
-                    startRapidRollCall(now);
-                    broadcastRapidRollCallPacket();
-                    Serial.println("[LEADER] ⚡ 4-Second Rapid Attendance Roll Call started via Button 1 double-tap!");
-                } else {
-                    Serial.printf("[FOLLOWER] Float %d Button 1 double tap ignored (Roll call wave reserved for Leader).\n", myFloatNumber);
-                }
-            } else {
-                b1PendingTaps = 1;
-                b1FirstTapReleaseTime = now;
-            }
+            // Single tap only (Roll Call double-tap removed for simpler race-day controls)
+            b1PendingTaps = 1;
+            b1FirstTapReleaseTime = now - 401;
         }
     }
 
