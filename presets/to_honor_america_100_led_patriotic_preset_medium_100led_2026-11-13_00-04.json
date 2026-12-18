@@ -2899,16 +2899,17 @@
     "loopDuration": 90,
     "cues": [
       {
-        "id": "cue_1794530138963_886",
-        "name": "Blue\u2192Red\u2192White",
-        "startTime": 0,
-        "duration": 90,
+        "id": "cue_flag_unfurl_01",
+        "name": "Flag Unfurl & Fireworks (2x)",
+        "isCustomName": false,
+        "startTime": 15,
+        "duration": 18,
         "targetType": "global",
         "groupId": "",
         "groupName": "",
-        "effect": "tri_color_wipe",
+        "effect": "flag_unfurl",
         "direction": 1,
-        "speedBpm": 90,
+        "speedBpm": 120,
         "progression": "waterfall",
         "panelColorMode": "graphic",
         "panelColors": [
@@ -2920,10 +2921,90 @@
           "#ffffff",
           "#3a86ff"
         ],
-        "fadeIn": 1.5,
-        "fadeOut": 1.5,
-        "_subLane": 0,
-        "isCustomName": false
+        "fadeIn": 0.4,
+        "fadeOut": 0.6,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_tri_color_wipe_01",
+        "name": "Blue->Red->White Wipe",
+        "isCustomName": false,
+        "startTime": 42,
+        "duration": 12,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "tri_color_wipe",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#e63946",
+          "#ffffff",
+          "#3a86ff"
+        ],
+        "fadeIn": 0.5,
+        "fadeOut": 0.5,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_flag_ripple_01",
+        "name": "Waving Flag & Sparklers",
+        "isCustomName": false,
+        "startTime": 54,
+        "duration": 12,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "flag_ripple",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#e63946",
+          "#ffffff",
+          "#3a86ff"
+        ],
+        "fadeIn": 0.5,
+        "fadeOut": 0.5,
+        "_subLane": 0
+      },
+      {
+        "id": "cue_patriotic_fireworks_01",
+        "name": "Patriotic Fireworks Finale",
+        "isCustomName": false,
+        "startTime": 71,
+        "duration": 15,
+        "targetType": "global",
+        "groupId": "",
+        "groupName": "",
+        "effect": "patriotic_fireworks",
+        "direction": 1,
+        "speedBpm": 120,
+        "progression": "waterfall",
+        "panelColorMode": "graphic",
+        "panelColors": [
+          "#ffffff"
+        ],
+        "fairyColorMode": "float_baseline",
+        "fairyColors": [
+          "#e63946",
+          "#ffffff",
+          "#3a86ff"
+        ],
+        "fadeIn": 0.5,
+        "fadeOut": 0.6,
+        "_subLane": 0
       }
     ]
   },

@@ -97,8 +97,10 @@ const EFFECT_CATALOG = [
     { id: 'dragon_sparkle',   cat: 'float6',   icon: '🐉', short: 'Dragon Sparkle',    label: '🐉 Dragon Emerald Sparkle',               desc: 'Vibrant emerald shimmer with golden-white dragon sparks.' },
 
     // --- Float 7: To Honor America ---
-    { id: 'flag_ripple',    cat: 'float7',   icon: '🇺🇸', short: 'Flag Ripple',   label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
-    { id: 'tri_color_wipe', cat: 'float7',   icon: '🇺🇸', short: 'Blue→Red→White', label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
+    { id: 'flag_unfurl',         cat: 'float7',   icon: '🇺🇸', short: 'Flag Unfurl',      label: '🇺🇸🎆 Flag Unfurl & Fireworks',       desc: 'Starts dark, lights the Blue & White star field & Eagle, unfurls the Red & White stripes down toward the To Honor America banner, then bursts with fireworks.' },
+    { id: 'patriotic_fireworks', cat: 'float7',   icon: '🎆', short: 'Patriotic Finale', label: '🎆🇺🇸 Patriotic Fireworks Finale',    desc: 'Grand finale Red, White, Blue & Gold starbursts launching and exploding across the Flag, Eagle & fairy strands.' },
+    { id: 'flag_ripple',         cat: 'float7',   icon: '🇺🇸', short: 'Flag Ripple',      label: '🇺🇸 Waving Flag & Sparklers',         desc: 'Diagonal billowing fabric wave across chest & back artwork with July 4th fairy sparklers.' },
+    { id: 'tri_color_wipe',      cat: 'float7',   icon: '🇺🇸', short: 'Blue→Red→White',   label: '🇺🇸 Tri-Color Wipe (Blue → Red → White)', desc: 'Wipes the entire costume in Blue, then wipes Red over Blue, then White over Red.' },
 
     // --- Standalone: Mickey Photographer ---
     { id: 'mickey_photo_shoot',   cat: 'standalone', icon: '📸', short: 'Photo Shoot',     label: '📸✨ Mickey\'s Classic Photo Shoot (All-In-One)', desc: '5-act camera story: autofocus lens spin, 3-beep self-timer & yellow rim charge-up, shutter blink + blinding windowed xenon double-flash at (3,5), warm afterglow & happy shoe/button bounce.' },
@@ -2338,6 +2340,217 @@ function evalNewCatalogEffect(effect, normPos, index, totalLeds, timeMs, bpm, di
                 b: Math.min(255, baseB + sheen),
                 intensity: 0.44 + 0.56 * Math.pow(wave, 1.3)
             };
+        }
+        case 'flag_unfurl': {
+            // 9.0s deterministic cycle (2x in 18s cue at 15s..33s):
+            // 0.0s - 1.2s: Blackout
+            // 1.2s - 3.0s: Blue & White star field + Eagle light up
+            // 3.0s - 5.4s: Red & White stripes unfurl down toward "To Honor America" banner
+            // 5.4s - 9.0s: Patriotic Red/White/Blue/Gold fireworks burst over the unfurled flag
+            const cycleMs = 9000;
+            const loopEl = (((timeMs % 90000) + 90000) % 90000);
+            const localMs = (loopEl >= 15000 && loopEl < 33000) ? (loopEl - 15000) : loopEl;
+            const tSec = (localMs % cycleMs) / 1000.0;
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+
+            if (tSec < 1.2) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
+            }
+
+            // Starburst helper for fireworks phase (5.4s - 9.0s)
+            const computeFwOverlay = (px, py) => {
+                if (tSec < 5.4) return { amt: 0, r: 255, g: 255, b: 255 };
+                const fwT = tSec - 5.4; // 0 .. 3.6s
+                const bursts = [
+                    { t0: 0.0, cx: 0.28, cy: 0.28, col: [255, 255, 255] },
+                    { t0: 0.8, cx: 0.72, cy: 0.25, col: [255, 45, 55] },
+                    { t0: 1.6, cx: 0.45, cy: 0.48, col: [60, 145, 255] },
+                    { t0: 2.3, cx: 0.65, cy: 0.62, col: [255, 215, 70] }
+                ];
+                let bestAmt = 0;
+                let br = 255, bg = 255, bb = 255;
+                for (let bi = 0; bi < bursts.length; bi++) {
+                    const b = bursts[bi];
+                    const age = fwT - b.t0;
+                    if (age >= 0 && age < 1.25) {
+                        const rad = (age / 1.25) * 0.46;
+                        const d = Math.hypot(px - b.cx, py - b.cy);
+                        const ring = Math.exp(-Math.pow((d - rad) / 0.09, 2));
+                        const fade = Math.pow(1.0 - age / 1.25, 1.3);
+                        const sp = 0.75 + 0.25 * hash(index * 19 + bi * 41 + Math.floor(tSec * 14));
+                        const amt = Math.min(1.0, ring * fade * sp * 1.25);
+                        if (amt > bestAmt) {
+                            bestAmt = amt;
+                            br = b.col[0]; bg = b.col[1]; bb = b.col[2];
+                        }
+                    }
+                }
+                return { amt: bestAmt, r: br, g: bg, b: bb };
+            };
+
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                const yStep = step / 24.0; // 0 = bottom, 1 = shoulder/top
+                if (tSec < 3.0) {
+                    const u = (tSec - 1.2) / 1.8;
+                    const vis = (yStep > 0.62) ? Math.min(1.0, u * 1.5) : 0.0;
+                    return { r: baseR, g: baseG, b: baseB, intensity: vis * 0.75 };
+                }
+                if (tSec < 5.4) {
+                    const u = (tSec - 3.0) / 2.4;
+                    const frontY = 0.65 - u * 0.72;
+                    const vis = (yStep >= frontY) ? Math.min(1.0, (yStep - frontY) / 0.15) : 0.0;
+                    return { r: baseR, g: baseG, b: baseB, intensity: vis * 0.80 };
+                }
+                const fw = computeFwOverlay((index < 281) ? 0.82 : 0.18, 1.0 - yStep);
+                const r = Math.round(baseR * (1 - fw.amt) + fw.r * fw.amt);
+                const g = Math.round(baseG * (1 - fw.amt) + fw.g * fw.amt);
+                const b = Math.round(baseB * (1 - fw.amt) + fw.b * fw.amt);
+                return { r, g, b, intensity: Math.min(1.0, 0.72 + fw.amt * 0.4) };
+            }
+
+            // Panel 16x16 coordinates
+            let nx = 0.5, ny = 0.5, row = 8, col = 8;
+            if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active &&
+                typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) { row = cell.row; col = cell.col; }
+                nx = col / 15.0;
+                ny = row / 15.0;
+            } else if (typeof leds !== 'undefined' && leds[index]) {
+                nx = leds[index].x;
+                ny = leds[index].y;
+                row = Math.round(ny * 15);
+                col = Math.round(nx * 15);
+            }
+
+            if (baseR === 0 && baseG === 0 && baseB === 0) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
+            }
+
+            // Star field & Eagle crest region: upper rows (row <= 6)
+            const isStarFieldOrEagle = (row <= 6);
+            let vis = 0.0;
+            let leadSheen = 0.0;
+
+            if (tSec < 3.0) {
+                if (isStarFieldOrEagle) {
+                    const u = (tSec - 1.2) / 1.8;
+                    const delay = (col / 15.0) * 0.35 + (row / 6.0) * 0.25;
+                    vis = Math.max(0.0, Math.min(1.0, (u - delay) / 0.40));
+                    if (vis > 0.1 && vis < 0.9 && hash(index * 13 + Math.floor(tSec * 12)) < 0.35) {
+                        leadSheen = 0.45;
+                    }
+                } else {
+                    vis = 0.0;
+                }
+            } else if (tSec < 5.4) {
+                if (isStarFieldOrEagle) {
+                    vis = 1.0;
+                } else {
+                    // Unfurl downward from row 6.5 -> row 13.5 toward "To Honor America"
+                    const u = (tSec - 3.0) / 2.4;
+                    const frontRow = 6.2 + u * 8.0;
+                    const diff = frontRow - row;
+                    if (diff <= 0) vis = 0.0;
+                    else if (diff < 1.8) {
+                        vis = diff / 1.8;
+                        leadSheen = Math.sin(vis * Math.PI) * 0.45;
+                    } else {
+                        vis = 1.0;
+                    }
+                }
+            } else {
+                vis = 1.0;
+            }
+
+            if (vis <= 0.01) return { r: 0, g: 0, b: 0, intensity: 0 };
+
+            const fw = computeFwOverlay(nx, ny);
+            const r = Math.min(255, Math.round(baseR * (1 - fw.amt) + fw.r * fw.amt + 255 * leadSheen));
+            const g = Math.min(255, Math.round(baseG * (1 - fw.amt) + fw.g * fw.amt + 255 * leadSheen));
+            const b = Math.min(255, Math.round(baseB * (1 - fw.amt) + fw.b * fw.amt + 230 * leadSheen));
+            const inten = Math.min(1.0, vis * (tSec >= 5.4 ? 0.78 : 0.92) + fw.amt * 0.45 + leadSheen * 0.25);
+            return { r, g, b, intensity: inten };
+        }
+        case 'patriotic_fireworks': {
+            // Dedicated Red, White, Blue & Gold starbursts over gently dimmed Flag & Eagle
+            const isFairy = (typeof isFairyLedIndex === 'function') && isFairyLedIndex(index);
+            const cycleMs = 3000;
+            const tSec = ((((timeMs % cycleMs) + cycleMs) % cycleMs) / 1000.0);
+            const burstIdx = Math.floor(timeMs / cycleMs);
+
+            const palette = [
+                [255, 45, 55],   // Patriotic Red
+                [255, 255, 255], // Starlight White
+                [50, 140, 255],  // Royal Blue
+                [255, 215, 65]   // Liberty Gold
+            ];
+
+            let nx = 0.5, ny = 0.5;
+            if (isFairy) {
+                const step = (typeof getFairySpatialStep === 'function') ? getFairySpatialStep(index) : (index % 25);
+                nx = (index < 281) ? 0.88 : 0.12;
+                ny = 1.0 - (step / 24.0);
+            } else if (typeof btfMatrix16x16Active !== 'undefined' && btfMatrix16x16Active &&
+                typeof btfMatrix16x16Cells !== 'undefined' && btfMatrix16x16Cells) {
+                let cell = null;
+                if (typeof currentHardwareMode !== 'undefined' && currentHardwareMode === 'full_costume') {
+                    const mIdx = (index >= 281) ? (index - 281) : (index % 256);
+                    const rRow = Math.floor(mIdx / 16.0);
+                    const rCol = (rRow % 2 === 0) ? (15 - (mIdx % 16)) : (mIdx % 16);
+                    cell = btfMatrix16x16Cells[rRow * 16 + rCol] || null;
+                } else {
+                    const winCells = btfMatrix16x16Cells.filter(c => c.role === 'window');
+                    const glowCells = btfMatrix16x16Cells.filter(c => c.role === 'backlight');
+                    cell = [...winCells, ...glowCells][index] || null;
+                }
+                if (cell) { nx = cell.col / 15.0; ny = cell.row / 15.0; }
+            } else if (typeof leds !== 'undefined' && leds[index]) {
+                nx = leds[index].x; ny = leds[index].y;
+            }
+
+            if (!isFairy && baseR === 0 && baseG === 0 && baseB === 0) {
+                return { r: 0, g: 0, b: 0, intensity: 0 };
+            }
+
+            let bestAmt = 0;
+            let br = 255, bg = 255, bb = 255;
+            for (let b = 0; b < 3; b++) {
+                const subAge = tSec - b * 0.85;
+                if (subAge >= 0 && subAge < 1.35) {
+                    const seed = burstIdx * 3 + b;
+                    const cx = 0.20 + 0.60 * hash(seed * 29 + 7);
+                    const cy = 0.18 + 0.50 * hash(seed * 47 + 13);
+                    const rad = (subAge / 1.35) * 0.52;
+                    const d = Math.hypot(nx - cx, ny - cy);
+                    const ring = Math.exp(-Math.pow((d - rad) / 0.10, 2));
+                    const fade = Math.pow(1.0 - subAge / 1.35, 1.25);
+                    const glitter = 0.72 + 0.28 * hash(index * 17 + seed * 31 + Math.floor(timeMs / 65));
+                    const amt = Math.min(1.0, ring * fade * glitter * 1.35);
+                    if (amt > bestAmt) {
+                        bestAmt = amt;
+                        const col = palette[(seed + b) % palette.length];
+                        br = col[0]; bg = col[1]; bb = col[2];
+                    }
+                }
+            }
+
+            const baseDim = isFairy ? 0.48 : 0.62;
+            const r = Math.min(255, Math.round(baseR * (1 - bestAmt) + br * bestAmt));
+            const g = Math.min(255, Math.round(baseG * (1 - bestAmt) + bg * bestAmt));
+            const b = Math.min(255, Math.round(baseB * (1 - bestAmt) + bb * bestAmt));
+            return { r, g, b, intensity: Math.min(1.0, baseDim + bestAmt * (1.0 - baseDim)) };
         }
         case 'wipe_bottom_up':
         case 'wipe_top_down':

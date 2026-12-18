@@ -93,6 +93,13 @@ This project coordinates synchronized, addressable LED lighting across **7 runne
 
 ## Progress Log
 
+### December 18, 2026 - Float 7 (To Honor America) 90s Solo Show Upgrade
+- **New Effects (`simulator/app.js`, `src/main.cpp`, `arduino/MSEP_Costume/MSEP_Costume.ino`, `include/costume_config.h`, `build_fleet_binaries.py`):**
+  - **`flag_unfurl` (ID `69`):** 9.0-second cycle starting from blackout (`0–1.2s`), lighting the Blue & White star field & Eagle (`1.2–3.0s`), unfurling the Red & White stripes downward toward the *"To Honor America"* banner (`3.0–5.4s`), and bursting with Red/White/Blue/Gold fireworks over the lit flag (`5.4–9.0s`).
+  - **`patriotic_fireworks` (ID `70`):** 3.0-second cycle of overlapping Red, White, Blue & Gold starbursts across the panel and fairy strands over a gently dimmed flag backdrop.
+- **90-Second Solo Show (`presets/to_honor_america_100_led_patriotic_preset_medium_100led_2026-11-13_00-04.json`):**
+  - Replaced the continuous 90s `tri_color_wipe` loop with a 4-cue showcase over the `steady_sparkle` baseline: `0:00–0:15` Steady+Sparkle → `0:15–0:33` `flag_unfurl` (2×) → `0:33–0:42` Steady+Sparkle → `0:42–0:54` `tri_color_wipe` → `0:54–1:06` `flag_ripple` → `1:06–1:11` Steady+Sparkle → `1:11–1:26` `patriotic_fireworks` → `1:26–1:30` Steady+Sparkle.
+
 ### December 18, 2026 - Float 6 (Pete's Dragon / Elliott) Mask, Color Fixes, Disappear & Belly-Burn Smoke
 - **Full Graphic Mask Backlighting & Color Uniformity (`presets/petes_dragon_2026-12-16_13-48.json`, `include/fleet_palettes.h`, `arduino/MSEP_Costume/fleet_palettes.h`):**
   - Expanded `matrixBacklightLeds` from 40 to **109** cells (plus 56 `matrixWindowedLeds` = **165 total active LEDs**) so every cell inside Elliott's graphic mask is lit in `steady_sparkle` and `photo_mode` (keeping the 15 smoke windows at `rgb(0,0,0)`).
